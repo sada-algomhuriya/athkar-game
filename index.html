@@ -126,6 +126,26 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 #actionBtn:active{transform:translateX(-50%) scale(.96)}
 @keyframes pulse{0%,100%{box-shadow:0 10px 26px rgba(0,0,0,.45)}50%{box-shadow:0 10px 34px rgba(201,162,39,.65)}}
 
+/* ---------- mini-map ---------- */
+#prayerPill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 50px);left:50%;transform:translateX(-50%);
+  z-index:30;background:rgba(201,162,39,.92);border:1px solid #ffe9a8;color:#1d1602;
+  padding:5px 12px;border-radius:999px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
+@media (max-width:420px){.pill{padding:5px 8px;font-size:12.5px;gap:4px}.pill .ico{font-size:12.5px}}
+#miniMapWrap{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 262px);z-index:24;
+  display:flex;flex-direction:column;align-items:center;gap:5px;direction:rtl}
+#miniMapPanel{position:relative;width:92px;height:92px;border-radius:14px;overflow:hidden;
+  border:2px solid rgba(242,212,114,.8);background:#16202b;box-shadow:0 8px 20px rgba(0,0,0,.45)}
+#miniMapCanvas{width:92px;height:92px;display:block}
+#miniDist{position:absolute;bottom:3px;left:4px;font-size:11px;font-weight:800;color:#ffe9a8;
+  background:rgba(10,14,24,.72);border-radius:6px;padding:1px 5px;direction:ltr;unicode-bidi:isolate}
+#miniDist:empty{display:none}
+#miniTurn{font-size:12.5px;font-weight:800;color:#221a02;background:linear-gradient(180deg,#f2d472,#c9a227);
+  padding:3px 9px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+#miniToggle{width:30px;height:26px;border-radius:9px;border:1px solid rgba(242,212,114,.6);
+  background:rgba(10,14,24,.85);color:#f2d472;font-size:13px;font-weight:800;line-height:1;padding:0;
+  font-family:inherit;display:flex;align-items:center;justify-content:center}
+#miniMapWrap.collapsed #miniMapPanel,#miniMapWrap.collapsed #miniTurn{display:none}
+
 /* ---------- toast ---------- */
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translate(-50%,-14px);
   transition:top .2s ease, opacity .25s;
@@ -290,6 +310,8 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
     <div class="pill" id="pointPill"><span class="ico">🏆</span><span class="num" id="pointCount">0</span></div>
     <div class="pill" id="fuelPill"><span class="ico">بنزين</span><span class="num" id="fuelVal">١٠٠٪</span></div>
     <div class="pill" id="dhikrPill"><span class="ico">📖</span><span class="num" id="dhikrCount">0/3</span></div>
+    <div class="pill" id="hasanatPill"><span class="ico">♥</span><span class="num" id="hasanatVal">0</span></div>
+    <div class="pill" id="prayerPill" style="display:none"><span class="ico">🕌</span><span class="num" id="prayerLeft">-</span></div>
   </div>
   <div class="hudSide">
     <div class="pill" id="clockPill"><span id="clockText" class="num">٤:٢٥ م</span></div>
@@ -331,6 +353,15 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 <button id="litterBtn" class="hidden">ارمي</button>
 <button id="mountBtn" class="hidden">انزل</button>
 <button id="hornBtn" class="hidden">كلاكس</button>
+
+<div id="miniMapWrap" class="hidden">
+  <div id="miniMapPanel">
+    <canvas id="miniMapCanvas" width="184" height="184"></canvas>
+    <div id="miniDist" class="num"></div>
+  </div>
+  <div id="miniTurn" class="hidden"></div>
+  <button id="miniToggle" aria-label="اخفاء الخريطة">▾</button>
+</div>
 <div id="hospital" class="hidden">
   <div class="hIco"><svg viewBox="0 0 24 24" fill="#c0392b"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg></div>
   <b>رحت المستشفى</b>
@@ -370,7 +401,7 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 <div id="prayerBar" class="hidden">
   <span class="pt" id="prayerText">حان وقت الصلاة</span>
   <button id="prayerGo">فين الجامع؟</button>
-  <button id="prayerLater">بعدين</button>
+  <button id="prayerLater">فكّرني بعدين</button>
 </div>
 
 <div id="prayerStop" class="screen hidden">
@@ -382,7 +413,10 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 <div id="prayerDone" class="screen hidden">
   <h1 id="prayerDoneTitle">صليت</h1>
   <p id="prayerDoneText"></p>
-  <button id="prayerDoneOk" class="primary">تمام</button>
+  <div class="mpBtns">
+    <button id="prayerGive">اتصدّق ٥ نقط</button>
+    <button id="prayerDoneOk" class="primary">تمام</button>
+  </div>
 </div>
 
 <!-- بداية اللعبة: اختيار الطور -->
@@ -465,6 +499,6 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=15.3"></script>
+<script type="module" src="game.js?v=15.4"></script>
 </body>
 </html>

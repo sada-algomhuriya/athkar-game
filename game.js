@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=15.3';
+import * as THREE from './vendor/three.module.min.js?v=15.4';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -20,6 +20,9 @@ const el = {
   shopPoints: $('shopPoints'), shopClose: $('shopClose'),
   clockText: $('clockText'), clockPill: $('clockPill'),
   prayerBar: $('prayerBar'), prayerText: $('prayerText'), prayerGo: $('prayerGo'), prayerLater: $('prayerLater'),
+  miniWrap: $('miniMapWrap'), miniCanvas: $('miniMapCanvas'), miniDist: $('miniDist'),
+  hasanatVal: $('hasanatVal'), prayerPill: $('prayerPill'), prayerLeft: $('prayerLeft'), prayerGive: $('prayerGive'),
+  miniTurn: $('miniTurn'), miniToggle: $('miniToggle'),
   prayerStop: $('prayerStop'), prayerGoNow: $('prayerGoNow'),
   prayerDone: $('prayerDone'), prayerDoneTitle: $('prayerDoneTitle'), prayerDoneText: $('prayerDoneText'),
   prayerDoneOk: $('prayerDoneOk'),
@@ -628,7 +631,12 @@ function svcDo(s, it) {
     if (extra) beep(1170, 0.12, 'sine', 0.08, 0.1);
   };
   if (s.id === 'bank') {
-    if (it.label.indexOf('حوّش') === 0) { savings += 10; say('اتحوّش ١٠ نقط في البنك — رصيدك ' + ar(savings)); return; }
+    if (it.label.indexOf('حوّش') === 0) {
+      savings += 10;
+      score(5, 'الأمانة', 'اتحوّش ١٠ نقط في البنك — الأمانة +٥ · رصيدك ' + ar(savings));
+      if (el.shopPoints) el.shopPoints.textContent = ar(points) + ' نقطة';
+      return;
+    }
     if (it.label.indexOf('اسحب') === 0) {
       if (savings >= 10) { savings -= 10; points += 10; say('سحبت ١٠ نقط — رصيدك ' + ar(savings)); }
       else say('رصيدك في البنك أقل من ١٠ نقط');
@@ -669,12 +677,24 @@ function svcDo(s, it) {
   if (s.id === 'estate') { say('الشقة غرفتين ومطبخ — كلم صاحب المكتب'); return; }
   say('اشتريت ' + it.label + ' — بالهنا', true);
 }
+const QUEUE_SERVICES = { clinic: 1, hospital: 1, bank: 1, post: 1 };
+let lastQueueAt = -999;
+function queueAct(good) {
+  if (Math.abs(clockMin - lastQueueAt) < 25) { toast('الدور عدّى خلاص — استنى اللي بعده', 1800); return; }
+  lastQueueAt = clockMin;
+  if (good) score(5, 'احترام النظام', 'استنيت دورك زي الناس — احترام النظام +٥');
+  else score(-5, 'احترام النظام', 'خدت دور حد — احترام النظام −٥');
+}
 function openService(s) {
   const rows = s.items.map((it) => ({
     label: it.label,
     cost: it.cost,
     fn: () => svcDo(s, it),
   }));
+  if (QUEUE_SERVICES[s.id]) {
+    rows.unshift({ label: 'خد دور حد', cost: 0, fn: () => queueAct(false) });
+    rows.unshift({ label: 'استنى دورك في الطابور', cost: 0, fn: () => queueAct(true) });
+  }
   openPanel(s.name, rows);
 }
 
@@ -760,9 +780,8 @@ function updateJob() {
   const pz = mode === 'walk' ? walkState.pos.z : carState.pos.z;
   if (Math.hypot(px - job.target.x, pz - job.target.z) < 6) {
     job.done++;
-    points += 10;
-    updateHud();
     missionEvent('deliver');
+    score(10, 'الأمانة', 'وصّلت الطرد في وقته — الأمانة +' + ar(10));
     beep(900, 0.1, 'sine', 0.09);
     if (job.done >= job.need) finishJob();
     else { toast('توصيلة ' + ar(job.done) + ' من ' + ar(job.need) + ' — +١٠ نقط', 2200); nextJobTarget(); }
@@ -1237,26 +1256,51 @@ const moto = buildMoto();
 /* فان نقل (عربية تالتة) */
 function buildVan() {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.5, 5.1), mat(0xe8eef4, { roughness: 0.55, metalness: 0.15 }));
-  body.position.y = 1.35; body.castShadow = true; g.add(body);
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.28, 5.14), mat(0x3f6f8f));
-  stripe.position.y = 1.1; g.add(stripe);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 1.5), mat(0xf4f7fa));
-  cab.position.set(0, 2.25, 1.7); g.add(cab);
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.42, 1.2), mat(0x27405c, { roughness: 0.15, metalness: 0.5 }));
-  glass.position.set(0, 2.3, 1.8); g.add(glass);
-  const wheelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.36, 10);
+  const bodyMat = mat(0xeef3f8, { roughness: 0.5, metalness: 0.15 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.45, 5.0), bodyMat);
+  body.position.y = 1.22; body.castShadow = true; g.add(body);
+  /* شريط لون أسفل الهيكل */
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.26, 5.04), mat(0x3f6f8f));
+  stripe.position.y = 0.72; g.add(stripe);
+  /* سقف بدرجة أفتح */
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.12, 4.96), mat(0xf7fafc, { roughness: 0.7 }));
+  roof.position.y = 1.99; g.add(roof);
+  /* الكابينة قدام */
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.78, 1.45), mat(0xf4f7fa));
+  cab.position.set(0, 2.05, 1.62); g.add(cab);
+  const glassMat = mat(0x27405c, { roughness: 0.15, metalness: 0.5 });
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.5, 1.3), glassMat);
+  windshield.position.set(0, 2.02, 1.66); g.add(windshield);
+  /* شبابيك جانبية */
+  [-1.12, 1.12].forEach((x) => {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 2.6), glassMat);
+    w.position.set(x, 1.72, 0.15); g.add(w);
+  });
+  /* شباك خلفي + أبواب خلفية */
+  const rearWin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 0.06), glassMat);
+  rearWin.position.set(0, 1.72, -2.52); g.add(rearWin);
+  const seamMat = mat(0xb9c4cf, { roughness: 0.9 });
+  [-0.28, 0.28].forEach((x) => {
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.1, 0.06), seamMat);
+    seam.position.set(x, 1.05, -2.53); g.add(seam);
+  });
+  const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.34, 10);
   const wheelMat = mat(0x1d2024, { roughness: 0.9 });
   const wheels = [];
-  [[-1.05, 1.7], [1.05, 1.7], [-1.05, -1.6], [1.05, -1.6]].forEach(([x, z]) => {
+  [[-1.0, 1.65], [1.0, 1.65], [-1.0, -1.6], [1.0, -1.6]].forEach(([x, z]) => {
     const w = new THREE.Mesh(wheelGeo, wheelMat);
-    w.rotation.z = Math.PI / 2; w.position.set(x, 0.5, z); w.castShadow = true;
+    w.rotation.z = Math.PI / 2; w.position.set(x, 0.46, z); w.castShadow = true;
     g.add(w); wheels.push(w);
   });
   const lightMat = new THREE.MeshStandardMaterial({ color: 0xfff6cc, emissive: 0xffe680, emissiveIntensity: 1 });
-  [-0.75, 0.75].forEach((x) => {
-    const l = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.24, 0.1), lightMat);
-    l.position.set(x, 1.0, 2.56); g.add(l);
+  [-0.72, 0.72].forEach((x) => {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.1), lightMat);
+    l.position.set(x, 0.86, 2.52); g.add(l);
+  });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0xd8453f, emissive: 0x8f1f1b, emissiveIntensity: 0.6 });
+  [-0.78, 0.78].forEach((x) => {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.08), tailMat);
+    t.position.set(x, 0.9, -2.54); g.add(t);
   });
   const blob = new THREE.Mesh(new THREE.CircleGeometry(2.3, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.02; g.add(blob);
@@ -1384,9 +1428,7 @@ function dropLitter() {
   m.position.set(walkState.pos.x + Math.sin(walkState.yaw) * 0.7, 0.09, walkState.pos.z + Math.cos(walkState.yaw) * 0.7);
   world.add(m);
   litters.push({ mesh: m, x: m.position.x, z: m.position.z });
-  points = Math.max(0, points - 1);
-  updateHud();
-  toast('بلاش ترمي في الأرض — لمّها وارميها في السلة', 2400);
+  score(-5, 'النظافة', 'رميت زبالة على الأرض — النظافة −٥ · لمّها وارميها في السلة');
   beep(300, 0.14, 'sine', 0.05);
 }
 function nearestLitter(p) {
@@ -1416,10 +1458,8 @@ function pickupLitter(l) {
 function binDeposit() {
   if (carried <= 0) { toast('مفيش زبالة في إيدك — لمّ اللي في الأرض الأول', 2000); return; }
   carried--;
-  points += 1;
-  updateHud();
   missionEvent('clean');
-  toast('برافو! ساعدت في نظافة الشارع +١ نقطة', 2200);
+  score(3, 'النظافة', 'برافو! حافظت على نظافة الشارع — النظافة +٣');
   beep(880, 0.1, 'sine', 0.09);
   beep(1170, 0.14, 'sine', 0.08, 0.1);
 }
@@ -1858,10 +1898,40 @@ const byId = {};
 const learned = new Set();
 let starsCollected = 0;
 let points = 0;
+/* ---------- حسناتك: نظام القيم (خير وشر) ---------- */
+let hasanat = (save && typeof save.hasanat === 'number') ? save.hasanat : 0;
+let dayNum = (save && typeof save.dayNum === 'number') ? save.dayNum : 0;
+function saveScore() {
+  save.hasanat = hasanat;
+  save.dayNum = dayNum;
+  persist();
+}
+function score(delta, label, msg) {
+  if (!delta) return points;
+  points = Math.max(0, points + delta);
+  hasanat = Math.max(-99, hasanat + delta);
+  updateHud();
+  const text = typeof msg === 'function' ? msg(points)
+    : (msg || (label + ' ' + (delta > 0 ? '+' : '−') + ar(Math.abs(delta))));
+  toast(text, 2600);
+  try { beep(delta > 0 ? 900 : 300, 0.11, 'sine', 0.07); } catch (e) {}
+  saveScore();
+  return points;
+}
+function giveValue(cost, gain, msg) {
+  if (points < cost) { toast('محتاج ' + ar(cost) + ' نقط الأول', 2000); return false; }
+  points -= cost;
+  hasanat += gain;
+  updateHud();
+  toast(msg, 2600);
+  try { beep(940, 0.12, 'sine', 0.08); } catch (e) {}
+  saveScore();
+  return true;
+}
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=15.3', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=15.4', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1877,7 +1947,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=15.3', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=15.4', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2003,9 +2073,9 @@ let activeVehicle = 'car';
 const VEH = {
   car: { radius: 1.35, maxFwd: 12.5, maxRev: 4.5, accel: 9.5, brake: 17, steer: 2.0, dist: 12, height: 4.9 },
   moto: { radius: 0.95, maxFwd: 16.5, maxRev: 3.5, accel: 13, brake: 17, steer: 3.1, dist: 7.8, height: 4.0 },
-  van: { radius: 1.3, maxFwd: 10.5, maxRev: 3.2, accel: 6.2, brake: 15, steer: 1.7, dist: 11.5, height: 4.9 },
+  van: { radius: 1.3, maxFwd: 10.5, maxRev: 3.2, accel: 6.2, brake: 15, steer: 1.7, dist: 13.5, height: 5.2 },
 };
-const VEH_ORDER = ['car', 'moto']; /* الفان جاهز في الكود بس مش داخل النسخة دي — v15.4 */
+const VEH_ORDER = ['car', 'moto', 'van'];
 const VEH_NAME = { car: 'العربية', moto: 'الموتوسيكل', van: 'الفان' };
 const activeMesh = () => (activeVehicle === 'car' ? car : activeVehicle === 'moto' ? moto : van);
 /* مواقيت الصلاة: حساب فلكي أوفلاين للقاهرة (الهيئة المصرية العامة للمساحة) */
@@ -2152,6 +2222,7 @@ function updateHud() {
   updateFuelHud();
   el.starCount.textContent = ar(starsCollected);
   el.pointCount.textContent = ar(points);
+  if (el.hasanatVal) el.hasanatVal.textContent = ar(hasanat);
   el.dhikrCount.textContent = `${ar(learned.size)}/${ar(ADHKAR.adhkar.length)}`;
 }
 
@@ -2218,10 +2289,24 @@ el.mountBtn.addEventListener('click', () => {
   if (mode === 'drive') dismount();
   else if (mode === 'walk') enterVehicle();
 });
-el.prayerGo.addEventListener('click', () => { el.prayerBar.classList.add('hidden'); document.body.classList.remove('prayerOn'); toast('الجامع قدامك على الخريطة', 2200); });
-el.prayerLater.addEventListener('click', () => { el.prayerBar.classList.add('hidden'); document.body.classList.remove('prayerOn'); });
+el.prayerGo.addEventListener('click', () => { el.prayerBar.classList.add('hidden'); document.body.classList.remove('prayerOn'); navMosque = true; MM.key = ''; toast('الجامع قدامك على الخريطة', 2200); });
+el.prayerLater.addEventListener('click', () => {
+  el.prayerBar.classList.add('hidden');
+  document.body.classList.remove('prayerOn');
+  if (prayerDue) {
+    toast('تمام — هفكّرك تاني قبل ما الوقت يخلص', 2000);
+    schedulePrayerRemind(35000);
+  }
+});
 el.prayerGoNow.addEventListener('click', () => { initAudio(); goPrayNow(); });
 el.prayerDoneOk.addEventListener('click', () => { initAudio(); closePrayerDone(); });
+if (el.prayerGive) el.prayerGive.addEventListener('click', () => {
+  initAudio();
+  if (giveValue(5, 5, 'اتصدقت في سبيل الله — الكرم +٥')) {
+    el.prayerGive.textContent = 'اتصدقت ✓';
+    el.prayerGive.disabled = true;
+  }
+});
 
 el.muteBtn.addEventListener('click', () => {
   muted = !muted;
@@ -2780,21 +2865,42 @@ function clockLabel(mins) {
 function updateHudClock() {
   el.clockText.textContent = clockLabel(clockMin);
   el.clockPill.classList.toggle('due', !!prayerDue);
+  if (el.prayerPill) {
+    el.prayerPill.style.display = prayerDue ? '' : 'none';
+    if (prayerDue && el.prayerLeft) el.prayerLeft.textContent = ar(Math.max(0, Math.ceil(prayerGrace))) + ' د';
+  }
 }
 
 function firePrayer() {
   try { firePrayerInner(); } catch (e) { console.warn('prayer error', e && e.message); }
 }
+function showPrayerBar() {
+  if (!prayerDue) return;
+  el.prayerText.textContent = `حان وقت صلاة ${prayerDue.name}`;
+  el.prayerBar.classList.remove('hidden');
+  document.body.classList.add('prayerOn');
+}
+/* التذكير فضل شغّال لحد ما يصلي — البار يختفي ويرجع لوحده، من غير أي قفل */
+function schedulePrayerRemind(ms) {
+  if (window.__prayerRemindT) clearTimeout(window.__prayerRemindT);
+  window.__prayerRemindT = setTimeout(() => {
+    window.__prayerRemindT = null;
+    if (!prayerDue) return;
+    showPrayerBar();
+    try { beep(660, 0.16, 'sine', 0.09); } catch (e) {}
+    updateHudClock();
+    schedulePrayerRemind(45000);
+  }, ms);
+}
 function firePrayerInner() {
   const p = PRAYERS[nextPrayerIdx];
   prayerDue = p;
   prayerGrace = 35;                      /* 35 دقيقة داخل اللعبة = ~١٠٥ ثانية */
-  el.prayerText.textContent = `حان وقت صلاة ${p.name}`;
-  el.prayerBar.classList.remove('hidden');
-  document.body.classList.add('prayerOn');
+  showPrayerBar();
   if (window.__prayerFadeT) clearTimeout(window.__prayerFadeT);
   window.__prayerFadeT = setTimeout(() => {
     try { el.prayerBar.classList.add('hidden'); document.body.classList.remove('prayerOn'); } catch (e) {}
+    if (prayerDue) schedulePrayerRemind(40000);
   }, 18000);
   try { playAdhan(p.name); } catch (e) { console.warn('adhan error', e && e.message); }
   beep(660, 0.2, 'sine', 0.12);
@@ -2816,6 +2922,7 @@ function playAdhan(name) {
 }
 
 function enterMosque() {
+  navMosque = false; navPoint = null; MM.key = '';
   window.__prayerPrevMode = (mode === 'walk' || mode === 'drive') ? mode : 'walk';
   fade(() => {
     mode = 'prayer';
@@ -2824,6 +2931,7 @@ function enterMosque() {
     setAction(null);
     el.prayerBar.classList.add('hidden');
     document.body.classList.remove('prayerOn');
+    if (el.prayerGive) { el.prayerGive.textContent = 'اتصدّق ٥ نقط'; el.prayerGive.disabled = false; }
     const name = prayerDue ? prayerDue.name : 'السنة';
     el.prayerDoneTitle.textContent = prayerDue ? `صليت ${name}` : 'صليت في الجامع';
     const reward = prayerDue ? 20 : 8;
@@ -2874,14 +2982,25 @@ function closePrayerDone() {
 }
 
 function prayerTimeUp() {
-  /* مفيش قفل ولا إيقاف: الوقت يعدّي واللعب مكمّل — بنفتكره بس برسالة لطيفة */
+  /* الصلاة واجبة: الوقت لو عدّى من غير صلاة، خصم نقطة واضح — من غير أي قفل للعبة */
   try {
     const nm = prayerDue ? prayerDue.name : '';
     prayerDue = null;
     prayerGrace = 0;
+    if (window.__prayerRemindT) { clearTimeout(window.__prayerRemindT); window.__prayerRemindT = null; }
     el.prayerBar.classList.add('hidden');
     document.body.classList.remove('prayerOn');
-    if (nm) toast('فوتت صلاة ' + nm + ' — تقدر تصليها في الجامع في أي وقت', 2600);
+    if (nm) {
+      save.missed = save.missed || {};
+      const key = dayNum + '|' + nm;
+      if (!save.missed[key]) {
+        save.missed[key] = 1;
+        score(-10, 'الصلاة', (np) => 'فوتت صلاة ' + nm + ' — خصم ' + ar(10) + ' نقط · عندك ' + ar(np) + ' نقطة');
+      } else {
+        toast('فوتت صلاة ' + nm + ' — صلى في الجامع', 2200);
+      }
+      saveScore();
+    }
     updateHudClock();
   } catch (e) { console.warn('prayerTimeUp', e && e.message); }
 }
@@ -2970,6 +3089,7 @@ function updateDayNight() {
 function updatePrayerClock(dt) {
   if (mode !== 'drive' && mode !== 'walk') return;
   clockMin += (dt * GAME_SEC_PER_REAL) / 60;
+  if (clockMin >= 1440) { clockMin -= 1440; dayNum++; saveScore(); }
   if (!prayerDue && nextPrayerIdx >= 0) {
     const p = PRAYERS[nextPrayerIdx];
     if (clockMin >= p.at) firePrayer();
@@ -3251,6 +3371,10 @@ function updateDrive(dt) {
         bumpCount++;
         if (!muted) { beep(110, 0.1, 'sine', 0.07); noiseBurst(0.12, 260, 0.9, 0.05, 'lowpass'); }
         if (wasFast) toast('مطب! اهدى شوية', 1400);
+        else if (performance.now() - (b.rewarded || 0) > 15000) {
+          b.rewarded = performance.now();
+          score(3, 'سلامة الطريق', 'هدّيت عند المطب — سلامة الطريق +٣');
+        }
       }
     }
   }
@@ -3395,6 +3519,10 @@ function updatePrompts(p, slow) {
   const dMosque = Math.hypot(p.x - MOSQUE.x, p.z - (MOSQUE.doorZ - 1.4));
   const dStation = Math.hypot(p.x - STATION.x, p.z - (STATION.z + 2));
   const dVehicle = Math.hypot(p.x - carState.pos.x, p.z - carState.pos.z);
+  if (slow && Math.hypot(p.x - elder.position.x, p.z - elder.position.z) < 3.6) {
+    if (actionFn !== greetElder) setAction('سلّم على العم', greetElder);
+    return;
+  }
   if (slow && dMosque < 15 && performance.now() < mosquePriorityUntil) {
     if (actionFn !== enterMosque) setAction(prayerDue ? 'ادخل الجامع وصلّي' : 'ادخل الجامع', enterMosque);
     return;
@@ -3442,6 +3570,283 @@ function updateRoom() {
   }
 }
 const roomLookNow = roomTarget.look.clone();
+
+
+/* ------------------------------------------------------------------ */
+/* الخريطة الصغيرة + وضع الـ GPS                                        */
+/* ------------------------------------------------------------------ */
+const MM = {
+  px: 4,          /* بيكسل لكل متر في الخريطة الأساسية */
+  win: 96,        /* عرض النافذة المعروضة بالمتر */
+  base: null,
+  timer: 0,
+  route: null,
+  key: '',
+  target: null,
+  dist: 0,
+  turn: '',
+  collapsed: false,
+};
+let navMosque = false;    /* «فين الجامع؟» */
+let navPoint = null;      /* نقطة ملاحة يدوية */
+
+function mmBase() {
+  const px = MM.px, S = Math.round(270 * px);
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c9d3ba'; g.fillRect(0, 0, S, S);
+  /* أرصفة */
+  g.fillStyle = '#b9c1ae';
+  ROADS.forEach((v) => {
+    g.fillRect((v + 135 - 7) * px, 0, 14 * px, S);
+    g.fillRect(0, (v + 135 - 7) * px, S, 14 * px);
+  });
+  /* شوارع */
+  g.fillStyle = '#4b5158';
+  ROADS.forEach((v) => {
+    g.fillRect((v + 135 - 5) * px, 0, 10 * px, S);
+    g.fillRect(0, (v + 135 - 5) * px, S, 10 * px);
+  });
+  /* خط منتصف الشارع */
+  g.strokeStyle = 'rgba(255,255,255,.30)'; g.lineWidth = 1; g.setLineDash([7, 7]);
+  ROADS.forEach((v) => {
+    g.beginPath(); g.moveTo((v + 135) * px, 0); g.lineTo((v + 135) * px, S); g.stroke();
+    g.beginPath(); g.moveTo(0, (v + 135) * px); g.lineTo(S, (v + 135) * px); g.stroke();
+  });
+  g.setLineDash([]);
+  /* مباني المدينة من الـ colliders */
+  g.fillStyle = '#eae4d6';
+  for (const c2 of colliders) {
+    const w = c2.maxX - c2.minX, d = c2.maxZ - c2.minZ;
+    if (w > 80 || d > 80 || w < 1.2 || d < 1.2) continue;
+    g.fillRect((c2.minX + 135) * px, (c2.minZ + 135) * px, w * px, d * px);
+  }
+  MM.base = c;
+  return c;
+}
+
+const MM_MARKS = () => {
+  const out = [
+    { x: MOSQUE.x, z: MOSQUE.z, c: '#f2d472', r: 9 },
+    { x: HOME.x, z: HOME.z, c: '#7cb8ff', r: 8 },
+    { x: STATION.x, z: STATION.z, c: '#e8806f', r: 7 },
+  ];
+  for (const s2 of SERVICES) out.push({ x: s2.x, z: s2.z, c: '#59bfae', r: 6 });
+  return out;
+};
+
+function mmPos() {
+  return mode === 'walk'
+    ? { x: walkState.pos.x, z: walkState.pos.z, yaw: walkState.yaw }
+    : { x: carState.pos.x, z: carState.pos.z, yaw: carState.yaw };
+}
+
+function mmTargetNow() {
+  if (navPoint) return navPoint;
+  if (job.active && job.target) return { x: job.target.x, z: job.target.z, label: 'التوصيلة' };
+  if (navMosque) return { x: MOSQUE.x, z: MOSQUE.doorZ - 1, label: 'الجامع' };
+  return null;
+}
+
+function mmNearestRoad(v) {
+  let bi = 0;
+  for (let i = 1; i < ROADS.length; i++) if (Math.abs(ROADS[i] - v) < Math.abs(ROADS[bi] - v)) bi = i;
+  return bi;
+}
+/* مسار على شبكة الشوارع: من اللاعب لأقرب تقاطع، مشي على الشوارع، وبعدها للهدف */
+function mmRoute(from, to) {
+  const i0 = mmNearestRoad(from.x), j0 = mmNearestRoad(from.z);
+  const i1 = mmNearestRoad(to.x), j1 = mmNearestRoad(to.z);
+  const n = (i, j) => ({ x: ROADS[i], z: ROADS[j] });
+  const pts = [{ x: from.x, z: from.z }, n(i0, j0)];
+  if (Math.abs(from.x - ROADS[i0]) <= Math.abs(from.z - ROADS[j0])) {
+    pts.push(n(i1, j0), n(i1, j1));
+  } else {
+    pts.push(n(i0, j1), n(i1, j1));
+  }
+  pts.push({ x: to.x, z: to.z });
+  /* شيل النقط المكررة */
+  const out = [];
+  for (const q of pts) {
+    const last = out[out.length - 1];
+    if (!last || Math.hypot(q.x - last.x, q.z - last.z) > 0.6) out.push(q);
+  }
+  return out;
+}
+
+function mmDraw() {
+  const cv = el.miniCanvas;
+  if (!cv) return;
+  const g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const px = MM.px;
+  const base = MM.base || mmBase();
+  const S = base.width;
+  const p = mmPos();
+  const pbx = (p.x + 135) * px, pbz = (p.z + 135) * px;
+  const src = Math.min(MM.win * px, S);
+  let sx = pbx - src / 2, sy = pbz - src / 2;
+  sx = Math.max(0, Math.min(S - src, sx));
+  sy = Math.max(0, Math.min(S - src, sy));
+  const k = W / src;
+  const toScr = (x, z) => ({ x: ((x + 135) * px - sx) * k, y: ((z + 135) * px - sy) * k });
+
+  g.fillStyle = '#16202b'; g.fillRect(0, 0, W, H);
+  g.drawImage(base, sx, sy, src, src, 0, 0, W, H);
+
+  /* الأماكن المهمة */
+  for (const m of MM_MARKS()) {
+    const q = toScr(m.x, m.z);
+    if (q.x < -12 || q.y < -12 || q.x > W + 12 || q.y > H + 12) continue;
+    g.beginPath(); g.arc(q.x, q.y, m.r, 0, Math.PI * 2);
+    g.fillStyle = m.c; g.fill();
+    g.lineWidth = 2; g.strokeStyle = 'rgba(10,14,24,.75)'; g.stroke();
+  }
+
+  /* المسار */
+  const t = MM.target;
+  if (t && MM.route && MM.route.length > 1) {
+    g.beginPath();
+    const s0 = toScr(MM.route[0].x, MM.route[0].z);
+    g.moveTo(s0.x, s0.y);
+    for (let i = 1; i < MM.route.length; i++) {
+      const q = toScr(MM.route[i].x, MM.route[i].z);
+      g.lineTo(q.x, q.y);
+    }
+    g.lineWidth = 5; g.strokeStyle = 'rgba(10,14,24,.55)'; g.setLineDash([]); g.stroke();
+    g.lineWidth = 3; g.strokeStyle = '#f2d472'; g.setLineDash([7, 5]); g.stroke();
+    g.setLineDash([]);
+    /* علامة الهدف */
+    const tg = toScr(t.x, t.z);
+    const inside = tg.x > 2 && tg.y > 2 && tg.x < W - 2 && tg.y < H - 2;
+    if (inside) {
+      g.beginPath(); g.arc(tg.x, tg.y, 8, 0, Math.PI * 2);
+      g.fillStyle = '#f2d472'; g.fill();
+      g.lineWidth = 2.5; g.strokeStyle = '#3a2b06'; g.stroke();
+    } else {
+      /* سهم على حرف الخريطة ناحية الهدف */
+      const cx = W / 2, cy = H / 2;
+      const dx = tg.x - cx, dy = tg.y - cy;
+      const m2 = Math.max(Math.abs(dx) / (W / 2 - 10), Math.abs(dy) / (H / 2 - 10));
+      const ex = cx + dx / m2, ey = cy + dy / m2;
+      const a2 = Math.atan2(dy, dx);
+      g.save(); g.translate(ex, ey); g.rotate(a2);
+      g.beginPath(); g.moveTo(9, 0); g.lineTo(-6, 6); g.lineTo(-6, -6); g.closePath();
+      g.fillStyle = '#f2d472'; g.fill();
+      g.lineWidth = 1.5; g.strokeStyle = '#3a2b06'; g.stroke();
+      g.restore();
+    }
+  }
+
+  /* سهم اللاعب */
+  const c2 = toScr(p.x, p.z);
+  const ang = Math.atan2(Math.sin(p.yaw), -Math.cos(p.yaw));
+  g.save(); g.translate(c2.x, c2.y); g.rotate(ang);
+  g.beginPath(); g.moveTo(11, 0); g.lineTo(-7, 7.5); g.lineTo(-3.5, 0); g.lineTo(-7, -7.5); g.closePath();
+  g.fillStyle = '#ffffff'; g.fill();
+  g.lineWidth = 2; g.strokeStyle = '#16202b'; g.stroke();
+  g.restore();
+  g.beginPath(); g.arc(c2.x, c2.y, 2.2, 0, Math.PI * 2); g.fillStyle = '#16202b'; g.fill();
+}
+
+function mmNav() {
+  const p = mmPos();
+  const t = mmTargetNow();
+  MM.target = t;
+  if (!t) {
+    MM.route = null; MM.key = '';
+    el.miniTurn.classList.add('hidden');
+    el.miniDist.textContent = '';
+    return;
+  }
+  const key = Math.round(t.x) + ':' + Math.round(t.z) + ':' + Math.round(p.x / 6) + ':' + Math.round(p.z / 6);
+  if (key !== MM.key) { MM.key = key; MM.route = mmRoute(p, t); }
+  const d = Math.hypot(t.x - p.x, t.z - p.z);
+  MM.dist = d;
+  el.miniDist.textContent = ar(Math.round(d)) + 'م';
+  /* أول نقطة في المسار لسه بعيدة = الاتجاه اللي أمشي فيه */
+  let wp = t;
+  if (MM.route) {
+    for (const q of MM.route) {
+      if (Math.hypot(q.x - p.x, q.z - p.z) > 8) { wp = q; break; }
+    }
+  }
+  const bearing = Math.atan2(wp.x - p.x, wp.z - p.z);
+  let dd = bearing - p.yaw;
+  while (dd > Math.PI) dd -= Math.PI * 2;
+  while (dd < -Math.PI) dd += Math.PI * 2;
+  let txt;
+  if (d < 7) txt = 'وصلت';
+  else if (Math.abs(dd) > 2.7) txt = 'لف ورا';
+  else if (Math.abs(dd) < 0.34) txt = 'على طول';
+  else if (dd > 0) txt = 'روح شمال';
+  else txt = 'روح يمين';
+  MM.turn = txt;
+  el.miniTurn.textContent = txt;
+  el.miniTurn.classList.remove('hidden');
+}
+
+
+/* ---------- سلامة الطريق (قيم) ---------- */
+let lastCrossAt = -1e9, lastPaveAt = -1e9;
+function onCrossing(p) {
+  const nearX = ROADS.some((v) => Math.abs(p.x - v) < 5);
+  const nearZ = ROADS.some((v) => Math.abs(p.z - v) < 5);
+  return nearX && nearZ;
+}
+function offRoad(p) {
+  return !ROADS.some((v) => Math.abs(p.x - v) < 7.5 || Math.abs(p.z - v) < 7.5);
+}
+function roadSafety() {
+  const now = performance.now();
+  if (mode === 'walk') {
+    if (onCrossing(walkState.pos) && now - lastCrossAt > 26000) {
+      lastCrossAt = now;
+      score(5, 'سلامتك', 'عديت من الخطوط — سلامتك +٥');
+    }
+  } else if (mode === 'drive') {
+    if (offRoad(carState.pos) && Math.abs(carState.speed) > 2.2 && now - lastPaveAt > 10000) {
+      lastPaveAt = now;
+      score(-5, 'سلامة الطريق', 'سواقة على الرصيف — سلامة الطريق −٥ · ارجع للشارع');
+    }
+  }
+}
+
+/* ---------- احترام الكبير: العم واقف عند الجامع ---------- */
+const elder = new THREE.Mesh(personGeo('man'), pedMat);
+elder.position.set(MOSQUE.x - 5.5, 0, MOSQUE.doorZ - 2);
+elder.rotation.y = -0.6;
+elder.scale.setScalar(0.97);
+world.add(elder);
+let lastElderAt = -1e9;
+function greetElder() {
+  const now = performance.now();
+  if (now - lastElderAt < 30000) { toast('سلّمت عليه خلاص', 1600); return; }
+  lastElderAt = now;
+  score(5, 'احترام الكبير', 'سلّمت على العم — احترام الكبير +٥');
+  try { beep(520, 0.1, 'sine', 0.07); } catch (e) {}
+}
+
+function mmTick(dt) {
+  const on = (mode === 'walk' || mode === 'drive') && !cardOpen;
+  el.miniWrap.classList.toggle('hidden', !on);
+  if (!on) return;
+  MM.timer += dt;
+  if (MM.timer < 0.07) return;
+  MM.timer = 0;
+  try { mmDraw(); mmNav(); } catch (e) { console.warn('miniMap', e && e.message); }
+}
+
+function mmSetCollapsed(v) {
+  MM.collapsed = v;
+  el.miniWrap.classList.toggle('collapsed', v);
+  el.miniToggle.textContent = v ? '🗺' : '▾';
+  el.miniToggle.setAttribute('aria-label', v ? 'اظهار الخريطة' : 'اخفاء الخريطة');
+  try { localStorage.setItem('salamsity.mini', v ? '0' : '1'); } catch (e) {}
+}
+try { if (localStorage.getItem('salamsity.mini') === '0') mmSetCollapsed(true); } catch (e) {}
+if (el.miniToggle) el.miniToggle.addEventListener('click', () => { mmSetCollapsed(!MM.collapsed); });
 
 function frame() {
   requestAnimationFrame(frame);
@@ -3496,6 +3901,8 @@ function frameBody() {
   if (mode === 'drive' && !accident.on) updateDrive(dt);
   else if (mode === 'walk') updateWalk(dt);
   else if (mode === 'room') updateRoom();
+  roadSafety();
+  mmTick(dt);
 
   homeRing.rotation.z += dt * 0.8;
   mosqueRing.rotation.z += dt * 0.6;
@@ -3637,6 +4044,14 @@ window.__game = {
   peds: () => peds.length,
   bumps: () => bumpCount,
   job: () => ({ active: job.active, done: job.done, need: job.need, target: job.target }),
+  hasanat: () => ({ hasanat, points, dayNum }),
+  score: (d, l) => score(d, l || 'اختبار'),
+  missPrayer: () => { prayerTimeUp(); return { points, hasanat }; },
+  miniMap: () => ({ visible: !el.miniWrap.classList.contains('hidden'), collapsed: MM.collapsed,
+    target: MM.target, dist: Math.round(MM.dist), turn: MM.turn, route: MM.route ? MM.route.length : 0 }),
+  setNav: (x, z) => { navPoint = { x, z }; MM.key = ''; return navPoint; },
+  clearNav: () => { navPoint = null; navMosque = false; MM.key = ''; return true; },
+  toggleMap: () => { mmSetCollapsed(!MM.collapsed); return MM.collapsed; },
   shop: () => ({ ...myshop }),
   openShop: () => { openMyShop(); return { ...myshop }; },
   startJob: () => { startJob(); return job.target; },
