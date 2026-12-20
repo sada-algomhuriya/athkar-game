@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=7';
+import * as THREE from './vendor/three.module.min.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -710,6 +710,17 @@ function buildCar() {
   });
   const blob = new THREE.Mesh(new THREE.CircleGeometry(2.0, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.05; blob.scale.set(0.75, 1.15, 1); g.add(blob);
+  const doorPivot = new THREE.Group();
+  doorPivot.position.set(-0.99, 1.02, 0.5);
+  const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.66, 1.32), mat(0xd9453d, { roughness: 0.45, metalness: 0.25 }));
+  doorPanel.position.set(0, 0, -0.66); doorPanel.castShadow = true; doorPivot.add(doorPanel);
+  const doorWin = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.3, 0.92), mat(0x27405c, { roughness: 0.15, metalness: 0.5 }));
+  doorWin.position.set(0, 0.1, -0.62); doorPivot.add(doorWin);
+  const doorHandle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.22), mat(0x9aa4ae, { metalness: 0.6, roughness: 0.35 }));
+  doorHandle.position.set(0.02, -0.12, -1.12); doorPivot.add(doorHandle);
+  g.add(doorPivot);
+  g.userData.door = doorPivot;
+  g.userData.doorOpen = 0;
   g.userData.wheels = wheels;
   return g;
 }
@@ -962,7 +973,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=7', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=8', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -978,7 +989,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=7', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=8', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1416,6 +1427,25 @@ function fade(fn) {
 /* ------------------------------------------------------------------ */
 /* vehicles                                                            */
 /* ------------------------------------------------------------------ */
+/* ---------------- باب العربية ---------------- */
+let doorTarget = 0;
+function animateDoor(open) {
+  doorTarget = open ? 1 : 0;
+  beep(open ? 430 : 360, 0.09, 'square', 0.07);
+  beep(open ? 300 : 520, 0.12, 'square', 0.05, 0.1);
+}
+function updateDoor(dt) {
+  const d = car.userData;
+  if (!d || !d.door) return;
+  d.doorOpen += (doorTarget - d.doorOpen) * Math.min(1, dt * 7);
+  d.door.rotation.y = d.doorOpen * 1.15;
+}
+function openCarDoor() {
+  animateDoor(true);
+  setAction('اركب العربية', enterVehicle);
+  toast('الباب اتفتح — اركب', 1600);
+}
+
 function swapVehicle() {
   const other = activeVehicle === 'car' ? 'moto' : 'car';
   fade(() => {
@@ -1434,6 +1464,7 @@ function swapVehicle() {
 
 function enterVehicle() {
   avatar.visible = false;
+  animateDoor(false);
   mode = 'drive';
   el.controls.classList.remove('hidden');
   el.exitBtn.classList.remove('hidden');
@@ -1579,8 +1610,32 @@ function updatePrayerClock(dt) {
   if (Math.floor(clockMin * 4) % 4 === 0) updateHudClock();
 }
 
+let lastBumpAt = 0;
 function updatePeds(dt) {
+  const cpos = carState.pos, cspeed = Math.abs(carState.speed);
   for (const p of peds) {
+    const m = p.mesh;
+    if (mode === 'drive' && cspeed > 2.5) {
+      const dx = m.position.x - cpos.x, dz = m.position.z - cpos.z;
+      const dd = Math.hypot(dx, dz);
+      if (dd < 7) {
+        const push = (1 - dd / 7) * dt * 9;
+        m.position.x += (dx / (dd || 1)) * push;
+        m.position.z += (dz / (dd || 1)) * push;
+        p.flee = 0.9;
+      }
+      if (dd < 1.9 && performance.now() - lastBumpAt > 2600) {
+        lastBumpAt = performance.now();
+        if (starsCollected > 0) { starsCollected--; updateHud(); }
+        points = Math.max(0, points - 5);
+        updateHud();
+        toast('خد بالك من الناس! اهدى شوية — خسرت نجمة', 2400);
+        beep(220, 0.18, 'sine', 0.1);
+        m.position.x += (dx / (dd || 1)) * 1.4;
+        m.position.z += (dz / (dd || 1)) * 1.4;
+      }
+    }
+    if (p.flee > 0) { p.flee -= dt; continue; }
     const span = Math.abs(p.to - p.from);
     p.t += (p.speed * dt) / span;
     if (p.t > 1) { p.t = 1; p.dir = -1; }
@@ -1911,7 +1966,15 @@ function updatePrompts(p, slow) {
   const dStation = Math.hypot(p.x - STATION.x, p.z - (STATION.z + 2));
   const dVehicle = Math.hypot(p.x - carState.pos.x, p.z - carState.pos.z);
   if (slow && mode === 'walk' && dVehicle < 4.6) {
-    if (actionFn !== enterVehicle) setAction('اركب ' + (activeVehicle === 'car' ? 'العربية' : 'الموتوسيكل'), enterVehicle);
+    if (activeVehicle === 'car') {
+      if (!doorTarget) {
+        if (actionFn !== openCarDoor) setAction('افتح الباب', openCarDoor);
+      } else if (actionFn !== enterVehicle) {
+        setAction('اركب العربية', enterVehicle);
+      }
+    } else if (actionFn !== enterVehicle) {
+      setAction('اركب الموتوسيكل', enterVehicle);
+    }
   } else if (slow && dMosque < 9) {
     if (actionFn !== enterMosque) setAction(prayerDue ? 'ادخل الجامع وصلّي' : 'ادخل الجامع', enterMosque);
   } else if (slow && mode === 'drive' && dStation < 10) {
@@ -1970,6 +2033,7 @@ function frameBody() {
   updateSmoke(dt);
   updatePrayerClock(dt);
   if (Math.random() < 0.05) placeSun();
+  updateDoor(dt);
   if (mode === 'drive') updateDrive(dt);
   else if (mode === 'walk') updateWalk(dt);
   else if (mode === 'room') updateRoom();
@@ -2040,6 +2104,9 @@ window.__game = {
   forcePrayer: () => { nextPrayerIdx = 3; clockMin = PRAYERS[3].at - 0.5; },
   prayed: () => prayedCount,
   roomView: () => roomView,
+  door: () => (car.userData.door ? car.userData.door.rotation.y : null),
+  openDoor: () => openCarDoor(),
+  peds: () => peds.length,
   setVehicle: (v) => { if (v !== activeVehicle) swapVehicle(); },
   setRoomView: (v) => setRoomView(v),
   roomPos: () => ({ x: roomCam.position.x, y: roomCam.position.y, z: roomCam.position.z }),
