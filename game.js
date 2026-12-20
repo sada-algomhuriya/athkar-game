@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=4';
+import * as THREE from './vendor/three.module.min.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -58,9 +58,9 @@ const SKY = 0x9ed4f2;
   tex.colorSpace = THREE.SRGBColorSpace;
   world.background = tex;
 })();
-world.fog = new THREE.Fog(SKY, 90, 210);
+world.fog = new THREE.Fog(SKY, 110, 260);
 
-const cam = new THREE.PerspectiveCamera(70, 1, 0.5, 360);
+const cam = new THREE.PerspectiveCamera(70, 1, 0.5, 460);
 cam.position.set(0, 5, 10);
 
 const room = new THREE.Scene();
@@ -112,9 +112,10 @@ function mat(color, opts = {}) {
 /* ------------------------------------------------------------------ */
 const ROADS = [-90, -60, -30, 0, 30, 60, 90];
 const ROAD_HALF = 5;
-const WORLD_R = 108;
+const WORLD_R = 148;
+const SEA_X = 120, DESERT_X = -120;
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), mat(0x8fc96a));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(440, 440), mat(0x8fc96a));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 world.add(ground);
@@ -156,14 +157,15 @@ const box = (list, color, x, y, z, w, h, d, ry = 0) => push(list, new THREE.BoxG
 const cyl = (list, color, x, y, z, r, h, ry = 0) => push(list, new THREE.CylinderGeometry(r, r, h, 10), color, x, y, z, ry);
 const cone = (list, color, x, y, z, r, h, ry = 0, seg = 7) => push(list, new THREE.ConeGeometry(r, h, seg), color, x, y, z, ry);
 const sph = (list, color, x, y, z, r) => push(list, new THREE.SphereGeometry(r, 12, 8), color, x, y, z, 0);
-const colliders = [];
+let colliders = [];
 const addCollider = (x, z, w, d) => colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
 
 /* ---------- الشوارع: شبكة ٧×٧ واسعة بأرصفة وخطوط ---------- */
-const CITY = 112;
+const CITY = 135;
 ROADS.forEach((v) => {
   box(solidParts, 0x4b5158, v, 0.06, 0, ROAD_HALF * 2, 0.08, CITY * 2);
   box(solidParts, 0x4b5158, 0, 0.06, v, CITY * 2, 0.08, ROAD_HALF * 2);
+  if (v === 0) box(solidParts, 0x44494f, 0, 0.055, 0, 300, 0.08, 16);   /* الطريق السريع بين البحر والصحرا */
   [-1, 1].forEach((sgn) => {
     box(solidParts, 0xb9bfae, v + sgn * (ROAD_HALF + 1.2), 0.13, 0, 2.4, 0.26, CITY * 2);
     box(solidParts, 0xb9bfae, 0, 0.13, v + sgn * (ROAD_HALF + 1.2), CITY * 2, 0.26, 2.4);
@@ -348,6 +350,143 @@ solidMesh.castShadow = true; solidMesh.receiveShadow = true;
 world.add(solidMesh);
 const glowMesh = new THREE.Mesh(mergeParts(glowParts), glowMat);
 world.add(glowMesh);
+
+/* ---------- توليد المدينة بالـchunks (مدينة لا نهائية) ---------- */
+const CHUNK = 90;
+const chunkMap = new Map();
+const CHUNK_LOAD = 2;
+const CHUNK_KEEP = 3;
+const SIGN_NAMES = ['شارع الجامع', 'شارع النيل', 'شارع السوق', 'شارع المدارس', 'شارع المستشفى', 'شارع الحدائق', 'شارع الأزهر', 'شارع السلام', 'شارع النصر', 'شارع البحر'];
+
+function rngFor(i, j) {
+  let a = (i * 374761393 + j * 668265263) >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), 1 | t);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function bldg(solid, glow, cols, x, z, rot, w, d, floors, color) {
+  const h = floors * 3.1 + 0.7;
+  const cos = Math.cos(rot), sin = Math.sin(rot);
+  box(solid, color, x, h / 2, z, w, h, d, rot);
+  box(solid, 0xe3e6e0, x, h + 0.2, z, w + 0.5, 0.4, d + 0.5, rot);
+  box(solid, 0x5c4632, x + sin * (d / 2 + 0.06), 1.5, z + cos * (d / 2 + 0.06), 1.9, 3, 0.2, rot);
+  for (let f = 1; f < floors; f++) {
+    const y = 1.9 + f * 3.1;
+    box(glow, 0x9fc6e0, x + sin * (d / 2 + 0.05), y, z + cos * (d / 2 + 0.05), w * 0.8, 1.2, 0.12, rot);
+    box(glow, 0x9fc6e0, x + cos * (w / 2 + 0.05), y, z - sin * (w / 2 + 0.05), 0.12, 1.2, d * 0.62, rot);
+  }
+  const swap = Math.abs(sin) > 0.5;
+  cols.push({ minX: x - (swap ? d : w) / 2, maxX: x + (swap ? d : w) / 2, minZ: z - (swap ? w : d) / 2, maxZ: z + (swap ? w : d) / 2 });
+}
+
+function buildChunk(ci, cj) {
+  const key = ci + ',' + cj;
+  if (chunkMap.has(key)) return;
+  const rand = rngFor(ci, cj);
+  const solid = [], glow = [], cols = [];
+  const ox = ci * CHUNK, oz = cj * CHUNK;
+
+  [-30, 0, 30].forEach((dx) => {
+    const x = ox + dx;
+    box(solid, 0x4b5158, x, 0.06, oz, 10, 0.08, CHUNK + 12);
+    [-1, 1].forEach((s) => box(solid, 0xb9bfae, x + s * 6.2, 0.13, oz, 2.4, 0.26, CHUNK + 12));
+    for (let k = -CHUNK / 2 + 6; k <= CHUNK / 2 - 6; k += 9) box(solid, 0xf1ede0, x, 0.11, oz + k, 0.3, 0.02, 2.4);
+  });
+  [-30, 0, 30].forEach((dz) => {
+    const z = oz + dz;
+    box(solid, 0x4b5158, ox, 0.06, z, CHUNK + 12, 0.08, 10);
+    [-1, 1].forEach((s) => box(solid, 0xb9bfae, ox, 0.13, z + s * 6.2, CHUNK + 12, 0.26, 2.4));
+    for (let k = -CHUNK / 2 + 6; k <= CHUNK / 2 - 6; k += 9) box(solid, 0xf1ede0, ox + k, 0.11, z, 2.4, 0.02, 0.3);
+  });
+
+  [-15, 15].forEach((dx) => [-15, 15].forEach((dz) => {
+    const bx = ox + dx, bz = oz + dz;
+    const n = rand() < 0.4 ? 1 : 2;
+    for (let k = 0; k < n; k++) {
+      const w = 9 + rand() * 7, d = 9 + rand() * 7;
+      const floors = 2 + Math.floor(rand() * 6);
+      const px = bx + (n === 2 ? (k ? 3.6 : -3.6) : 0) + (rand() - 0.5) * 2;
+      const pz = bz + (n === 2 ? (k ? 3.2 : -3.2) : 0) + (rand() - 0.5) * 2;
+      bldg(solid, glow, cols, px, pz, rand() < 0.5 ? 0 : Math.PI / 2, w, d, floors, WALLS[Math.floor(rand() * WALLS.length)]);
+    }
+    /* شجرة أو عمود نور */
+    if (rand() < 0.6) {
+      const tx = bx + (rand() - 0.5) * 16, tz = bz + (rand() - 0.5) * 16;
+      const s = 0.85 + rand() * 0.35;
+      cyl(solid, 0x8a5a3b, tx, 0.85 * s, tz, 0.28 * s, 1.7 * s);
+      for (let q = 0; q < 3; q++) cone(solid, q % 2 ? 0x3f8a3d : 0x4f9d4a, tx, (1.6 + q * 0.85) * s, tz, (1.55 - q * 0.36) * s, 1.7 * s, q * 0.5);
+      cols.push({ minX: tx - 0.5, maxX: tx + 0.5, minZ: tz - 0.5, maxZ: tz + 0.5 });
+    }
+    if (rand() < 0.5) {
+      const lx = bx + (rand() - 0.5) * 18, lz = bz + (rand() - 0.5) * 18;
+      cyl(solid, 0x3b4148, lx, 2.1, lz, 0.1, 4.2);
+      sph(glow, 0xffe08a, lx, 4.25, lz, 0.28);
+    }
+  }));
+
+  const g = new THREE.Group();
+  const sm = new THREE.Mesh(mergeParts(solid), solidMat);
+  sm.castShadow = true; sm.receiveShadow = true;
+  g.add(sm);
+  if (glow.length) g.add(new THREE.Mesh(mergeParts(glow), glowMat));
+  world.add(g);
+
+  /* نجمة أو اتنين في الشارع */
+  const chunkStars = [];
+  const nStars = 2;
+  for (let k = 0; k < nStars; k++) {
+    const onX = rand() < 0.5;
+    const sx = onX ? ox + [-30, 0, 30][Math.floor(rand() * 3)] : ox + (rand() - 0.5) * 70;
+    const sz = onX ? oz + (rand() - 0.5) * 70 : oz + [-30, 0, 30][Math.floor(rand() * 3)];
+    const skey = key + '#' + k;
+    if (collectedStars.has(skey)) continue;
+    const m = new THREE.Mesh(starGeo, starMat);
+    m.position.set(sx, 1.15, sz);
+    m.userData.spin = 1.3 + rand() * 0.8;
+    m.userData.base = 1.15;
+    m.userData.taken = false;
+    m.userData.key = skey;
+    world.add(m);
+    stars.push(m);
+    chunkStars.push(m);
+  }
+
+  chunkMap.set(key, { group: g, cols, stars: chunkStars, cx: ox, cz: oz });
+  cols.forEach((c) => { c.chunk = key; colliders.push(c); });
+}
+
+function unloadChunk(key) {
+  const ch = chunkMap.get(key);
+  if (!ch) return;
+  world.remove(ch.group);
+  ch.group.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
+  colliders = colliders.filter((c) => c.chunk !== key);
+  ch.stars.forEach((s) => { world.remove(s); const i = stars.indexOf(s); if (i >= 0) stars.splice(i, 1); });
+  chunkMap.delete(key);
+}
+
+let lastChunkKey = '';
+function updateChunks(px, pz) {
+  const ci = Math.round(px / CHUNK), cj = Math.round(pz / CHUNK);
+  const key = ci + ',' + cj;
+  if (key === lastChunkKey) return;
+  lastChunkKey = key;
+  for (let i = ci - CHUNK_LOAD; i <= ci + CHUNK_LOAD; i++) {
+    for (let j = cj - CHUNK_LOAD; j <= cj + CHUNK_LOAD; j++) {
+      if (Math.abs(i) <= 1 && Math.abs(j) <= 1) continue;   /* المدينة الأصلية */
+      buildChunk(i, j);
+    }
+  }
+  [...chunkMap.keys()].forEach((k) => {
+    const [i, j] = k.split(',').map(Number);
+    if (Math.abs(i - ci) > CHUNK_KEEP || Math.abs(j - cj) > CHUNK_KEEP) unloadChunk(k);
+  });
+}
+const collectedStars = new Set();
 
 /* stars */
 const starGeo = new THREE.OctahedronGeometry(0.55, 0);
@@ -639,7 +778,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=4', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=5', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -654,7 +793,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=4', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=5', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1479,12 +1618,12 @@ function updateDrive(dt) {
     if (dx * dx + dz * dz < 2.6 * 2.6) {
       s.userData.taken = true;
       s.visible = false;
+      if (s.userData.key) collectedStars.add(s.userData.key);
       starsCollected++;
       points += 5;
       updateHud();
       beep(880, 0.1, 'sine', 0.13);
       beep(1320, 0.16, 'sine', 0.11, 0.09);
-      if (starsCollected === stars.length) toast('جمعت كل النجوم!', 2600);
     }
   }
 
@@ -1573,6 +1712,7 @@ function frameBody() {
   const dt = Math.min(clock.getDelta(), 0.05);
 
   syncControls();
+  updateChunks(mode === 'walk' ? walkState.pos.x : carState.pos.x, mode === 'walk' ? walkState.pos.z : carState.pos.z);
   updatePeds(dt);
   updateSmoke(dt);
   updatePrayerClock(dt);
