@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=11';
+import * as THREE from './vendor/three.module.min.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -12,7 +12,7 @@ const el = {
   missionList: $('missionList'), stageNum: $('stageNum'), stageProg: $('stageProg'),
   missionsPanel: $('missionsPanel'), stagesScreen: $('stagesScreen'), stageGrid: $('stageGrid'),
   missionBtn: $('missionBtn'), mpClose: $('mpClose'), mpStages: $('mpStages'), stClose: $('stClose'),
-  missionBadge: $('missionBadge'),
+  missionBadge: $('missionBadge'), homeActs: $('homeActs'),
   card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardSource: $('cardSource'),
   cardTip: $('cardTip'), cardOk: $('cardOk'), cardReplay: $('cardReplay'),
   exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'), hornBtn: $('hornBtn'),
@@ -859,6 +859,7 @@ const ROOM_VIEWS = {
   living:  { pos: [0, 2.75, 6.9], look: [0, 1.45, -3.4] },
   bedroom: { pos: [-8.6, 2.7, 5.0], look: [-9.2, 1.3, -6.2] },
   kitchen: { pos: [8.6, 2.7, 5.6], look: [9.6, 1.2, -6.2] },
+  bath:    { pos: [0.05, -38.4, 1.95], look: [0.1, -38.95, -2.3] },
 };
 let roomView = 'living';
 const roomTarget = { pos: new THREE.Vector3(...ROOM_VIEWS.living.pos), look: new THREE.Vector3(...ROOM_VIEWS.living.look) };
@@ -906,7 +907,16 @@ const roomTarget = { pos: new THREE.Vector3(...ROOM_VIEWS.living.pos), look: new
   F(0.2, 0.55, 0.2, 0x5d3a20, 1.2, 0.28, 1.4);
   F(4.2, 0.6, 0.7, 0x6b4a2f, 0, 0.3, -8.05);           /* وحدة التليفزيون */
   F(3.4, 1.9, 0.16, 0x1b1f26, 0, 2.5, -8.34);
-  F(3.1, 1.65, 0.06, 0x9fd8ff, 0, 2.5, -8.24, { emissive: 0x2f6a86, emissiveIntensity: 0.8 });
+  const tvScreen = F(3.1, 1.65, 0.06, 0x9fd8ff, 0, 2.5, -8.24, { emissive: 0x2f6a86, emissiveIntensity: 0.8 });
+  tvScreen.material = tvScreen.material.clone();
+  roomGroup.userData.tvScreen = tvScreen;
+  roomGroup.userData.tvChannels = [
+    { c: 0x9fd8ff, e: 0x2f6a86, name: 'قناة الأطفال', sound: 900 },
+    { c: 0x8ee6a0, e: 0x2f7a46, name: 'قناة الطبيعة', sound: 700 },
+    { c: 0xf2d472, e: 0x8a6a12, name: 'قناة الأخبار', sound: 620 },
+    { c: 0xd7a6ff, e: 0x5b3f8a, name: 'قناة أفلام', sound: 760 },
+    { c: 0xffffff, e: 0x9a9a9a, name: 'قناة القرآن', sound: 560 },
+  ];
   /* نبات */
   CYL(0.45, 0.55, 0.8, 0xa4613c, 3.2, 0.4, 3.2);
   CYL(0.05, 0.05, 1.2, 0x4e7a3a, 3.2, 1.4, 3.2);
@@ -972,6 +982,34 @@ const roomTarget = { pos: new THREE.Vector3(...ROOM_VIEWS.living.pos), look: new
   F(0.16, 0.9, 0.16, 0xc9a227, 3.5, 2.4, -2.2);
 
   roomGroup.userData.wardrobe = wardrobe;
+
+  /* ============ الحمام (أوضة منفصلة تحت الأرض) ============ */
+  const B = -40;
+  F(3.6, 0.2, 5.0, 0xdfe6ea, 0, B - 0.1, 0);
+  F(3.6, 2.7, 0.2, 0xeaf1f4, 0, B + 1.35, -2.5);
+  F(0.2, 2.7, 5.0, 0xeaf1f4, -1.8, B + 1.35, 0);
+  F(0.2, 2.7, 5.0, 0xeaf1f4, 1.8, B + 1.35, 0);
+  F(3.6, 0.2, 5.0, 0xf6fbfd, 0, B + 2.75, 0);
+  /* دش في الركن الشمال */
+  F(1.2, 0.08, 1.2, 0xc3ccd4, -1.0, B + 0.04, -1.85);
+  F(0.07, 2.0, 1.2, 0xd7f0ff, -1.62, B + 1.05, -1.85);
+  CYL(0.05, 0.05, 0.9, 0xb9c4d0, -1.0, B + 2.1, -2.35);
+  F(0.32, 0.09, 0.32, 0xb9c4d0, -1.0, B + 1.68, -2.2);
+  /* حوض ومريّة يمين */
+  F(0.8, 0.78, 0.46, 0xf4f7fa, 1.0, B + 0.39, -2.2);
+  F(0.72, 0.12, 0.42, 0xc3ccd4, 1.0, B + 0.82, -2.2);
+  CYL(0.035, 0.035, 0.3, 0xc3ccd4, 1.0, B + 0.96, -2.34);
+  F(0.55, 1.0, 0.07, 0xbfe6ff, 1.0, B + 1.72, -2.4, { emissive: 0x6fa9c9, emissiveIntensity: 0.7 });
+  F(0.65, 1.12, 0.04, 0xe8dcc6, 1.0, B + 1.72, -2.44);
+  /* تواليت في النص */
+  F(0.58, 0.4, 0.74, 0xf7fbff, 0.1, B + 0.2, -1.9);
+  F(0.66, 0.46, 0.3, 0xeaf1f4, 0.1, B + 0.66, -2.24);
+  F(0.46, 0.06, 0.58, 0xdfe6ea, 0.1, B + 0.42, -1.9);
+  /* فوطة */
+  F(0.05, 0.62, 0.8, 0xf2d472, 1.65, B + 1.35, 0.5);
+  const bathLight = new THREE.PointLight(0xfff4e0, 3.2, 9, 2);
+  bathLight.position.set(0, B + 2.3, -0.3);
+  room.add(bathLight);
 })();
 const roomAvatar = buildAvatar();
 roomAvatar.position.set(-7.6, 0, 0.4);
@@ -1248,7 +1286,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=11', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=12', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1264,7 +1302,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=11', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=12', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1646,11 +1684,119 @@ function enterHome() {
   });
 }
 
+/* ---------- خدمات البيت (كل حاجة بزراير) ---------- */
+function chewSound() {
+  if (muted) return;
+  noiseBurst(0.09, 900, 1.2, 0.09);
+  setTimeout(() => noiseBurst(0.08, 700, 1.2, 0.08), 160);
+  setTimeout(() => noiseBurst(0.1, 820, 1.2, 0.07), 330);
+}
+function waterSound(long) {
+  if (muted) return;
+  noiseBurst(long ? 1.4 : 0.7, 1400, 0.6, 0.05, 'lowpass');
+  setTimeout(() => noiseBurst(long ? 1.2 : 0.5, 900, 0.6, 0.045, 'lowpass'), 260);
+}
+
+function sleepOnBed() {
+  toast('نمتي على السرير… الوقت بيعدّي', 1800);
+  if (!muted) { beep(420, 0.2, 'sine', 0.07); }
+  el.fade.classList.add('on');
+  setTimeout(() => {
+    clockMin = (clockMin + 480) % 1440;
+    updateHudClock();
+    updateDayNight();
+    points += 6;
+    updateHud();
+    el.fade.classList.remove('on');
+    toast('قمت بعد ٨ ساعات — صباح الخير', 2200);
+  }, 900);
+}
+function sitSofa() {
+  roomAvatar.position.set(0.1, 0.28, -1.5);
+  roomAvatar.rotation.y = Math.PI;
+  points += 2;
+  updateHud();
+  toast('قعدت على الكنبة شوية', 1600);
+  beep(520, 0.1, 'triangle', 0.06);
+}
+let tvChannel = 0;
+function tvRemote() {
+  const chans = roomGroup.userData.tvChannels || [];
+  if (!chans.length) return;
+  tvChannel = (tvChannel + 1) % chans.length;
+  const ch = chans[tvChannel];
+  const scr = roomGroup.userData.tvScreen;
+  if (scr) {
+    scr.material.color.setHex(ch.c);
+    scr.material.emissive.setHex(ch.e);
+    scr.material.emissiveIntensity = 1.1;
+  }
+  if (roomView !== 'living') setRoomView('living');
+  toast(`التلفزيون: ${ch.name}`, 1800);
+  beep(ch.sound, 0.08, 'square', 0.05);
+}
+function openFridge() {
+  chewSound();
+  points += 3;
+  updateHud();
+  toast('فتحت الثلاجة وأكلت — بالهنا والشفا', 2200);
+}
+function washHands() {
+  waterSound(false);
+  points += 1;
+  updateHud();
+  toast('غسلت إيدك', 1600);
+}
+function takeShower() {
+  waterSound(true);
+  el.fade.classList.add('on');
+  setTimeout(() => {
+    el.fade.classList.remove('on');
+    points += 4;
+    updateHud();
+    toast('استحميت ونضفت', 2000);
+  }, 1200);
+}
+
+const HOME_ACTIONS = {
+  bedroom: [
+    { label: 'نام على السرير', fn: sleepOnBed },
+    { label: 'غيّر هدومك', fn: changeClothes },
+  ],
+  living: [
+    { label: 'اقعد على الكنبة', fn: sitSofa },
+    { label: 'ريموت التلفزيون', fn: tvRemote },
+    { label: 'اخرج من البيت', fn: leaveHome },
+  ],
+  kitchen: [
+    { label: 'افتح الثلاجة وكل', fn: openFridge },
+    { label: 'اغسل إيدك', fn: washHands },
+    { label: 'اتعشى مع العيلة', fn: eatDinner },
+  ],
+  bath: [
+    { label: 'استحمى', fn: takeShower },
+    { label: 'اغسل إيدك', fn: washHands },
+  ],
+};
+function renderHomeActs(view) {
+  if (!el.homeActs) return;
+  const acts = HOME_ACTIONS[view] || [];
+  el.homeActs.innerHTML = '';
+  acts.forEach((a) => {
+    const b = document.createElement('button');
+    b.textContent = a.label;
+    b.addEventListener('click', () => { initAudio(); a.fn(); });
+    el.homeActs.appendChild(b);
+  });
+  el.homeActs.classList.toggle('hidden', acts.length === 0);
+}
+
 /* ---------- التنقل جوه البيت ---------- */
 const ROOM_AVATAR = {
   living: [-2.9, 3.1],
   bedroom: [-5.9, 0.6],
   kitchen: [11.4, 0.4],
+  bath: [1.35, 2.3],
 };
 function setRoomView(v) {
   if (v !== 'roof' && !ROOM_VIEWS[v]) v = 'living';
@@ -1660,6 +1806,7 @@ function setRoomView(v) {
   });
   if (v === 'roof') {
     missionEvent('roof');
+    if (el.homeActs) el.homeActs.classList.add('hidden');
     roomAvatar.visible = false;
     setAction('انزل جوه', () => setRoomView('living'));
     beep(620, 0.08, 'sine', 0.08);
@@ -1668,13 +1815,16 @@ function setRoomView(v) {
   const c = ROOM_VIEWS[v];
   roomTarget.pos.set(c.pos[0], c.pos[1], c.pos[2]);
   roomTarget.look.set(c.look[0], c.look[1], c.look[2]);
+  roomCam.fov = (v === 'bath') ? 68 : 60;
+  roomCam.updateProjectionMatrix();
+  roomCam.position.copy(roomTarget.pos);
+  if (typeof roomLookNow !== 'undefined') { roomLookNow.copy(roomTarget.look); roomCam.lookAt(roomLookNow); }
   roomAvatar.visible = true;
   const av = ROOM_AVATAR[v] || [0, 0];
-  roomAvatar.position.set(av[0], 0, av[1]);
+  roomAvatar.position.set(av[0], v === 'bath' ? -40 : 0, av[1]);
   roomAvatar.rotation.y = v === 'bedroom' ? Math.PI - 0.15 : Math.PI + 0.1;
-  if (v === 'living') setAction('اطلع السطح', () => setRoomView('roof'));
-  else if (v === 'bedroom') setAction('غيّر هدومك', changeClothes);
-  else if (v === 'kitchen') setAction('اتعشى مع العيلة', eatDinner);
+  setAction(v === 'living' ? 'اطلع السطح' : null, v === 'living' ? () => setRoomView('roof') : null);
+  renderHomeActs(v);
   beep(760, 0.07, 'sine', 0.07);
 }
 
@@ -2579,6 +2729,7 @@ window.__game = {
   press: (k, v) => { keys[k] = v; },
   tapAction: () => { if (actionFn) actionFn(); },
   teleport: (x, z, yaw) => { carState.pos.set(x, 0, z); carState.speed = 0; if (typeof yaw === 'number') carState.yaw = yaw; },
+  walkTo: (x, z, yaw) => { walkState.pos.set(x, 0, z); if (typeof yaw === 'number') walkState.yaw = yaw; },
   quizState: () => ({ i: quizState.i, correct: quizState.correct, q: quizState.qs[quizState.i] }),
   chunks: () => [...chunkMap.keys()],
   chunkOf: (x) => Math.round(x / CHUNK),
@@ -2598,6 +2749,9 @@ window.__game = {
   pedPos: (i) => { const m = peds[i] && peds[i].mesh; return m ? { x: m.position.x, z: m.position.z } : null; },
   accident: () => ({ on: accident.on, phase: accident.phase }),
   crash: () => triggerAccident(),
+  homeActs: () => (el.homeActs ? [...el.homeActs.querySelectorAll('button')].map((b) => b.textContent) : []),
+  doHome: (label) => { const b = el.homeActs && [...el.homeActs.querySelectorAll('button')].find((x) => x.textContent === label); if (b) { b.click(); return true; } return false; },
+  tv: () => tvChannel,
   stage: () => save.stage,
   stageInfo: () => ({ num: save.stage, missions: currentStage().missions, counts: stageCounts(save.stage), unlockedStage: save.unlockedStage, unlocked: save.unlocked }),
   stageCompleteNow: () => stageComplete(save.stage),
