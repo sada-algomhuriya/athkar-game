@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.6';
+import * as THREE from './vendor/three.module.min.js?v=16.6.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -43,6 +43,20 @@ const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const ar = (n) => String(n).split('').map((c) => (/\d/.test(c) ? AR_D[+c] : c)).join('');
 /* أي رقم لاتيني في نص بيتحول عربي-هندي عشان الشكل يبقى موحّد */
 const arDigits = (s) => (typeof s === 'string' ? s.replace(/[0-9]/g, (c) => AR_D[+c]) : s);
+/* الأرقام الصغيرة في الرسايل بتتكتب بالكلمات — أوضح للطفل */
+const AR_WORDS = ['صفر', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة', 'عشرة',
+  'حداشر', 'اتناشر', 'تلاتاشر', 'أربعتاشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'تمانية عشر', 'تسعة عشر', 'عشرين'];
+const AR_IND = '٠١٢٣٤٥٦٧٨٩';
+function wordsSmall(str) {
+  if (typeof str !== 'string') return str;
+  return str.replace(/[٠-٩]+/g, (m, off, whole) => {
+    const before = whole[off - 1] || '', after = whole[off + m.length] || '';
+    if (/[:.\/٪%]/.test(before) || /[:.\/٪%]/.test(after)) return m;
+    let n = 0;
+    for (const c of m) n = n * 10 + AR_IND.indexOf(c);
+    return n >= 0 && n <= 20 ? AR_WORDS[n] : m;
+  });
+}
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -827,7 +841,7 @@ function updateJob() {
     score(10, 'الأمانة', 'وصّلت الطرد في وقته — الأمانة +' + ar(10) + ' و' + ar(5) + ' جنيه');
     beep(900, 0.1, 'sine', 0.09);
     if (job.done >= job.need) finishJob();
-    else { toast('توصيلة ' + ar(job.done) + ' من ' + ar(job.need) + ' — +١٠ نقط', 2200); nextJobTarget(); }
+    else { toast('توصيلة ' + ar(job.done) + ' من ' + ar(job.need) + ' — عشرة نقط زيادة', 2200); nextJobTarget(); }
   }
 }
 
@@ -2045,7 +2059,7 @@ function iftarNow() {
   updateHud();
   saveScore();
   updateFastHud();
-  toast('أفطرت — تقبل الله! +' + ar(20) + ' نقطة', 3200);
+  toast('أفطرت — تقبل الله! ' + ar(20) + ' نقطة زيادة', 3200);
   try { showCard('iftar'); } catch (e) {}
 }
 function eidMorning() {
@@ -2166,7 +2180,7 @@ function score(delta, label, msg) {
   hasanat = Math.max(-99, hasanat + delta);
   updateHud();
   const text = typeof msg === 'function' ? msg(points)
-    : (msg || (label + ' ' + (delta > 0 ? '+' : '−') + ar(Math.abs(delta))));
+    : (msg || (label + ' ' + (delta > 0 ? '' : 'خصم ') + ar(Math.abs(delta))));
   if (delta < 0) {
     toastLockUntil = performance.now() + 5200;
     if (el.toast) el.toast.classList.add('bad');
@@ -2192,7 +2206,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.6', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.6.1', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2208,7 +2222,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.6', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.6.1', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2467,7 +2481,7 @@ function toast(msg, ms = 1800, opts) {
   if (!(opts && opts.force) && now < toastLockUntil) return;
   /* الكارت مفتوح: مفيش رسالة تغطي على نصه */
   if (cardOpen && !(opts && opts.force)) return;
-  el.toast.textContent = arDigits(fem(msg));
+  el.toast.textContent = wordsSmall(arDigits(fem(msg)));
   el.toast.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.toast.classList.remove('show'), ms);
@@ -3253,7 +3267,7 @@ function completePrayer(place) {
     }
     updateHud();
     updateHudClock();
-    el.prayerDoneText.innerHTML = `تقبل الله<br>+${ar(starReward)} نجوم و +${ar(reward)} نقطة`;
+    el.prayerDoneText.innerHTML = `تقبل الله<br>${wordsSmall(ar(starReward))} نجوم و ${wordsSmall(ar(reward))} نقطة`;
     el.prayerDone.classList.remove('hidden');
     window.__prayerDoneAt = performance.now();
     if (!muted) { try { const full = new Audio('audio/game-adhan-full.mp3'); full.volume = 0.9; full.play().catch(() => {}); } catch (e) {} }
@@ -4185,7 +4199,7 @@ function sadaqahGive() {
   if (points < 5) { toast('محتاج ' + ar(5) + ' نقط عشان تتصدّق — اجمع نقط الأول', 2400); return; }
   lastSadaqahDay = dayNum;
   save.sadaqahDay = dayNum;
-  giveValue(5, 8, 'تصدّقت النهاردة — الصدقة +' + ar(8));
+  giveValue(5, 8, 'تصدّقت النهاردة — الصدقة ' + ar(8) + ' حسنات');
   saveScore();
 }
 
