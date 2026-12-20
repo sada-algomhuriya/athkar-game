@@ -84,3 +84,9 @@
 - propCar cabin: dark-blue glass + body-colour roof + front/rear pillars (no black slab). Parked spots moved to ±3.55 from road centre, away from junctions.
 - Removed every remaining "+" from score messages (سلامتك/Nظافة/بر الوالدين/احترام/العلم/الكرم) — words only now.
 - Next: polish pass — street detail, smoother movement feel, first-30-seconds clarity for a child.
+
+## v16.9.2 (2026-12-21 01:24) — shipped
+- Cinema wall 0x2b2f3a → 0x62718c (it was a dark material in shadow, not a normals bug); roof 0x44505f.
+- buildService now adds 4 side windows (glowParts) so service buildings have lit side faces.
+- Hook crossTest() calls the real roadSafety() path; proved «عديت من الخطوط — سلامتك خمسة».
+- Rule: screenshot proof must be taken AFTER the fix; stale shots caused a false "still broken" report.

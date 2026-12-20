@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9.2';
+import * as THREE from './vendor/three.module.min.js?v=16.9.3';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -738,7 +738,7 @@ function svcDo(s, it) {
     say('بعتّ الطرد — وصل بالسلامة', true);
     return;
   }
-  if (s.id === 'gym' || s.id === 'library') { points += 1; say(it.label + ' — +١ نقطة', true); return; }
+  if (s.id === 'gym' || s.id === 'library') { points += 1; say(it.label + ' — نقطة زيادة', true); return; }
   if (s.id === 'cafe' || s.id === 'bakery' || s.id === 'market') {
     eatFood(30, it.label);
     updateHud();
@@ -2062,7 +2062,7 @@ function completeStage(num) {
   beep(880, 0.12, 'sine', 0.12);
   beep(1170, 0.16, 'sine', 0.11, 0.12);
   beep(1560, 0.24, 'sine', 0.1, 0.26);
-  toast(`خلصت المرحلة ${ar(num)}! +${ar(reward)} نقطة — المرحلة ${ar(num + 1)} اتفتحت`, 3200);
+  toast(`خلصت المرحلة ${wordsFusha(ar(num))}! ${ar(reward)} نقطة زيادة — المرحلة ${wordsFusha(ar(num + 1))} اتفتحت`, 3200);
   placeMissionMarker();
   renderMissions();
 }
@@ -2369,7 +2369,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9.2', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9.3', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2385,7 +2385,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9.2', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9.3', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -3078,7 +3078,7 @@ function eatDinner() {
   missionEvent('kitchen');
   points += 4;
   updateHud();
-  eatFood(45, 'العشا مع العيلة +٤ نقط');
+  eatFood(45, 'العشا مع العيلة أربعة نقط');
   beep(660, 0.1, 'triangle', 0.09);
   beep(990, 0.12, 'triangle', 0.08, 0.1);
 }
@@ -5009,6 +5009,8 @@ window.__game = {
   pedNear: () => { const q = nearestPed(walkState.pos); return q ? { x: +q.mesh.position.x.toFixed(1), z: +q.mesh.position.z.toFixed(1) } : null; },
   salam: () => { greetPed(); return { points, toast: el.toast.textContent }; },
   crossTest: () => { lastCrossAt = 0; walkState.pos.set(0, 0, 0); roadSafety(); return el.toast.textContent; },
+  stageDone: (n) => { completeStage(n || 1); return el.toast.textContent; },
+  dinner: () => { window.__ateDinner = false; eatDinner(); return el.toast.textContent; },
   accident: () => ({ on: accident.on, phase: accident.phase }),
   crash: () => triggerAccident(),
   homeActs: () => (el.homeActs ? [...el.homeActs.querySelectorAll('button')].map((b) => b.textContent) : []),
