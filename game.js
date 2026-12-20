@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=14.2';
+import * as THREE from './vendor/three.module.min.js?v=14.3';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -272,11 +272,54 @@ ROADS.forEach((v) => {
     box(solidParts, 0xb9bfae, v + sgn * (ROAD_HALF + 1.2), 0.13, 0, 2.4, 0.26, CITY * 2);
     box(solidParts, 0xb9bfae, 0, 0.13, v + sgn * (ROAD_HALF + 1.2), CITY * 2, 0.26, 2.4);
   });
+
+
   for (let k = -CITY + 5; k <= CITY - 5; k += 9) {
     box(solidParts, 0xf1ede0, v, 0.11, k, 0.3, 0.02, 2.4);
     box(solidParts, 0xf1ede0, k, 0.11, v, 2.4, 0.02, 0.3);
   }
 });
+/* ---------- مطبات السرعة وخطوط عبور المشاة ---------- */
+const BUMPS = [];
+let carBounce = 0;
+(function buildBumps() {
+  const spots = [
+    { x: 0, z: 18, axis: 'z' }, { x: 0, z: -18, axis: 'z' },
+    { x: 0, z: 52, axis: 'z' }, { x: 0, z: -52, axis: 'z' },
+    { x: 30, z: 0, axis: 'x' }, { x: -30, z: 0, axis: 'x' },
+    { x: 60, z: 0, axis: 'x' }, { x: -60, z: 0, axis: 'x' },
+  ];
+  const yellow = mat(0xe8c76a), dark = mat(0x2a2f36);
+  spots.forEach((b) => {
+    const w = b.axis === 'z' ? ROAD_HALF * 2 : 1.6;
+    const d = b.axis === 'z' ? 1.6 : ROAD_HALF * 2;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, d), yellow);
+    m.position.set(b.x, 0.085, b.z);
+    m.receiveShadow = true;
+    world.add(m);
+    for (let k = -3; k <= 3; k++) {
+      const sw = b.axis === 'z' ? 1.1 : 1.62;
+      const sd = b.axis === 'z' ? 1.62 : 1.1;
+      const st = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.16, sd), dark);
+      st.position.set(b.x + (b.axis === 'z' ? k * 2.3 : 0), 0.09, b.z + (b.axis === 'z' ? 0 : k * 2.3));
+      world.add(st);
+    }
+    BUMPS.push({ x: b.x, z: b.z, axis: b.axis, cool: 0 });
+  });
+  /* خطوط عبور المشاة عند التقاطعات الرئيسية */
+  const zebra = mat(0xf1ede0);
+  [[0, 0], [30, 30], [-30, -30], [0, 30], [-30, 0]].forEach(([cx, cz]) => {
+    for (let k = -3; k <= 3; k++) {
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF * 1.7, 0.02, 0.5), zebra);
+      s1.position.set(cx, 0.115, cz + 8.2 + k * 0.9);
+      world.add(s1);
+      const s2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, ROAD_HALF * 1.7), zebra);
+      s2.position.set(cx + 8.2 + k * 0.9, 0.115, cz);
+      world.add(s2);
+    }
+  });
+})();
+
 
 /* ---------- بيوت ومباني ---------- */
 const HOME = { x: -15.5, z: -18, doorZ: -15 };
@@ -2980,10 +3023,26 @@ function updateDrive(dt) {
     carState.pos.x += Math.sin(carState.yaw) * carState.speed * dt;
     carState.pos.z += Math.cos(carState.yaw) * carState.speed * dt;
     resolveCollisions(carState.pos, V.radius);
+    for (const b of BUMPS) {
+      if (b.cool > 0) b.cool -= dt;
+      const dx = Math.abs(carState.pos.x - b.x), dz = Math.abs(carState.pos.z - b.z);
+      const onIt = b.axis === 'z' ? (dx < ROAD_HALF - 0.4 && dz < 1.25) : (dz < ROAD_HALF - 0.4 && dx < 1.25);
+      if (onIt && b.cool <= 0 && Math.abs(carState.speed) > 1.2) {
+        b.cool = 0.9;
+        const wasFast = Math.abs(carState.speed) > 6;
+        carState.speed *= 0.55;
+        carBounce = activeVehicle === 'moto' ? 0.26 : 0.15;
+        bumpCount++;
+        if (!muted) { beep(110, 0.1, 'sine', 0.07); noiseBurst(0.12, 260, 0.9, 0.05, 'lowpass'); }
+        if (wasFast) toast('مطب! اهدى شوية', 1400);
+      }
+    }
   }
 
   const vm = activeMesh();
   vm.position.copy(carState.pos);
+  if (carBounce > 0.002) { vm.position.y = carState.pos.y + carBounce; carBounce = Math.max(0, carBounce - dt * 1.4); }
+  else carBounce = 0;
   vm.rotation.y = carState.yaw;
   const steerIn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
   const leanMax = activeVehicle === 'moto' ? 0.34 : 0.07;
@@ -3352,6 +3411,9 @@ window.__game = {
   openDoor: () => openCarDoor(),
   peds: () => peds.length,
   bumps: () => bumpCount,
+  setSpeed: (v) => { carState.speed = v; return carState.speed; },
+  carY: () => { const v = activeMesh(); return v ? +v.position.y.toFixed(3) : null; },
+  bumpList: () => BUMPS.map((b) => ({ x: b.x, z: b.z, axis: b.axis })),
   pedPos: (i) => { const m = peds[i] && peds[i].mesh; return m ? { x: m.position.x, z: m.position.z } : null; },
   accident: () => ({ on: accident.on, phase: accident.phase }),
   crash: () => triggerAccident(),
