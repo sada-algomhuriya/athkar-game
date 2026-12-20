@@ -100,6 +100,7 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 
 /* ---------- toast ---------- */
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translate(-50%,-14px);
+  transition:top .2s ease, opacity .25s;
   background:rgba(10,14,24,.92);border:1px solid rgba(201,162,39,.6);color:#f7e9b8;
   padding:10px 18px;border-radius:14px;font-size:16px;font-weight:700;opacity:0;
   pointer-events:none;transition:opacity .25s,transform .25s;z-index:95;max-width:88vw;text-align:center}
@@ -194,6 +195,7 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 #hospital .hIco svg{width:58px;height:58px}
 #hospital b{font-size:26px;color:#f7e9b8;font-weight:800}
 #hospital span{font-size:16px;color:#a9bcd4;max-width:300px;line-height:1.5}
+body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 </style>
 </head>
 <body>
@@ -342,6 +344,6 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=9"></script>
+<script type="module" src="game.js?v=10"></script>
 </body>
 </html>

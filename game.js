@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=9';
+import * as THREE from './vendor/three.module.min.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -58,6 +58,7 @@ const SKY = 0x9ed4f2;
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   world.background = tex;
+  world.userData.skyTex = tex;
 })();
 world.fog = new THREE.Fog(SKY, 110, 260);
 
@@ -720,6 +721,10 @@ function buildCar() {
   doorHandle.position.set(0.02, -0.12, -1.12); doorPivot.add(doorHandle);
   g.add(doorPivot);
   g.userData.door = doorPivot;
+  const head = new THREE.PointLight(0xfff2cc, 0, 30, 2);
+  head.position.set(0, 1.05, 2.5);
+  g.add(head);
+  g.userData.headLight = head;
   g.userData.doorOpen = 0;
   g.userData.wheels = wheels;
   return g;
@@ -788,6 +793,10 @@ function buildMoto() {
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.06; blob.scale.set(0.6, 1.1, 1); g.add(blob);
   g.userData.wheels = [rear, front];
   g.userData.steerGroup = steerG;
+  const mhead = new THREE.PointLight(0xfff2cc, 0, 26, 2);
+  mhead.position.set(0, 1.0, 1.2);
+  g.add(mhead);
+  g.userData.headLight = mhead;
   return g;
 }
 const moto = buildMoto();
@@ -976,7 +985,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=9', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=10', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -992,7 +1001,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=9', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=10', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1130,7 +1139,7 @@ let nextPrayerIdx = 3;
 let prayerDue = null;
 let prayerGrace = 0;
 let prayedCount = 0;
-const GAME_SEC_PER_REAL = 20;
+const GAME_SEC_PER_REAL = 100;   /* يوم اللعبة الكامل ≈ ١٤ دقيقة */
 let cardOpen = false;
 let actionFn = null;
 const keys = { gas: false, brake: false, left: false, right: false };
@@ -1229,8 +1238,8 @@ el.mountBtn.addEventListener('click', () => {
   if (mode === 'drive') dismount();
   else if (mode === 'walk') enterVehicle();
 });
-el.prayerGo.addEventListener('click', () => { el.prayerBar.classList.add('hidden'); toast('الجامع قدامك على الخريطة', 2200); });
-el.prayerLater.addEventListener('click', () => { el.prayerBar.classList.add('hidden'); });
+el.prayerGo.addEventListener('click', () => { el.prayerBar.classList.add('hidden'); document.body.classList.remove('prayerOn'); toast('الجامع قدامك على الخريطة', 2200); });
+el.prayerLater.addEventListener('click', () => { el.prayerBar.classList.add('hidden'); document.body.classList.remove('prayerOn'); });
 el.prayerGoNow.addEventListener('click', () => { initAudio(); goPrayNow(); });
 el.prayerDoneOk.addEventListener('click', () => { initAudio(); closePrayerDone(); });
 
@@ -1637,6 +1646,7 @@ function firePrayerInner() {
   prayerGrace = 35;                      /* 35 دقيقة داخل اللعبة = ~١٠٥ ثانية */
   el.prayerText.textContent = `حان وقت صلاة ${p.name}`;
   el.prayerBar.classList.remove('hidden');
+  document.body.classList.add('prayerOn');
   playAdhan(p.name);
   beep(660, 0.2, 'sine', 0.12);
   beep(990, 0.3, 'sine', 0.12, 0.22);
@@ -1663,6 +1673,7 @@ function enterMosque() {
     el.exitBtn.classList.add('hidden');
     setAction(null);
     el.prayerBar.classList.add('hidden');
+    document.body.classList.remove('prayerOn');
     const name = prayerDue ? prayerDue.name : 'السنة';
     el.prayerDoneTitle.textContent = prayerDue ? `صليت ${name}` : 'صليت في الجامع';
     const reward = prayerDue ? 20 : 8;
@@ -1720,6 +1731,41 @@ function goPrayNow() {
     el.exitBtn.classList.remove('hidden');
     setAction('ادخل الجامع وصلّي', enterMosque);
   });
+}
+
+/* ---------------- ليل ونهار ---------------- */
+const SKY_DAY = new THREE.Color(0x9ed4f2);
+const SKY_NIGHT = new THREE.Color(0x0b1226);
+const SKY_DUSK = new THREE.Color(0xff8a3d);
+const WHITE_SUN = new THREE.Color(0xfff2d8);
+const skyNow = new THREE.Color(0x9ed4f2);
+const fogNow = new THREE.Color(0x9ed4f2);
+function updateDayNight() {
+  const t = ((clockMin % 1440) / 1440) * Math.PI * 2 - Math.PI / 2;
+  const sunY = Math.sin(t);
+  const dayness = clamp((sunY + 0.18) * 2.6, 0, 1);
+  const night = 1 - dayness;
+  const dusk = clamp(1 - Math.abs(sunY) * 1.35, 0, 1);   /* قريب من الأفق */
+  skyNow.copy(SKY_NIGHT).lerp(SKY_DAY, dayness);
+  if (dusk > 0) skyNow.lerp(SKY_DUSK, dusk * 0.85);
+  sun.color.copy(WHITE_SUN).lerp(SKY_DUSK, dusk * 0.7);
+  const skyTex = world.userData.skyTex;
+  if (dayness > 0.93) {
+    if (world.background !== skyTex) world.background = skyTex;
+    if (world.backgroundIntensity !== undefined) world.backgroundIntensity = 0.55 + 0.45 * dayness;
+  } else {
+    world.background = null;
+    renderer.setClearColor(skyNow, 1);
+  }
+  world.fog.color.copy(skyNow);
+  world.fog.near = 110 - night * 45;
+  world.fog.far = 260 - night * 90;
+  glowMat.emissiveIntensity = 0.12 + night * 1.9;
+  sun.intensity = 0.15 + dayness * 1.9;
+  hemi.intensity = 0.45 + dayness * 0.85;
+  const ch = car.userData.headLight, mh = moto.userData.headLight;
+  if (ch) ch.intensity = night * 2.6;
+  if (mh) mh.intensity = night * 2.2;
 }
 
 function updatePrayerClock(dt) {
@@ -2164,6 +2210,7 @@ function frameBody() {
   updatePeds(dt);
   updateSmoke(dt);
   updatePrayerClock(dt);
+  updateDayNight();
   if (Math.random() < 0.05) placeSun();
   updateDoor(dt);
   if (accident.on) updateAccident(dt);
@@ -2230,7 +2277,8 @@ window.__game = {
   chunks: () => [...chunkMap.keys()],
   chunkOf: (x) => Math.round(x / CHUNK),
   rightAnswerId: () => quizState.qs[quizState.i],
-  setClock: (m) => { clockMin = m; updateHudClock(); },
+  setClock: (m) => { clockMin = m; updateHudClock(); updateDayNight(); },
+  nightFactor: () => 1 - clamp((Math.sin(((clockMin % 1440) / 1440) * Math.PI * 2 - Math.PI / 2) + 0.18) * 2.6, 0, 1),
   clock: () => clockMin,
   prayer: () => (prayerDue ? prayerDue.name : null),
   vehicle: () => activeVehicle,
