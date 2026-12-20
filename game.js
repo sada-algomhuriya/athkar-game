@@ -1,14 +1,14 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=8';
+import * as THREE from './vendor/three.module.min.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 const el = {
   canvas: $('scene'), hud: $('hud'), starCount: $('starCount'), pointCount: $('pointCount'),
   dhikrCount: $('dhikrCount'), muteBtn: $('muteBtn'), muteIco: $('muteIco'), homeBtn: $('homeBtn'),
   homeLabel: $('homeLabel'), actionBtn: $('actionBtn'), controls: $('controls'), toast: $('toast'),
-  roomNav: $('roomNav'),
+  roomNav: $('roomNav'), hospital: $('hospital'),
   card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardSource: $('cardSource'),
   cardTip: $('cardTip'), cardOk: $('cardOk'), cardReplay: $('cardReplay'),
   exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'), hornBtn: $('hornBtn'),
@@ -825,6 +825,9 @@ const PED_ROUTES = [
   ['woman', 'z', -7.4, -80, 80, 1.0], ['man', 'z', 7.4, 80, -80, 1.2],
   ['child', 'z', 7.4, -40, 40, 1.25], ['woman', 'x', -37.4, -60, 60, 0.9],
   ['man', 'z', 37.4, -70, 70, 1.1], ['child', 'x', 37.4, -20, 60, 1.2],
+  ['man', 'z', -12, -38, -22, 1.0], ['woman', 'z', 12, -22, -38, 0.9],
+  ['child', 'z', -22, -38, -22, 1.15], ['man', 'z', 22, 22, 38, 1.05],
+  ['woman', 'z', -2.5, 22, 38, 0.95], ['man', 'z', 2.5, 38, 22, 1.1],
 ];
 PED_ROUTES.forEach(([kind, axis, fixed, from, to, speed], i) => {
   const m = new THREE.Mesh(pedGeos[kind], pedMat);
@@ -973,7 +976,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=8', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=9', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -989,7 +992,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=8', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=9', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1427,6 +1430,129 @@ function fade(fn) {
 /* ------------------------------------------------------------------ */
 /* vehicles                                                            */
 /* ------------------------------------------------------------------ */
+/* ---------------- حوادث (بدون دم ولا إصابات) ---------------- */
+const accident = { on: false, phase: '', t: 0, saved: null };
+const amb = new THREE.Group();
+(function buildAmbulance() {
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.5, 4.0), mat(0xf4f7fa, { roughness: 0.5 }));
+  body.position.y = 1.15; amb.add(body);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.34, 3.4), mat(0xd94a4a));
+  stripe.position.y = 1.25; amb.add(stripe);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 1.2), mat(0xe8eef4));
+  cab.position.set(0, 1.95, 1.2); amb.add(cab);
+  const beacon = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.16, 0.3),
+    new THREE.MeshStandardMaterial({ color: 0xff5555, emissive: 0xff2222, emissiveIntensity: 1.4 }));
+  beacon.position.set(0, 2.05, 0.1); amb.add(beacon);
+  amb.userData.beacon = beacon;
+  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 10);
+  [[-0.92, 1.3], [0.92, 1.3], [-0.92, -1.3], [0.92, -1.3]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(wheelGeo, mat(0x1d2024));
+    w.rotation.z = Math.PI / 2; w.position.set(x, 0.42, z); amb.add(w);
+  });
+})();
+amb.visible = false;
+world.add(amb);
+
+function damageMesh(v) {
+  if (v.userData.damage) return v.userData.damage;
+  const g = new THREE.Group();
+  [[0.5, 0.95, 1.55, 0.5, 0.12], [-0.62, 0.86, 1.4, 0.34, -0.2], [0.15, 1.2, -1.5, 0.42, 0.1]].forEach(([x, y, z, w, rz]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, 0.42), mat(0x2a2a2a, { roughness: 1 }));
+    m.position.set(x, y, z); m.rotation.z = rz; m.rotation.x = 0.2; g.add(m);
+  });
+  const broken = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.06), mat(0x6b6b6b, { roughness: 0.9 }));
+  broken.position.set(-0.65, 1.0, 2.08); g.add(broken);
+  g.visible = false;
+  v.add(g);
+  v.userData.damage = g;
+  return g;
+}
+
+function nearestSafeSpot(x, z) {
+  const road = ROADS.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a), ROADS[0]);
+  for (const off of [0, 6, -6, 12, -12, 18, -18]) {
+    const px = x + off, pz = road;
+    let ok = true;
+    for (const c of colliders) {
+      if (px > c.minX - 4 && px < c.maxX + 4 && pz > c.minZ - 4 && pz < c.maxZ + 4) { ok = false; break; }
+    }
+    if (ok) return { x: px, z: pz };
+  }
+  return { x: 0, z: 0 };
+}
+
+function triggerAccident() {
+  if (accident.on) return;
+  accident.on = true;
+  accident.phase = 'crash';
+  accident.t = 0;
+  accident.startedAt = performance.now();
+  accident.saved = { x: carState.pos.x, z: carState.pos.z };
+  damageMesh(activeMesh()).visible = true;
+  noiseBurst(0.5, 140, 0.7, 0.16, 'lowpass');
+  beep(120, 0.4, 'square', 0.1);
+  shakeT = 0.7;
+  if (starsCollected > 0) starsCollected--;
+  points = Math.max(0, points - 8);
+  updateHud();
+  el.controls.classList.add('hidden');
+  el.exitBtn.classList.add('hidden');
+  setAction(null);
+  /* الإسعاف تيجي من قدام العربية عشان تبان */
+  const fx = Math.sin(carState.yaw), fz = Math.cos(carState.yaw);
+  amb.position.set(carState.pos.x + fx * 24, 0, carState.pos.z + fz * 24);
+  amb.rotation.y = carState.yaw + Math.PI;
+  amb.visible = true;
+}
+
+function updateAccident(dt) {
+  if (!accident.on) return;
+  accident.t = (performance.now() - (accident.startedAt || performance.now())) / 1000;
+  const beacon = amb.userData.beacon;
+  if (beacon) beacon.material.emissiveIntensity = 0.6 + Math.abs(Math.sin(performance.now() / 130)) * 1.6;
+  if (accident.phase === 'crash') {
+    carState.speed = 0;
+    if (accident.t > 0.9) {
+      accident.phase = 'ambulance';
+      accident.t = 0;
+      accident.startedAt = performance.now();
+      if (!muted) noiseBurst(0.6, 900, 3, 0.05);
+    }
+  } else if (accident.phase === 'ambulance') {
+    const dx = carState.pos.x - amb.position.x, dz = carState.pos.z - amb.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d > 4 && accident.t < 3.2) {
+      amb.position.x += (dx / d) * dt * 15;
+      amb.position.z += (dz / d) * dt * 15;
+      amb.rotation.y = Math.atan2(dx, dz);
+    } else if (accident.t > 2.4) {
+      accident.phase = 'hospital';
+      accident.t = 0;
+      accident.startedAt = performance.now();
+      el.fade.classList.add('on');
+      el.hospital.classList.remove('hidden');
+      if (!muted) { beep(660, 0.18, 'sine', 0.1); beep(880, 0.2, 'sine', 0.09, 0.18); }
+    }
+  } else if (accident.phase === 'hospital') {
+    if (accident.t > 2.6) {
+      const sp = nearestSafeSpot(carState.pos.x, carState.pos.z);
+      carState.pos.set(sp.x, 0, sp.z);
+      carState.speed = 0;
+      carState.yaw = 0;
+      damageMesh(activeMesh()).visible = false;
+      amb.visible = false;
+      accident.on = false;
+      accident.phase = '';
+      el.hospital.classList.add('hidden');
+      el.fade.classList.remove('on');
+      mode = 'drive';
+      el.controls.classList.remove('hidden');
+      el.exitBtn.classList.remove('hidden');
+      toast('الحمد لله على السلامة — كمّل مهمتك', 2600);
+    }
+  }
+}
+
 /* ---------------- باب العربية ---------------- */
 let doorTarget = 0;
 function animateDoor(open) {
@@ -1610,7 +1736,9 @@ function updatePrayerClock(dt) {
   if (Math.floor(clockMin * 4) % 4 === 0) updateHudClock();
 }
 
+let shakeT = 0;
 let lastBumpAt = 0;
+let bumpCount = 0;
 function updatePeds(dt) {
   const cpos = carState.pos, cspeed = Math.abs(carState.speed);
   for (const p of peds) {
@@ -1618,14 +1746,9 @@ function updatePeds(dt) {
     if (mode === 'drive' && cspeed > 2.5) {
       const dx = m.position.x - cpos.x, dz = m.position.z - cpos.z;
       const dd = Math.hypot(dx, dz);
-      if (dd < 7) {
-        const push = (1 - dd / 7) * dt * 9;
-        m.position.x += (dx / (dd || 1)) * push;
-        m.position.z += (dz / (dd || 1)) * push;
-        p.flee = 0.9;
-      }
-      if (dd < 1.9 && performance.now() - lastBumpAt > 2600) {
+      if (dd < 2.6 && performance.now() - lastBumpAt > 2600) {
         lastBumpAt = performance.now();
+        bumpCount++;
         if (starsCollected > 0) { starsCollected--; updateHud(); }
         points = Math.max(0, points - 5);
         updateHud();
@@ -1633,6 +1756,11 @@ function updatePeds(dt) {
         beep(220, 0.18, 'sine', 0.1);
         m.position.x += (dx / (dd || 1)) * 1.4;
         m.position.z += (dz / (dd || 1)) * 1.4;
+      } else if (dd < 6) {
+        const push = (1 - dd / 6) * dt * 5.5;
+        m.position.x += (dx / (dd || 1)) * push;
+        m.position.z += (dz / (dd || 1)) * push;
+        p.flee = 0.9;
       }
     }
     if (p.flee > 0) { p.flee -= dt; continue; }
@@ -1804,6 +1932,9 @@ function resolveCollisions(p, radius) {
         else if (m === db) p.z = c.minZ - radius;
         else p.z = c.maxZ + radius;
       }
+      if (mode === 'drive' && !accident.on && Math.abs(carState.speed) > 8) {
+        triggerAccident();
+      }
       carState.speed *= 0.3;
     }
   }
@@ -1874,7 +2005,8 @@ function updateDrive(dt) {
   }
   tmpV.set(cx2, cy2, cz2);
   cam.position.lerp(tmpV, 1 - Math.pow(0.0015, dt));
-  const shake = clamp(Math.abs(carState.speed) / V.maxFwd, 0, 1) * 0.11;
+  let shake = clamp(Math.abs(carState.speed) / V.maxFwd, 0, 1) * 0.11;
+  if (shakeT > 0) { shakeT -= dt; shake = Math.max(shake, 0.28); }
   if (shake > 0.01) {
     cam.position.x += (Math.random() - 0.5) * shake;
     cam.position.y += (Math.random() - 0.5) * shake * 0.6;
@@ -2006,7 +2138,7 @@ function frame() {
   try { frameBody(); } catch (e) { console.warn('frame error', e && e.message); }
 }
 function syncControls() {
-  const driving = mode === 'drive';
+  const driving = mode === 'drive' && !accident.on;
   const walking = mode === 'walk';
   el.controls.classList.toggle('hidden', !driving);
   el.walkPad.classList.toggle('hidden', !walking);
@@ -2034,7 +2166,8 @@ function frameBody() {
   updatePrayerClock(dt);
   if (Math.random() < 0.05) placeSun();
   updateDoor(dt);
-  if (mode === 'drive') updateDrive(dt);
+  if (accident.on) updateAccident(dt);
+  if (mode === 'drive' && !accident.on) updateDrive(dt);
   else if (mode === 'walk') updateWalk(dt);
   else if (mode === 'room') updateRoom();
 
@@ -2107,6 +2240,10 @@ window.__game = {
   door: () => (car.userData.door ? car.userData.door.rotation.y : null),
   openDoor: () => openCarDoor(),
   peds: () => peds.length,
+  bumps: () => bumpCount,
+  pedPos: (i) => { const m = peds[i] && peds[i].mesh; return m ? { x: m.position.x, z: m.position.z } : null; },
+  accident: () => ({ on: accident.on, phase: accident.phase }),
+  crash: () => triggerAccident(),
   setVehicle: (v) => { if (v !== activeVehicle) swapVehicle(); },
   setRoomView: (v) => setRoomView(v),
   roomPos: () => ({ x: roomCam.position.x, y: roomCam.position.y, z: roomCam.position.z }),
