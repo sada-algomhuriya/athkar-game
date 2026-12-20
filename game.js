@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=12.3';
+import * as THREE from './vendor/three.module.min.js?v=13';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -16,6 +16,8 @@ const el = {
   card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardSource: $('cardSource'),
   cardTip: $('cardTip'), cardOk: $('cardOk'), cardReplay: $('cardReplay'),
   exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'), hornBtn: $('hornBtn'),
+  fuelVal: $('fuelVal'), litterBtn: $('litterBtn'), shopPanel: $('shopPanel'), shopTitle: $('shopTitle'), shopList: $('shopList'),
+  shopPoints: $('shopPoints'), shopClose: $('shopClose'),
   clockText: $('clockText'), clockPill: $('clockPill'),
   prayerBar: $('prayerBar'), prayerText: $('prayerText'), prayerGo: $('prayerGo'), prayerLater: $('prayerLater'),
   prayerStop: $('prayerStop'), prayerGoNow: $('prayerGoNow'),
@@ -252,11 +254,13 @@ for (let i = 0; i < ROADS.length - 1; i++) {
     BLOCKS.push([(ROADS[i] + ROADS[i + 1]) / 2, (ROADS[j] + ROADS[j + 1]) / 2]);
   }
 }
+const SHOP_BLOCKS = [[15, -15], [45, -15], [15, 45], [-45, 15]];
 let hi = 0;
 BLOCKS.forEach(([cx, cz]) => {
   if (cx === -15 && cz === -15) return;          /* بيت اللاعب */
   if (cx === 15 && cz === 15) return;            /* الجامع */
   if (cx === -15 && cz === 15) return;           /* المحطة */
+  if (SHOP_BLOCKS.some(([sx, sz]) => cx === sx && cz === sz)) return;   /* محلات الخدمات */
   const n = 1 + (hi % 2);
   for (let k = 0; k < n; k++) {
     const w = 10 + (hi % 3) * 2, d = 10 + ((hi + 1) % 3) * 2;
@@ -364,6 +368,103 @@ world.add(mosqueRing);
 
 /* محطة المركبات */
 const STATION = { x: -15, z: 12 };
+
+/* ------------------------------------------------------------------ */
+/* خدمات الشارع (ريجستري: زوّد محل جديد بسطر)                          */
+/* ------------------------------------------------------------------ */
+const SERVICES = [
+  { id: 'market', name: 'السوبر ماركت', x: 15, z: -15, wall: 0xf0e6d2, roof: 0x3f8a5a, sign: 0x4fae74,
+    items: [{ label: 'عيش وجبنة', cost: 3 }, { label: 'فاكهة طازة', cost: 4 }, { label: 'مية وشيبسي', cost: 5 }] },
+  { id: 'pharmacy', name: 'الصيدلية', x: 45, z: -15, wall: 0xeef4f8, roof: 0x3f6f8f, sign: 0x5b9ecb,
+    items: [{ label: 'مرهم للجروح', cost: 5 }, { label: 'فيتامينات', cost: 6 }, { label: 'كمامة', cost: 2 }] },
+  { id: 'cafe', name: 'المقهى', x: 15, z: 45, wall: 0xf3e7d6, roof: 0x8a5a3b, sign: 0xc08a4a,
+    items: [{ label: 'شاي بالنعناع', cost: 2 }, { label: 'قهوة', cost: 3 }, { label: 'حلويات', cost: 4 }] },
+  { id: 'bakery', name: 'الفرن', x: -45, z: 15, wall: 0xf5ead6, roof: 0xb4553f, sign: 0xd08a3a,
+    items: [{ label: 'عيش بلدي', cost: 2 }, { label: 'فطير', cost: 3 }, { label: 'كحك', cost: 4 }] },
+];
+const purchases = {};
+function buildService(s) {
+  box(solidParts, s.wall, s.x, 2.6, s.z, 12, 5.2, 12);
+  box(solidParts, s.roof, s.x, 5.35, s.z, 12.7, 0.45, 12.7);
+  box(solidParts, 0x5c4632, s.x, 1.5, s.z + 6.06, 3.2, 3, 0.3);
+  box(glowParts, s.sign, s.x, 4.5, s.z + 6.12, 8.4, 1.1, 0.16);
+  box(solidParts, s.sign, s.x, 3.45, s.z + 6.4, 9.4, 0.26, 1.8);
+  box(glowParts, 0xbfe6ff, s.x - 3.4, 2.4, s.z + 6.1, 2.4, 1.6, 0.14);
+  box(glowParts, 0xbfe6ff, s.x + 3.4, 2.4, s.z + 6.1, 2.4, 1.6, 0.14);
+  addCollider(s.x, s.z, 12, 12);
+  s.door = { x: s.x, z: s.z + 6.2 };
+  s.act = () => openService(s);
+}
+SERVICES.forEach(buildService);
+
+/* لوحة الخدمات (محل / محطة بنزين) */
+function openPanel(title, rows) {
+  el.shopTitle.textContent = title;
+  el.shopPoints.textContent = ar(points) + ' نقطة';
+  el.shopList.innerHTML = '';
+  rows.forEach((r) => {
+    const b = document.createElement('button');
+    b.className = 'svcRow';
+    const t = document.createElement('span');
+    t.textContent = r.label;
+    b.appendChild(t);
+    if (r.cost) {
+      const c = document.createElement('span');
+      c.className = 'svcCost';
+      c.textContent = ar(r.cost) + ' نقط';
+      b.appendChild(c);
+    }
+    b.addEventListener('click', () => { initAudio(); r.fn(); });
+    el.shopList.appendChild(b);
+  });
+  el.shopPanel.classList.remove('hidden');
+  beep(700, 0.08, 'sine', 0.08);
+}
+function closePanel() { el.shopPanel.classList.add('hidden'); }
+if (el.shopClose) el.shopClose.addEventListener('click', () => { initAudio(); closePanel(); });
+
+function openService(s) {
+  const rows = s.items.map((it) => ({
+    label: 'اشتري ' + it.label,
+    cost: it.cost,
+    fn: () => {
+      if (points < it.cost) { toast('نقاطك مش كفاية — اجمع نجوم وارجع', 2200); beep(300, 0.14, 'sine', 0.06); return; }
+      points -= it.cost;
+      purchases[s.id] = (purchases[s.id] || 0) + 1;
+      updateHud();
+      el.shopPoints.textContent = ar(points) + ' نقطة';
+      toast('اشتريت ' + it.label + ' — بالهنا', 2000);
+      beep(880, 0.1, 'sine', 0.09);
+      beep(1170, 0.12, 'sine', 0.08, 0.1);
+    },
+  }));
+  openPanel(s.name, rows);
+}
+
+/* بنزين حقيقي */
+let fuel = 100, fuelWarned = false;
+function updateFuelHud() {
+  if (!el.fuelVal) return;
+  el.fuelVal.textContent = ar(Math.round(fuel)) + '٪';
+}
+function refuel() {
+  if (fuel >= 99.5) { toast('التانك مليان أصلاً', 1800); return; }
+  const cost = 20;
+  if (points >= cost) points -= cost;
+  fuel = 100;
+  fuelWarned = false;
+  updateHud();
+  updateFuelHud();
+  toast(points >= cost ? 'فوّلت بنزين — ' + ar(cost) + ' نقط' : 'فوّلت بنزين — الحساب علينا المرة دي', 2200);
+  beep(520, 0.12, 'triangle', 0.09);
+  beep(760, 0.16, 'triangle', 0.08, 0.12);
+}
+function openStation() {
+  openPanel('محطة البنزين', [
+    { label: 'فوّل بنزين', cost: 20, fn: refuel },
+    { label: activeVehicle === 'car' ? 'بدّل: اركب الموتوسيكل' : 'بدّل: اركب العربية', fn: () => { swapVehicle(); closePanel(); } },
+  ]);
+}
 (function buildStation() {
   box(solidParts, 0x9aa0a6, STATION.x, 0.09, STATION.z, 16, 0.06, 12);
   box(solidParts, 0x8d939a, STATION.x, 0.14, STATION.z - 5.6, 16, 0.1, 0.5);
@@ -851,6 +952,116 @@ PED_ROUTES.forEach(([kind, axis, fixed, from, to, speed], i) => {
 });
 
 /* ------------------------------------------------------------------ */
+/* عمال النظافة والسلال والزبالة                                       */
+/* ------------------------------------------------------------------ */
+const BINS = [];
+const CLEANERS = [];
+const litters = [];
+let carried = 0;
+(function buildCleanScene() {
+  const binBody = new THREE.CylinderGeometry(0.34, 0.3, 0.9, 10);
+  const binLid = new THREE.CylinderGeometry(0.39, 0.39, 0.1, 10);
+  const binMat = mat(0x2f7a4a), lidMat = mat(0x1f5a36);
+  [[8.5, -8.5], [-8.5, -8.5], [22, -8.5], [-22, -8.5], [38, -8.5], [-38, -8.5],
+   [8.5, 8.5], [-8.5, 8.5], [22, 8.5], [52, -8.5], [8.5, 38], [-8.5, 38]].forEach(([x, z]) => {
+    const m = new THREE.Mesh(binBody, binMat);
+    m.position.set(x, 0.45, z); m.castShadow = true; world.add(m);
+    const l = new THREE.Mesh(binLid, lidMat);
+    l.position.set(x, 0.95, z); world.add(l);
+    BINS.push({ x, z });
+  });
+  function makeCleaner(x, z, dir, hasCart) {
+    const g = new THREE.Group();
+    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.8, 0.38), mat(0x2b3a4a));
+    legs.position.y = 0.42; g.add(legs);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.9, 0.42), mat(0xff8a2b));
+    body.position.y = 1.2; body.castShadow = true; g.add(body);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.16, 0.44), mat(0xf2d472));
+    stripe.position.y = 1.12; g.add(stripe);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), mat(0xe8c39c));
+    head.position.y = 1.85; g.add(head);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x2f7a4a));
+    cap.position.y = 1.9; g.add(cap);
+    const broomStick = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), mat(0x8a5a3b));
+    broomStick.position.set(0.52, 1.0, 0.16); broomStick.rotation.z = 0.3; g.add(broomStick);
+    const brush = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.32), mat(0xc9a227));
+    brush.position.set(0.86, 0.26, 0.16); g.add(brush);
+    if (hasCart) {
+      const cart = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.15, 0.95), mat(0x3f6f8f));
+      cart.position.set(-1.3, 0.78, 0); cart.castShadow = true; g.add(cart);
+      const cartTop = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.05), mat(0x2b3a4a));
+      cartTop.position.set(-1.3, 1.4, 0); g.add(cartTop);
+      [-0.5, 0.5].forEach((dz) => {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.12, 8), mat(0x22262b));
+        w.rotation.x = Math.PI / 2; w.position.set(-1.9, 0.26, dz); g.add(w);
+      });
+    }
+    g.position.set(x, 0, z);
+    world.add(g);
+    CLEANERS.push({ g, dir, pause: 0, hasCart });
+  }
+  makeCleaner(8.5, -24, 1, false);
+  makeCleaner(-8.5, 24, -1, true);
+  makeCleaner(22, 8.5, 1, false);
+})();
+function updateCleaners(dt) {
+  CLEANERS.forEach((c) => {
+    if (c.pause > 0) { c.pause -= dt; return; }
+    c.g.position.z += c.dir * 1.15 * dt;
+    if (c.g.position.z > 40) c.dir = -1;
+    if (c.g.position.z < -40) c.dir = 1;
+    if (Math.random() < dt * 0.10) c.pause = 1.1 + Math.random() * 1.4;
+    c.g.rotation.y = c.dir > 0 ? 0 : Math.PI;
+    c.g.position.y = Math.abs(Math.sin(performance.now() / 210)) * 0.05;
+  });
+}
+function dropLitter() {
+  if (mode !== 'walk') return;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.22), mat(0xd86f6f));
+  m.position.set(walkState.pos.x + Math.sin(walkState.yaw) * 0.7, 0.09, walkState.pos.z + Math.cos(walkState.yaw) * 0.7);
+  world.add(m);
+  litters.push({ mesh: m, x: m.position.x, z: m.position.z });
+  points = Math.max(0, points - 1);
+  updateHud();
+  toast('بلاش ترمي في الأرض — لمّها وارميها في السلة', 2400);
+  beep(300, 0.14, 'sine', 0.05);
+}
+function nearestLitter(p) {
+  let best = null, bd = 2.6;
+  for (const l of litters) {
+    const d = Math.hypot(p.x - l.x, p.z - l.z);
+    if (d < bd) { bd = d; best = l; }
+  }
+  return best;
+}
+function nearestBin(p) {
+  let best = null, bd = 3.0;
+  for (const b of BINS) {
+    const d = Math.hypot(p.x - b.x, p.z - b.z);
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+function pickupLitter(l) {
+  world.remove(l.mesh);
+  const i = litters.indexOf(l);
+  if (i >= 0) litters.splice(i, 1);
+  carried++;
+  toast('لمّيتها — ودّيها السلة', 1800);
+  beep(700, 0.09, 'triangle', 0.07);
+}
+function binDeposit() {
+  if (carried <= 0) { toast('مفيش زبالة في إيدك — لمّ اللي في الأرض الأول', 2000); return; }
+  carried--;
+  points += 1;
+  updateHud();
+  missionEvent('clean');
+  toast('برافو! ساعدت في نظافة الشارع +١ نقطة', 2200);
+  beep(880, 0.1, 'sine', 0.09);
+  beep(1170, 0.14, 'sine', 0.08, 0.1);
+}
+
+/* ------------------------------------------------------------------ */
 /* room                                                               */
 /* ------------------------------------------------------------------ */
 const roomGroup = new THREE.Group();
@@ -1065,6 +1276,7 @@ function makeMission(kind, stage, r) {
   if (kind === 'roof') return { type: 'roof', title: 'اطلع السطح واتفرج على المدينة' };
   if (kind === 'kitchen') return { type: 'kitchen', title: 'اتعشى مع العيلة في المطبخ' };
   if (kind === 'night') return { type: 'night', title: 'سوق بالعربية بالليل' };
+  if (kind === 'clean') return { type: 'clean', need: 3, title: 'نظّف الشارع: لمّ ٣ زبالات وارميهم في السلة' };
   if (kind === 'ride') return { type: 'card', id2: 'ride', title: 'اركب واقرأ دعاء الركوب' };
   if (kind === 'salam') return { type: 'card', id2: 'home-salam', title: 'ادخل البيت وقول «سلام البيت»' };
   if (kind === 'clothes') return { type: 'card', id2: 'new-clothes', title: 'غيّر هدومك عند الدولاب' };
@@ -1072,7 +1284,7 @@ function makeMission(kind, stage, r) {
   return { type: 'explore', title: 'روح للبحر أو الصحرا وارجع' };
 }
 
-const MISSION_POOL = ['stars', 'ride', 'salam', 'leave', 'pray', 'deliver', 'explore', 'quiz', 'night'];
+const MISSION_POOL = ['stars', 'ride', 'salam', 'leave', 'pray', 'deliver', 'explore', 'quiz', 'night', 'clean'];
 function stageMissions(stage) {
   const r = missionRng(stage + 11);
   const count = 8 + Math.floor(r() * 8);          /* ٨ – ١٥ مهمة */
@@ -1286,7 +1498,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=12.3', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=13', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1302,7 +1514,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=12.3', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=13', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1485,6 +1697,7 @@ el.actionBtn.addEventListener('click', () => {
 });
 
 function updateHud() {
+  updateFuelHud();
   el.starCount.textContent = ar(starsCollected);
   el.pointCount.textContent = ar(points);
   el.dhikrCount.textContent = `${ar(learned.size)}/${ar(ADHKAR.adhkar.length)}`;
@@ -1547,6 +1760,7 @@ el.cardReplay.addEventListener('click', () => {
 
 el.exitBtn.addEventListener('click', () => { initAudio(); dismount(); });
 el.hornBtn.addEventListener('click', () => { initAudio(); hornSound(); });
+if (el.litterBtn) el.litterBtn.addEventListener('click', () => { initAudio(); dropLitter(); });
 el.mountBtn.addEventListener('click', () => {
   initAudio();
   if (mode === 'drive') dismount();
@@ -2374,10 +2588,17 @@ function showResult() {
 /* ------------------------------------------------------------------ */
 /* input                                                               */
 /* ------------------------------------------------------------------ */
+const runArm = {}, runAt = {};
+let running = false, runToastAt = 0;
+function notePress(k) {
+  const t = performance.now();
+  if (runArm[k] && t - runArm[k] < 430) { runAt[k] = t; runArm[k] = 0; }
+  else runArm[k] = t;
+}
 document.querySelectorAll('#controls .btn, #walkPad .btn').forEach((btn) => {
   const k = btn.dataset.k;
-  const on = (e) => { if (e && e.cancelable) e.preventDefault(); initAudio(); keys[k] = true; btn.classList.add('on'); };
-  const off = (e) => { if (e && e.cancelable) e.preventDefault(); keys[k] = false; btn.classList.remove('on'); };
+  const on = (e) => { if (e && e.cancelable) e.preventDefault(); initAudio(); keys[k] = true; btn.classList.add('on'); notePress(k); };
+  const off = (e) => { if (e && e.cancelable) e.preventDefault(); keys[k] = false; btn.classList.remove('on'); runAt[k] = 0; };
   btn.addEventListener('touchstart', on, { passive: false });
   btn.addEventListener('touchend', off, { passive: false });
   btn.addEventListener('touchcancel', off, { passive: false });
@@ -2395,6 +2616,8 @@ window.addEventListener('blur', () => {
 });
 
 const KEYMAP = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+window.addEventListener('keydown', (e) => { if (e.key === 'Shift') keys.run = true; });
+window.addEventListener('keyup', (e) => { if (e.key === 'Shift') keys.run = false; });
 window.addEventListener('keydown', (e) => { const k = KEYMAP[e.code]; if (k) { e.preventDefault(); initAudio(); keys[k] = true; } });
 window.addEventListener('keyup', (e) => { const k = KEYMAP[e.code]; if (k) { e.preventDefault(); keys[k] = false; } });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -2467,6 +2690,14 @@ function updateDrive(dt) {
     else {
       const f = FRICTION * dt;
       carState.speed = Math.abs(carState.speed) <= f ? 0 : carState.speed - Math.sign(carState.speed) * f;
+    }
+    if (Math.abs(carState.speed) > 0.35) {
+      fuel = Math.max(0, fuel - dt * 0.32);
+      updateFuelHud();
+    }
+    if (fuel <= 0) {
+      carState.speed = Math.min(carState.speed, 0);
+      if (!fuelWarned) { fuelWarned = true; toast('خلص البنزين — روح لمحطة البنزين وفوّل', 2600); }
     }
     carState.speed = clamp(carState.speed, -V.maxRev, V.maxFwd);
     const steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
@@ -2572,7 +2803,11 @@ function updateDrive(dt) {
 }
 
 function updateWalk(dt) {
-  const SPEED = 3.6, TURN = 2.5;
+  const nowT = performance.now();
+  const wantRun = (keys.gas && runAt.gas && nowT - runAt.gas > 240) || (keys.brake && runAt.brake && nowT - runAt.brake > 240) || keys.run;
+  if (wantRun && !running && nowT - runToastAt > 1200) { runToastAt = nowT; toast('جري! اسيب إيدك ترجع مشي', 1500); beep(760, 0.08, 'triangle', 0.06); }
+  running = !!wantRun;
+  const SPEED = running ? 6.8 : 3.6, TURN = running ? 3.1 : 2.5;
   const fwd = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
   const turn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
   if (turn !== 0) walkState.yaw += turn * TURN * dt;
@@ -2582,8 +2817,8 @@ function updateWalk(dt) {
     resolveCollisions(walkState.pos, 0.55);
   }
   const nowMs = performance.now();
-  if (fwd !== 0 && nowMs - lastStep > 340) { lastStep = nowMs; noiseBurst(0.07, 620, 1.6, 0.03); }
-  const bob = fwd !== 0 ? Math.abs(Math.sin(nowMs / 170)) * 0.06 : 0.01;
+  if (fwd !== 0 && nowMs - lastStep > (running ? 170 : 340)) { lastStep = nowMs; noiseBurst(0.07, running ? 820 : 620, 1.6, 0.03); }
+  const bob = fwd !== 0 ? Math.abs(Math.sin(nowMs / (running ? 105 : 170))) * (running ? 0.11 : 0.06) : 0.01;
   avatar.position.set(walkState.pos.x, bob, walkState.pos.z);
   avatar.rotation.y = walkState.yaw;
 
@@ -2597,6 +2832,15 @@ function updateWalk(dt) {
   updatePrompts(walkState.pos, true);
 }
 
+function nearestService(p) {
+  let best = null, bd = 7.2;
+  for (const s of SERVICES) {
+    if (!s.door) continue;
+    const d = Math.hypot(p.x - s.door.x, p.z - s.door.z);
+    if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
 function updatePrompts(p, slow) {
   if (cardOpen || mode === 'paused' || mode === 'prayer' || mode === 'room') return;
   const dHome = Math.hypot(p.x - HOME.x, p.z - (HOME.z + 4.6));
@@ -2615,8 +2859,16 @@ function updatePrompts(p, slow) {
     }
   } else if (slow && dMosque < 9) {
     if (actionFn !== enterMosque) setAction(prayerDue ? 'ادخل الجامع وصلّي' : 'ادخل الجامع', enterMosque);
-  } else if (slow && mode === 'drive' && dStation < 10) {
-    if (actionFn !== swapVehicle) setAction(activeVehicle === 'car' ? 'بدّل: اركب الموتوسيكل' : 'بدّل: اركب العربية', swapVehicle);
+  } else if (slow && dStation < 10) {
+    if (actionFn !== openStation) setAction('محطة البنزين', openStation);
+  } else if (slow && nearestLitter(p)) {
+    const l = nearestLitter(p);
+    setAction('لمّ الزبالة', () => pickupLitter(l));
+  } else if (slow && nearestBin(p)) {
+    setAction(carried > 0 ? 'ارمِ في السلة' : 'سلة زبالة', binDeposit);
+  } else if (slow && nearestService(p) && el.shopPanel.classList.contains('hidden')) {
+    const svc = nearestService(p);
+    if (actionFn !== svc.act) setAction('ادخل ' + svc.name, svc.act);
   } else if (slow && dHome < 7) {
     if (actionFn !== enterHome) setAction('ادخل البيت', enterHome);
   } else if (actionFn === enterHome || actionFn === enterMosque || actionFn === swapVehicle || actionFn === enterVehicle) {
@@ -2650,6 +2902,7 @@ function syncControls() {
   el.walkPad.classList.toggle('hidden', !walking);
   el.exitBtn.classList.toggle('hidden', !driving);
   el.mountBtn.classList.toggle('hidden', !(driving || walking));
+  if (el.litterBtn) el.litterBtn.classList.toggle('hidden', !walking);
   el.hornBtn.classList.toggle('hidden', !driving);
   document.body.classList.toggle('walking', walking);
   if (el.missionBtn) {
@@ -2684,6 +2937,7 @@ function frameBody() {
   }
   if (Math.random() < 0.05) placeSun();
   updateDoor(dt);
+  updateCleaners(dt);
   if (accident.on) updateAccident(dt);
   if (mode === 'drive' && !accident.on) updateDrive(dt);
   else if (mode === 'walk') updateWalk(dt);
@@ -2777,6 +3031,26 @@ window.__game = {
   homeActs: () => (el.homeActs ? [...el.homeActs.querySelectorAll('button')].map((b) => b.textContent) : []),
   doHome: (label) => { const b = el.homeActs && [...el.homeActs.querySelectorAll('button')].find((x) => x.textContent === label); if (b) { b.click(); return true; } return false; },
   tv: () => tvChannel,
+  fuel: () => Math.round(fuel),
+  running: () => running,
+  dropLitter: () => { dropLitter(); return litters.length; },
+  litterCount: () => litters.length,
+  carried: () => carried,
+  pickNearest: () => { const l = nearestLitter(walkState.pos); if (l) { pickupLitter(l); return true; } return false; },
+  binDeposit: () => { binDeposit(); return carried; },
+  bins: () => BINS.length,
+  cleaners: () => CLEANERS.length,
+  cleanerPos: () => CLEANERS.map((c) => ({ x: +c.g.position.x.toFixed(1), z: +c.g.position.z.toFixed(1) })),
+  addPoints: (n) => { points += n; updateHud(); return points; },
+  setFuel: (v) => { fuel = v; updateFuelHud(); },
+  services: () => SERVICES.map((s) => ({ id: s.id, name: s.name, x: s.x, z: s.z, door: s.door })),
+  openService: (id) => { const s = SERVICES.find((x) => x.id === id); if (s) { openService(s); return true; } return false; },
+  shopOpen: () => !el.shopPanel.classList.contains('hidden'),
+  shopRows: () => [...el.shopList.querySelectorAll('.svcRow')].map((b) => b.textContent),
+  buyRow: (i) => { const b = el.shopList.querySelectorAll('.svcRow')[i]; if (b) { b.click(); return true; } return false; },
+  closeShop: () => { closePanel(); return true; },
+  purchases: () => ({ ...purchases }),
+  refuel: () => { refuel(); return fuel; },
   stage: () => save.stage,
   stageInfo: () => ({ num: save.stage, missions: currentStage().missions, counts: stageCounts(save.stage), unlockedStage: save.unlockedStage, unlocked: save.unlocked }),
   stageCompleteNow: () => stageComplete(save.stage),
