@@ -127,6 +127,16 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 @keyframes pulse{0%,100%{box-shadow:0 10px 26px rgba(0,0,0,.45)}50%{box-shadow:0 10px 34px rgba(201,162,39,.65)}}
 
 /* ---------- mini-map ---------- */
+#parentCard{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 196px);z-index:40;
+  width:min(340px,88vw);background:rgba(12,20,32,.96);border:1px solid rgba(242,212,114,.7);border-radius:18px;
+  padding:14px 14px 12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 30px rgba(0,0,0,.5);direction:rtl}
+#parentWho{font-size:13px;color:#f2d472;font-weight:800}
+#parentLine{font-size:16px;font-weight:800;line-height:1.75}
+#parentBtns{display:flex;gap:8px;flex-wrap:wrap}
+#parentBtns button{flex:1 1 auto;border:none;border-radius:12px;padding:11px 14px;font-family:inherit;font-size:15px;font-weight:800;
+  background:linear-gradient(180deg,#eef2f7,#c7d0dc);color:#141c27}
+#parentBtns button.ok{background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02}
+#parentBtns button.bad{background:linear-gradient(180deg,#f0b8b0,#cf6a58);color:#2a0b06}
 #prayerPill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 50px);left:50%;transform:translateX(-50%);
   z-index:30;background:rgba(201,162,39,.92);border:1px solid #ffe9a8;color:#1d1602;
   padding:5px 12px;border-radius:999px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
@@ -153,6 +163,7 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   padding:10px 18px;border-radius:14px;font-size:16px;font-weight:700;opacity:0;
   pointer-events:none;transition:opacity .25s,transform .25s;z-index:95;max-width:88vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.bad{border-color:#e8816f;background:rgba(58,12,10,.96);color:#ffdcd4;box-shadow:0 8px 22px rgba(224,106,88,.35)}
 
 /* ---------- card ---------- */
 #card{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;z-index:90;
@@ -343,6 +354,11 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
   <button class="btn pad right" data-k="right" aria-label="يمين">▶</button>
 </div>
 <div id="homeActs" class="hidden"></div>
+<div id="parentCard" class="hidden">
+  <div id="parentWho">ماما</div>
+  <div id="parentLine">يا حبيبي، كفاية لعب وتعالى ذاكر</div>
+  <div id="parentBtns"></div>
+</div>
 <div id="roomNav" class="hidden">
   <button data-room="living">الصالة</button>
   <button data-room="bedroom">أوضة النوم</button>
@@ -499,6 +515,6 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=15.4"></script>
+<script type="module" src="game.js?v=15.5"></script>
 </body>
 </html>

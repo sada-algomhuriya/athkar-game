@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=15.4';
+import * as THREE from './vendor/three.module.min.js?v=15.5';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -22,6 +22,7 @@ const el = {
   prayerBar: $('prayerBar'), prayerText: $('prayerText'), prayerGo: $('prayerGo'), prayerLater: $('prayerLater'),
   miniWrap: $('miniMapWrap'), miniCanvas: $('miniMapCanvas'), miniDist: $('miniDist'),
   hasanatVal: $('hasanatVal'), prayerPill: $('prayerPill'), prayerLeft: $('prayerLeft'), prayerGive: $('prayerGive'),
+  parentCard: $('parentCard'), parentWho: $('parentWho'), parentLine: $('parentLine'), parentBtns: $('parentBtns'),
   miniTurn: $('miniTurn'), miniToggle: $('miniToggle'),
   prayerStop: $('prayerStop'), prayerGoNow: $('prayerGoNow'),
   prayerDone: $('prayerDone'), prayerDoneTitle: $('prayerDoneTitle'), prayerDoneText: $('prayerDoneText'),
@@ -1913,7 +1914,14 @@ function score(delta, label, msg) {
   updateHud();
   const text = typeof msg === 'function' ? msg(points)
     : (msg || (label + ' ' + (delta > 0 ? '+' : '−') + ar(Math.abs(delta))));
-  toast(text, 2600);
+  if (delta < 0) {
+    toastLockUntil = performance.now() + 5200;
+    if (el.toast) el.toast.classList.add('bad');
+    toast(text, 5200, { force: true });
+    setTimeout(() => { if (el.toast) el.toast.classList.remove('bad'); }, 5400);
+  } else {
+    toast(text, 2600);
+  }
   try { beep(delta > 0 ? 900 : 300, 0.11, 'sine', 0.07); } catch (e) {}
   saveScore();
   return points;
@@ -1931,7 +1939,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=15.4', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=15.5', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1947,7 +1955,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=15.4', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=15.5', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2199,7 +2207,11 @@ let toastTimer = null;
 let lastSqueal = 0;
 let lastStep = 0;
 let lastPuff = 0;
-function toast(msg, ms = 1800) {
+let toastLockUntil = 0;
+function toast(msg, ms = 1800, opts) {
+  const now = performance.now();
+  /* رسالة الخصم مالهاش حق يتغطى عليها — القفل بيحميها */
+  if (!(opts && opts.force) && now < toastLockUntil) return;
   el.toast.textContent = msg;
   el.toast.classList.add('show');
   clearTimeout(toastTimer);
@@ -2560,7 +2572,7 @@ function renderHomeActs(view) {
   acts.forEach((a) => {
     const b = document.createElement('button');
     b.textContent = a.label;
-    b.addEventListener('click', () => { initAudio(); a.fn(); });
+    b.addEventListener('click', () => { initAudio(); if (a.fn !== leaveHome) parentChoreDone(); a.fn(); });
     el.homeActs.appendChild(b);
   });
   el.homeActs.classList.toggle('hidden', acts.length === 0);
@@ -2893,7 +2905,13 @@ function schedulePrayerRemind(ms) {
   }, ms);
 }
 function firePrayerInner() {
-  const p = PRAYERS[nextPrayerIdx];
+  let p = PRAYERS[nextPrayerIdx];
+  save.missed = save.missed || {};
+  let guard = 0;
+  while (p && save.missed[dayNum + '|' + p.name] && guard++ < PRAYERS.length) {
+    nextPrayerIdx = (nextPrayerIdx + 1) % PRAYERS.length;
+    p = PRAYERS[nextPrayerIdx];
+  }
   prayerDue = p;
   prayerGrace = 35;                      /* 35 دقيقة داخل اللعبة = ~١٠٥ ثانية */
   showPrayerBar();
@@ -2990,9 +3008,12 @@ function prayerTimeUp() {
     if (window.__prayerRemindT) { clearTimeout(window.__prayerRemindT); window.__prayerRemindT = null; }
     el.prayerBar.classList.add('hidden');
     document.body.classList.remove('prayerOn');
+    const wasIdx = nextPrayerIdx;
     if (nm) {
       save.missed = save.missed || {};
       const key = dayNum + '|' + nm;
+      nextPrayerIdx = (nextPrayerIdx + 1) % PRAYERS.length;
+      clockMin = Math.max(clockMin, PRAYERS[wasIdx].at + 6);
       if (!save.missed[key]) {
         save.missed[key] = 1;
         score(-10, 'الصلاة', (np) => 'فوتت صلاة ' + nm + ' — خصم ' + ar(10) + ' نقط · عندك ' + ar(np) + ' نقطة');
@@ -3828,6 +3849,116 @@ function greetElder() {
   try { beep(520, 0.1, 'sine', 0.07); } catch (e) {}
 }
 
+
+/* ---------- بر الوالدين: ماما وبابا في البيت ---------- */
+const motherMesh = new THREE.Mesh(personGeo('woman'), pedMat);
+motherMesh.position.set(0.55, 0, 1.6);
+motherMesh.rotation.y = -1.9;
+roomGroup.add(motherMesh);
+const fatherMesh = new THREE.Mesh(personGeo('man'), pedMat);
+fatherMesh.position.set(-0.55, 0, 1.9);
+fatherMesh.rotation.y = -2.3;
+roomGroup.add(fatherMesh);
+
+const PARENT_LINES = [
+  { who: 'ماما', line: 'يا حبيبي، كفاية لعب وتعالى ذاكر شوية', chore: 'روح الأوضة وذاكر' },
+  { who: 'ماما', line: 'يا ابني، لمّ هدومك اللي في الأوضة', chore: 'روح الأوضة ولمّ هدومك' },
+  { who: 'بابا', line: 'يا بطل، ساعدني في البيت شوية', chore: 'ساعد في البيت' },
+  { who: 'بابا', line: 'يا ابني، كفاية تليفون وتعالى نتعشى مع بعض', chore: 'روح المطب واتعشى معانا' },
+  { who: 'ماما', line: 'هات لي الحاجة دي من المطب لو سمحت', chore: 'روح المطب' },
+];
+const parentState = { open: false, cur: null, pending: null, until: 0, cooldown: 0, nudgeT: null, rudeUntil: 0, lastAt: 0 };
+
+function parentButtons(list) {
+  el.parentBtns.innerHTML = '';
+  list.forEach((b) => {
+    const btn = document.createElement('button');
+    btn.textContent = b.label;
+    if (b.cls) btn.className = b.cls;
+    btn.addEventListener('click', () => { initAudio(); b.fn(); });
+    el.parentBtns.appendChild(btn);
+  });
+}
+function parentShow(line, list, who) {
+  if (!el.parentCard) return;
+  el.parentWho.textContent = who || line.who;
+  el.parentLine.textContent = line.line;
+  parentButtons(list);
+  el.parentCard.classList.remove('hidden');
+  parentState.open = true;
+}
+function parentHide() {
+  if (el.parentCard) el.parentCard.classList.add('hidden');
+  parentState.open = false;
+}
+function parentAsk(force) {
+  if (!force) {
+    if (mode !== 'room' || parentState.open) return;
+    if (performance.now() < parentState.cooldown) return;
+  }
+  const l = PARENT_LINES[Math.floor(Math.random() * PARENT_LINES.length)];
+  parentState.cur = l;
+  parentState.lastAt = performance.now();
+  parentShow(l, [
+    { label: 'حاضر يا ' + l.who, cls: 'ok', fn: () => parentAnswer('ok') },
+    { label: 'بعدين', fn: () => parentAnswer('later') },
+    { label: 'أوف، مش فاضي', cls: 'bad', fn: () => parentAnswer('rude') },
+  ]);
+}
+function parentAnswer(kind) {
+  const l = parentState.cur || PARENT_LINES[0];
+  parentHide();
+  const now = performance.now();
+  if (kind === 'ok') {
+    parentState.pending = l;
+    parentState.until = now + 50000;
+    toast('تمام — ' + l.who + ' مستنية منك: ' + l.chore, 2600);
+    if (parentState.nudgeT) clearTimeout(parentState.nudgeT);
+    parentState.nudgeT = setTimeout(() => {
+      if (!parentState.pending) return;
+      toast(l.who + ' مستنية منك — ' + l.chore, 2400);
+      parentState.nudgeT = setTimeout(() => {
+        if (!parentState.pending) return;
+        parentState.pending = null;
+        score(-2, 'بر الوالدين', 'قلت حاضر ونسيت — بر الوالدين −٢ · ' + l.who + ' زعلانة شوية');
+      }, 25000);
+    }, 45000);
+  } else if (kind === 'later') {
+    parentState.cooldown = now + 22000;
+    toast('طيب، بس ' + l.who + ' مستنية منك', 2000);
+  } else {
+    const word = l.who === 'ماما' ? 'أمك' : 'باباك';
+    const feel = l.who === 'ماما' ? 'يفرّحها' : 'يفرّحه';
+    score(-10, 'بر الوالدين', 'زعقت ل' + word + ' — بر الوالدين −١٠ · الكلام الحلو مع ' + l.who + ' هو اللي ' + feel);
+    parentState.rudeUntil = now + 40000;
+    parentState.cooldown = now + 40000;
+    /* باب الإصلاح: يعتذر ويعمل اللي اتطلب */
+    setTimeout(() => {
+      if (performance.now() > parentState.rudeUntil) return;
+      parentShow({ who: l.who, line: l.who + (l.who === 'ماما' ? ' زعلانة من كلامك... تحب تصلّحها؟' : ' زعلان من كلامك... تحب تصلّحها؟') },
+        [{ label: 'آسف يا ' + l.who, cls: 'ok', fn: () => parentApologise(l) }], l.who);
+    }, 900);
+  }
+}
+function parentApologise(l) {
+  parentHide();
+  score(5, 'بر الوالدين', 'اعتذرت ل' + (l.who === 'ماما' ? 'أمك' : 'باباك') + ' — بر الوالدين +٥');
+  parentState.pending = l;
+  parentState.until = performance.now() + 50000;
+  parentState.cooldown = performance.now() + 60000;
+  toast('برافو — ' + l.who + ' فرحت باعتذارك. يلا نعمل اللي طلبته: ' + l.chore, 2800);
+}
+/* لو عمل أي حاجة في البيت وهو واخد على نفسه وعد */
+function parentChoreDone() {
+  if (!parentState.pending) return;
+  if (performance.now() > parentState.until) return;
+  const l = parentState.pending;
+  parentState.pending = null;
+  if (parentState.nudgeT) { clearTimeout(parentState.nudgeT); parentState.nudgeT = null; }
+  parentState.cooldown = performance.now() + 70000;
+  score(5, 'بر الوالدين', 'سمعت الكلام وعملته — بر الوالدين +٥');
+}
+
 function mmTick(dt) {
   const on = (mode === 'walk' || mode === 'drive') && !cardOpen;
   el.miniWrap.classList.toggle('hidden', !on);
@@ -3902,6 +4033,11 @@ function frameBody() {
   else if (mode === 'walk') updateWalk(dt);
   else if (mode === 'room') updateRoom();
   roadSafety();
+  if (mode === 'room') {
+    const inLiving = (roomView === 'living');
+    if (motherMesh.visible !== inLiving) { motherMesh.visible = inLiving; fatherMesh.visible = inLiving; }
+    if (!parentState.open && !parentState.pending && performance.now() > parentState.cooldown) parentAsk();
+  }
   mmTick(dt);
 
   homeRing.rotation.z += dt * 0.8;
@@ -4045,6 +4181,10 @@ window.__game = {
   bumps: () => bumpCount,
   job: () => ({ active: job.active, done: job.done, need: job.need, target: job.target }),
   hasanat: () => ({ hasanat, points, dayNum }),
+  parentAsk: () => { parentAsk(true); return parentState.cur ? parentState.cur.line : null; },
+  parentAnswer: (k) => { parentAnswer(k); return { hasanat, points }; },
+  parentState: () => ({ open: parentState.open, pending: !!parentState.pending, line: parentState.cur ? parentState.cur.line : null }),
+  parentChore: () => { parentChoreDone(); return { hasanat, points }; },
   score: (d, l) => score(d, l || 'اختبار'),
   missPrayer: () => { prayerTimeUp(); return { points, hasanat }; },
   miniMap: () => ({ visible: !el.miniWrap.classList.contains('hidden'), collapsed: MM.collapsed,
