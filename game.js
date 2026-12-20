@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=15.6';
+import * as THREE from './vendor/three.module.min.js?v=15.7';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -23,6 +23,7 @@ const el = {
   miniWrap: $('miniMapWrap'), miniCanvas: $('miniMapCanvas'), miniDist: $('miniDist'),
   hasanatVal: $('hasanatVal'), prayerPill: $('prayerPill'), prayerLeft: $('prayerLeft'), prayerGive: $('prayerGive'),
   parentCard: $('parentCard'), parentWho: $('parentWho'), parentLine: $('parentLine'), parentBtns: $('parentBtns'),
+  lifeCard: $('lifeCard'), hungerBar: $('hungerBar'), energyBar: $('energyBar'),
   miniTurn: $('miniTurn'), miniToggle: $('miniToggle'),
   prayerStop: $('prayerStop'), prayerGoNow: $('prayerGoNow'),
   prayerDone: $('prayerDone'), prayerDoneTitle: $('prayerDoneTitle'), prayerDoneText: $('prayerDoneText'),
@@ -662,6 +663,12 @@ function svcDo(s, it) {
     return;
   }
   if (s.id === 'gym' || s.id === 'library') { points += 1; say(it.label + ' — +١ نقطة', true); return; }
+  if (s.id === 'cafe' || s.id === 'bakery' || s.id === 'market') {
+    eatFood(30, it.label);
+    updateHud();
+    if (el.shopPoints) el.shopPoints.textContent = ar(points) + ' نقطة';
+    return;
+  }
   if (s.id === 'hospital') { say(it.label.indexOf('اطمن') === 0 ? 'الحمد لله، كل حاجة تمام' : 'الدكتور بيطمن على الناس'); return; }
   if (s.id === 'fun') { say('اتونست في الملاهي', true); return; }
   if (s.id === 'myshop') {
@@ -1939,7 +1946,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=15.6', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=15.7', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1955,7 +1962,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=15.6', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=15.7', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2487,9 +2494,14 @@ function sleepOnBed() {
   el.fade.classList.add('on');
   setTimeout(() => {
     clockMin = (clockMin + 480) % 1440;
+    if (clockMin < 480) dayNum++;
     updateHudClock();
     updateDayNight();
     points += 6;
+    energy = 100;
+    hunger = Math.max(0, hunger - 8);
+    lifeBars();
+    saveScore();
     updateHud();
     el.fade.classList.remove('on');
     toast('قمت بعد ٨ ساعات — صباح الخير', 2200);
@@ -2523,7 +2535,7 @@ function openFridge() {
   chewSound();
   points += 3;
   updateHud();
-  toast('فتحت الثلاجة وأكلت — بالهنا والشفا', 2200);
+  eatFood(35, 'أكلت من الثلاجة — بالهنا والشفا');
 }
 function washHands() {
   waterSound(false);
@@ -2622,7 +2634,7 @@ function eatDinner() {
   missionEvent('kitchen');
   points += 4;
   updateHud();
-  toast('العشا مع العيلة +٤ نقط', 2200);
+  eatFood(45, 'العشا مع العيلة +٤ نقط');
   beep(660, 0.1, 'triangle', 0.09);
   beep(990, 0.12, 'triangle', 0.08, 0.1);
 }
@@ -3501,7 +3513,8 @@ function updateWalk(dt) {
   const wantRun = (keys.gas && runAt.gas && nowT - runAt.gas > 240) || (keys.brake && runAt.brake && nowT - runAt.brake > 240) || keys.run;
   if (wantRun && !running && nowT - runToastAt > 1200) { runToastAt = nowT; toast('جري! اسيب إيدك ترجع مشي', 1500); beep(760, 0.08, 'triangle', 0.06); }
   running = !!wantRun;
-  const SPEED = running ? 6.8 : 3.6, TURN = running ? 3.1 : 2.5;
+  const tired = (hunger < 20 || energy < 15) ? 0.78 : 1;
+  const SPEED = (running ? 6.8 : 3.6) * tired, TURN = running ? 3.1 : 2.5;
   const fwd = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
   const turn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
   if (turn !== 0) walkState.yaw += turn * TURN * dt;
@@ -3856,6 +3869,39 @@ function greetElder() {
 
 
 
+
+/* ---------- الأكل والطاقة ---------- */
+let hunger = 80, energy = 80;
+let hungerWarnAt = -1e9, energyWarnAt = -1e9;
+function lifeBars() {
+  if (!el.hungerBar) return;
+  el.hungerBar.style.width = Math.max(3, Math.round(hunger)) + '%';
+  el.energyBar.style.width = Math.max(3, Math.round(energy)) + '%';
+  el.hungerBar.parentElement.parentElement.classList.toggle('low', hunger < 25);
+  el.energyBar.parentElement.parentElement.classList.toggle('low', energy < 25);
+}
+function updateLife(dt) {
+  if (mode !== 'walk' && mode !== 'drive' && mode !== 'room') return;
+  const gm = (dt * GAME_SEC_PER_REAL) / 60;
+  hunger = Math.max(0, Math.min(100, hunger - gm * 0.20));
+  if (mode !== 'prayer') energy = Math.max(0, Math.min(100, energy - gm * 0.16));
+  const now = performance.now();
+  if (hunger < 25 && now - hungerWarnAt > 60000) {
+    hungerWarnAt = now;
+    toast('جعان — كُل حاجة: الثلاجة في البيت أو المقهى أو الفرن', 2600);
+  }
+  if (energy < 22 && now - energyWarnAt > 60000) {
+    energyWarnAt = now;
+    toast('تعبان — روح نام على السرير في البيت', 2600);
+  }
+  lifeBars();
+}
+function eatFood(amount, label) {
+  hunger = Math.min(100, hunger + amount);
+  energy = Math.min(100, energy + Math.round(amount * 0.25));
+  lifeBars();
+  toast(label + ' — الأكل +' + ar(amount), 2200);
+}
 /* ---------- المدرسة والحصص والدرجات ---------- */
 const SCHOOL = { x: 75, z: 41, doorZ: 47.6 };
 const SCHOOL_Q = [
@@ -4060,6 +4106,7 @@ function parentChoreDone() {
 function mmTick(dt) {
   const on = (mode === 'walk' || mode === 'drive') && !cardOpen;
   el.miniWrap.classList.toggle('hidden', !on);
+  if (el.lifeCard) el.lifeCard.classList.toggle('hidden', !(mode === 'walk' || mode === 'drive'));
   if (!on) return;
   MM.timer += dt;
   if (MM.timer < 0.07) return;
@@ -4131,6 +4178,7 @@ function frameBody() {
   else if (mode === 'walk') updateWalk(dt);
   else if (mode === 'room') updateRoom();
   roadSafety();
+  updateLife(dt);
   if (mode === 'room') {
     const inLiving = (roomView === 'living');
     if (motherMesh.visible !== inLiving) { motherMesh.visible = inLiving; fatherMesh.visible = inLiving; }
@@ -4281,6 +4329,9 @@ window.__game = {
   hasanat: () => ({ hasanat, points, dayNum }),
   parentAsk: () => { parentAsk(true); return parentState.cur ? parentState.cur.line : null; },
   school: () => ({ open: schoolOpenTime(), report: reportText(), homework: save.homework === dayNum, clock: Math.round(clockMin) }),
+  life: () => ({ hunger: Math.round(hunger), energy: Math.round(energy) }),
+  setLife: (h, e) => { if (typeof h === 'number') hunger = h; if (typeof e === 'number') energy = e; lifeBars(); return { hunger, energy }; },
+  eat: (n) => { eatFood(n || 30, 'أكلت'); return { hunger: Math.round(hunger), energy: Math.round(energy) }; },
   schoolLesson: () => { schoolLesson(); return true; },
   setClock: (m) => { clockMin = m; updateHudClock(); updateDayNight(); return clockMin; },
   doHomework: () => { doHomework(); return { hasanat, points }; },

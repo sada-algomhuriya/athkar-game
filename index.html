@@ -137,6 +137,16 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   background:linear-gradient(180deg,#eef2f7,#c7d0dc);color:#141c27}
 #parentBtns button.ok{background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02}
 #parentBtns button.bad{background:linear-gradient(180deg,#f0b8b0,#cf6a58);color:#2a0b06}
+#lifeCard{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 196px);z-index:23;width:104px;
+  background:rgba(10,14,24,.72);border:1px solid rgba(242,212,114,.35);border-radius:11px;padding:6px 7px;
+  display:flex;flex-direction:column;gap:5px;direction:rtl}
+.lifeRow{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;color:#e9dfc0}
+.lifeRow span{width:26px;flex:none}
+.lifeRow i{flex:1;height:7px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;display:block}
+.lifeRow b{display:block;height:100%;width:80%;border-radius:99px;background:linear-gradient(90deg,#7bd07b,#4fae74)}
+.lifeRow.energy b{background:linear-gradient(90deg,#7cb8ff,#4f7fd0)}
+.lifeRow.low b{background:linear-gradient(90deg,#e8a06f,#d05f4f)}
+#lifeCard.hidden{display:none}
 #prayerPill{position:fixed;top:calc(env(safe-area-inset-top,0px) + 50px);left:50%;transform:translateX(-50%);
   z-index:30;background:rgba(201,162,39,.92);border:1px solid #ffe9a8;color:#1d1602;
   padding:5px 12px;border-radius:999px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
@@ -333,6 +343,11 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 
 <div id="homeLabel" class="worldLabel hidden">بيتك</div>
 
+<div id="lifeCard" class="hidden">
+  <div class="lifeRow"><span>أكل</span><i><b id="hungerBar"></b></i></div>
+  <div class="lifeRow energy"><span>طاقة</span><i><b id="energyBar"></b></i></div>
+</div>
+
 <button id="actionBtn" class="hidden">اركب العربية</button>
 <button id="exitBtn" class="hidden">انزل</button>
 
@@ -515,6 +530,6 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=15.6"></script>
+<script type="module" src="game.js?v=15.7"></script>
 </body>
 </html>
