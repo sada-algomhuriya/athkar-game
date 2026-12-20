@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=12.1';
+import * as THREE from './vendor/three.module.min.js?v=12.2';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -1286,7 +1286,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=12.1', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=12.2', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1302,7 +1302,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=12.1', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=12.2', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1493,10 +1493,21 @@ function updateHud() {
 /* card */
 let cardCloseCb = null;
 let currentCardId = null;
+const sessionSeen = new Set();
+let cardTimer = null;
 function showCard(id, onClose) {
   const d = byId[id];
   const cb = typeof onClose === 'function' ? onClose : (onClose && onClose.after) || null;
   if (!d) { if (cb) cb(); return; }
+  if (sessionSeen.has(id)) {
+    /* ظهر في الجلسة دي قبل كده: من غير ما يوقف اللعب، بس المهمة والتعلّم يتحسبوا */
+    learned.add(id);
+    updateHud();
+    missionEvent('card', id);
+    if (cb) cb();
+    return;
+  }
+  sessionSeen.add(id);
   const isNew = !learned.has(id);
   learned.add(id);
   updateHud();
@@ -1511,17 +1522,18 @@ function showCard(id, onClose) {
   el.card.classList.remove('hidden');
   cardCloseCb = cb;
   currentCardId = id;
-  keys.gas = keys.brake = keys.left = keys.right = false;
-  carState.speed = 0;
+  if (cardTimer) clearTimeout(cardTimer);
+  cardTimer = setTimeout(() => { if (cardOpen) closeCard(true); }, 4000);
   beep(880, 0.14, 'sine', 0.12);
   beep(1320, 0.2, 'sine', 0.1, 0.12);
   playDhikrAudio(d);
 }
 
-function closeCard() {
+function closeCard(auto) {
+  if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; }
   el.card.classList.add('hidden');
   cardOpen = false;
-  stopNarration();
+  if (!auto) stopNarration();
   const cb = cardCloseCb;
   cardCloseCb = null;
   if (cb) cb();
@@ -2448,7 +2460,7 @@ function camClearT(ax, az, bx, bz) {
 
 function updateDrive(dt) {
   const V = VEH[activeVehicle];
-  if (!cardOpen && mode === 'drive') {
+  if (mode === 'drive') {
     const throttle = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
     if (throttle > 0) carState.speed += V.accel * dt;
     else if (throttle < 0) carState.speed -= V.brake * dt;

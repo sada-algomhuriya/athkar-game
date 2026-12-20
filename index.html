@@ -107,10 +107,9 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- card ---------- */
-#card{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
-  padding:calc(env(safe-area-inset-top,0px) + 14px) 12px calc(env(safe-area-inset-bottom,0px) + 14px);
-  background:rgba(4,8,16,.74);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
-.cardBox{width:100%;max-width:540px;max-height:100%;overflow:auto;
+#card{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;z-index:90;
+  display:flex;align-items:flex-start;justify-content:center;padding:0 10px;pointer-events:none}
+.cardBox{pointer-events:auto;width:100%;max-width:540px;max-height:60vh;overflow:auto;
   background:linear-gradient(160deg,#10254a 0%,#0b1526 55%,#0a0a0b 100%);
   border:2px solid #c9a227;border-radius:22px;padding:20px 18px 16px;
   box-shadow:0 24px 60px rgba(0,0,0,.6);animation:cardIn .32s ease-out}
@@ -403,6 +402,6 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=12.1"></script>
+<script type="module" src="game.js?v=12.2"></script>
 </body>
 </html>
