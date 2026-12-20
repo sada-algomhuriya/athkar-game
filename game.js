@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.6.2';
+import * as THREE from './vendor/three.module.min.js?v=16.7';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -1423,7 +1423,7 @@ function buildVan() {
 }
 function buildHeli() {
   const g = new THREE.Group();
-  const bodyMat = mat(0x2f6bd8, { roughness: 0.45, metalness: 0.35 });
+  const bodyMat = mat(0x4a86d8, { roughness: 0.4, metalness: 0.3 });
   const darkMat = mat(0x1d2024, { roughness: 0.85 });
   const glassMat = mat(0x9fd8ff, { roughness: 0.15, metalness: 0.2 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.7, 3.1), bodyMat);
@@ -1432,6 +1432,10 @@ function buildHeli() {
   nose.scale.set(1, 0.85, 1.05); nose.position.set(0, 1.62, 1.45); g.add(nose);
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.95, 0.7), glassMat);
   cabin.position.set(0, 2.02, 1.1); g.add(cabin);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.26, 3.18), mat(0xf2f6fa, { roughness: 0.6 }));
+  stripe.position.set(0, 1.15, 0); g.add(stripe);
+  const rearWin = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.6, 0.08), glassMat);
+  rearWin.position.set(0, 1.95, -1.56); g.add(rearWin);
   const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 3.4, 8), bodyMat);
   boom.rotation.x = Math.PI / 2; boom.position.set(0, 1.8, -2.9); g.add(boom);
   const fin = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.0, 0.7), bodyMat);
@@ -1456,14 +1460,38 @@ function buildHeli() {
       strut.position.set(s * 0.7, 1.0, z); strut.rotation.z = s * 0.18; g.add(strut);
     }
   }
+  const blur = new THREE.Mesh(new THREE.CircleGeometry(3.1, 24), new THREE.MeshBasicMaterial({ color: 0x2a2f36, transparent: true, opacity: 0.14, depthWrite: false }));
+  blur.rotation.x = -Math.PI / 2; blur.position.y = 2.6; g.add(blur);
   g.userData.rotor = rotor;
   g.userData.tailRotor = tail;
+  g.userData.blur = blur;
   return g;
 }
 const heli = buildHeli();
 heli.scale.setScalar(0.92);
 heli.visible = false;
 world.add(heli);
+/* سحاب فوق المدينة — بيبان وانت طاير */
+const clouds = [];
+{
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, fog: false });
+  for (let i = 0; i < 14; i++) {
+    const c = new THREE.Group();
+    const n = 3 + (i % 3);
+    for (let j = 0; j < n; j++) {
+      const puffM = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), cloudMat);
+      puffM.scale.set(6 + (j % 2) * 2, 1.7, 4.4);
+      puffM.position.set(j * 5.5 - (n - 1) * 2.7, (j % 2) * 0.6, (j % 3) * 1.8 - 1.8);
+      c.add(puffM);
+    }
+    const ang = (i / 14) * Math.PI * 2;
+    const rad = 40 + (i % 4) * 26;
+    c.position.set(Math.cos(ang) * rad, 33 + (i % 5) * 3.4, Math.sin(ang) * rad);
+    c.rotation.y = ang;
+    world.add(c);
+    clouds.push(c);
+  }
+}
 const van = buildVan();
 van.scale.setScalar(0.78);
 van.visible = false;
@@ -2268,7 +2296,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.6.2', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.7', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2284,7 +2312,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.6.2', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.7', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2413,7 +2441,7 @@ const VEH = {
   van: { radius: 1.3, maxFwd: 10.5, maxRev: 3.2, accel: 6.2, brake: 15, steer: 1.7, dist: 13.5, height: 5.2 },
   heli: { radius: 1.75, maxFwd: 24, maxRev: 6, accel: 13, brake: 11, steer: 2.3, dist: 17.5, height: 8.2, fly: true },
 };
-const VEH_ORDER = ['car', 'moto', 'van'];
+const VEH_ORDER = ['car', 'moto', 'van', 'heli'];
 const VEH_NAME = { car: 'العربية', moto: 'الموتوسيكل', van: 'الفان', heli: 'الهليكوبتر' };
 const activeMesh = () => (activeVehicle === 'car' ? car : activeVehicle === 'moto' ? moto : activeVehicle === 'van' ? van : heli);
 /* مواقيت الصلاة: حساب فلكي أوفلاين للقاهرة (الهيئة المصرية العامة للمساحة) */
@@ -2536,7 +2564,7 @@ placeAvatar();
 let toastTimer = null;
 let lastSqueal = 0;
 let lastStep = 0;
-let lastPuff = 0;
+let lastPuff = 0, lastHeliDust = 0;
 let toastLockUntil = 0;
 function toast(msg, ms = 1800, opts) {
   const now = performance.now();
@@ -3792,8 +3820,18 @@ function updateDrive(dt) {
   vm.position.copy(carState.pos);
   if (carState.alt > 0) vm.position.y = carState.alt;
   if (vm.userData.rotor) {
-    vm.userData.rotor.rotation.y += dt * (7 + Math.abs(carState.speed) * 1.3);
+    const spin = 7 + Math.abs(carState.speed) * 1.3;
+    vm.userData.rotor.rotation.y += dt * spin;
     if (vm.userData.tailRotor) vm.userData.tailRotor.rotation.x += dt * 24;
+    if (vm.userData.blur) vm.userData.blur.material.opacity = 0.1 + Math.min(0.22, Math.abs(carState.speed) * 0.012);
+    /* الهليكوبتر بتترعش خفيف وهي طايرة */
+    if (carState.alt > 0.5) {
+      vm.position.y += Math.sin(performance.now() / 320) * 0.06;
+      if (carState.alt < 6 && performance.now() - (lastHeliDust || 0) > 110) {
+        lastHeliDust = performance.now();
+        puff(carState.pos.x + (Math.random() - 0.5) * 2.4, 0.4, carState.pos.z + (Math.random() - 0.5) * 2.4);
+      }
+    }
   }
   if (carBounce > 0.002) { vm.position.y = carState.pos.y + carBounce; carBounce = Math.max(0, carBounce - dt * 1.4); }
   else carBounce = 0;
@@ -3930,6 +3968,11 @@ function nearestService(p) {
 }
 function updatePrompts(p, slow) {
   if (cardOpen || mode === 'paused' || mode === 'prayer' || mode === 'room') return;
+  if (mode === 'drive') {
+    /* وانت سايق مفيش أزرار مشي تبان — بس زرار انزل */
+    if (actionFn) setAction(null);
+    return;
+  }
   const dHome = Math.hypot(p.x - HOME.x, p.z - (HOME.z + 4.6));
   const dMosque = Math.hypot(p.x - MOSQUE.x, p.z - (MOSQUE.doorZ - 1.4));
   const dStation = Math.hypot(p.x - STATION.x, p.z - (STATION.z + 2));
@@ -4741,6 +4784,7 @@ window.__game = {
   carPos: () => ({ x: carState.pos.x, z: carState.pos.z, yaw: carState.yaw, speed: carState.speed }),
   vehicle: () => activeVehicle,
   alt: () => carState.alt,
+  setAlt: (n) => { carState.alt = clamp(n || 0, 0, 42); return carState.alt; },
   swap: () => swapVehicle(),
   enter: () => enterVehicle(),
   dismount: () => dismount(),
