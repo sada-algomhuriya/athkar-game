@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.5.1';
+import * as THREE from './vendor/three.module.min.js?v=16.6';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -41,6 +41,8 @@ const el = {
 
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const ar = (n) => String(n).split('').map((c) => (/\d/.test(c) ? AR_D[+c] : c)).join('');
+/* أي رقم لاتيني في نص بيتحول عربي-هندي عشان الشكل يبقى موحّد */
+const arDigits = (s) => (typeof s === 'string' ? s.replace(/[0-9]/g, (c) => AR_D[+c]) : s);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -2190,7 +2192,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.5.1', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.6', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2206,7 +2208,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.5.1', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.6', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2465,7 +2467,7 @@ function toast(msg, ms = 1800, opts) {
   if (!(opts && opts.force) && now < toastLockUntil) return;
   /* الكارت مفتوح: مفيش رسالة تغطي على نصه */
   if (cardOpen && !(opts && opts.force)) return;
-  el.toast.textContent = fem(msg);
+  el.toast.textContent = arDigits(fem(msg));
   el.toast.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.toast.classList.remove('show'), ms);
@@ -2473,7 +2475,7 @@ function toast(msg, ms = 1800, opts) {
 
 function setAction(label, fn) {
   if (!label) { el.actionBtn.classList.add('hidden'); actionFn = null; return; }
-  el.actionBtn.textContent = fem(label);
+  el.actionBtn.textContent = arDigits(fem(label));
   el.actionBtn.classList.remove('hidden');
   actionFn = fn;
 }
@@ -2516,10 +2518,10 @@ function showCard(id, onClose) {
   updateHud();
   missionEvent('card', id);
   cardOpen = true;
-  el.cardTitle.textContent = d.title;
-  el.cardText.textContent = d.text;
-  el.cardSource.textContent = d.source || '';
-  el.cardTip.textContent = d.tip || '';
+  el.cardTitle.textContent = arDigits(d.title);
+  el.cardText.textContent = arDigits(d.text);
+  el.cardSource.textContent = arDigits(d.source || '');
+  el.cardTip.textContent = arDigits(d.tip || '');
   document.querySelector('.cardKicker').textContent = isNew ? 'ذكر جديد' : 'افتكر الذكر';
   el.cardOk.textContent = (onClose && onClose.label) ? onClose.label : 'تمام، يلا بينا';
   el.card.classList.remove('hidden');
