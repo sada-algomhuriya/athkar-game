@@ -1,13 +1,14 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=6';
+import * as THREE from './vendor/three.module.min.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const el = {
   canvas: $('scene'), hud: $('hud'), starCount: $('starCount'), pointCount: $('pointCount'),
   dhikrCount: $('dhikrCount'), muteBtn: $('muteBtn'), muteIco: $('muteIco'), homeBtn: $('homeBtn'),
   homeLabel: $('homeLabel'), actionBtn: $('actionBtn'), controls: $('controls'), toast: $('toast'),
+  roomNav: $('roomNav'),
   card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardSource: $('cardSource'),
   cardTip: $('cardTip'), cardOk: $('cardOk'), cardReplay: $('cardReplay'),
   exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'), hornBtn: $('hornBtn'),
@@ -65,9 +66,12 @@ cam.position.set(0, 5, 10);
 
 const room = new THREE.Scene();
 room.background = new THREE.Color(0xd9cdb6);
-const roomCam = new THREE.PerspectiveCamera(60, 1, 0.1, 80);
-roomCam.position.set(0, 3.1, 8.8);
-roomCam.lookAt(0, 1.35, -2.6);
+const roomCam = new THREE.PerspectiveCamera(60, 1, 0.1, 90);
+roomCam.position.set(0, 3.4, 11.2);
+roomCam.lookAt(0, 1.5, -3.2);
+const roofCam = new THREE.PerspectiveCamera(66, 1, 0.3, 460);
+roofCam.position.set(0, 6, 6);
+roofCam.lookAt(0, 2, 0);
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x7fa06a, 1.25);
 world.add(hemi);
@@ -93,10 +97,12 @@ sun.shadow.camera.near = 1; sun.shadow.camera.far = 160;
 sun.shadow.bias = -0.0012;
 world.add(sun);
 
-room.add(new THREE.HemisphereLight(0xfff6e0, 0x404a60, 1.6));
-const roomLamp = new THREE.PointLight(0xffe6b0, 12, 18, 2);
-roomLamp.position.set(0, 3.2, 1.2);
-room.add(roomLamp);
+room.add(new THREE.HemisphereLight(0xfff6e0, 0x404a60, 1.45));
+[[0, 3.6, 2.4, 12], [-9, 3.6, 0.5, 10], [8.4, 3.6, 0.5, 10]].forEach(([x, y, z, i]) => {
+  const l = new THREE.PointLight(0xffe6b0, i, 22, 2);
+  l.position.set(x, y, z);
+  room.add(l);
+});
 
 /* ------------------------------------------------------------------ */
 /* materials + helpers                                                 */
@@ -182,7 +188,15 @@ function house(x, z, rot, wallColor, roofColor, opts = {}) {
   const w = opts.w || 6, d = opts.d || 6, h = opts.h || 4;
   const cos = Math.cos(rot), sin = Math.sin(rot);
   box(solidParts, wallColor, x, h / 2, z, w, h, d, rot);
-  push(solidParts, new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.3, 4), roofColor, x, h + 1.15, z, rot + Math.PI / 4);
+  if (opts.flat) {
+    box(solidParts, roofColor, x, h + 0.16, z, w + 0.5, 0.32, d + 0.5, rot);
+    box(solidParts, 0xefe6d6, x, h + 0.75, z + d / 2 + 0.1, w + 0.5, 0.9, 0.24, rot);
+    box(solidParts, 0xefe6d6, x, h + 0.75, z - d / 2 - 0.1, w + 0.5, 0.9, 0.24, rot);
+    box(solidParts, 0xefe6d6, x + w / 2 + 0.1, h + 0.75, z, 0.24, 0.9, d + 0.5, rot);
+    box(solidParts, 0xefe6d6, x - w / 2 - 0.1, h + 0.75, z, 0.24, 0.9, d + 0.5, rot);
+  } else {
+    push(solidParts, new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.3, 4), roofColor, x, h + 1.15, z, rot + Math.PI / 4);
+  }
   const dx = x + sin * (d / 2 + 0.06), dz = z + cos * (d / 2 + 0.06);
   box(solidParts, opts.doorColor || 0x7a4b2a, dx, 1.25, dz, 1.5, 2.5, 0.25, rot);
   box(glowParts, 0xbfe6ff, x + cos * (-w * 0.3) + sin * (d / 2 + 0.05), h * 0.62, z - sin * (-w * 0.3) + cos * (d / 2 + 0.05), 1.2, 1.2, 0.14, rot);
@@ -206,7 +220,25 @@ function building(x, z, rot, w, d, floors, wallColor) {
 }
 const WALLS = [0xf2ead9, 0xd8e4ef, 0xf0dccb, 0xd9e8d6, 0xefe6c8, 0xe4dced, 0xeae3d6, 0xd6dfe6];
 const ROOFS = [0xb4553f, 0x8d5a3b, 0x5b7fa6, 0x9c5b3f];
-house(HOME.x, HOME.z, 0, 0xf7efe0, 0xb4553f, { doorColor: 0xc9a227 });
+house(HOME.x, HOME.z, 0, 0xf7efe0, 0xb4553f, { doorColor: 0xc9a227, flat: true });
+/* ---------- سطح البيت: مشربية + خزان مية + نخل + حبل غسيل ---------- */
+(function buildRoof() {
+  const rx = HOME.x, rz = HOME.z, ry = 4.32;
+  box(solidParts, 0xcdb894, rx, ry, rz, 5.4, 0.08, 5.4);              /* بلاط السطح */
+  box(solidParts, 0x8f9aa6, rx + 1.9, ry + 0.85, rz - 2.0, 1.4, 1.5, 1.4);
+  cyl(solidParts, 0x76818d, rx + 1.9, ry + 1.7, rz - 2.0, 0.72, 0.2);
+  box(solidParts, 0xa4613c, rx - 2.1, ry + 0.3, rz - 1.9, 0.7, 0.6, 0.7);
+  cone(solidParts, 0x3f7a34, rx - 2.1, ry + 1.1, rz - 1.9, 0.55, 1.1, 0, 7);
+  box(solidParts, 0xa4613c, rx - 0.4, ry + 0.3, rz - 2.2, 0.6, 0.6, 0.6);
+  cone(solidParts, 0x4e8a3a, rx - 0.4, ry + 1.0, rz - 2.2, 0.5, 1.0, 0, 7);
+  box(solidParts, 0xb9bfae, rx - 1.7, ry + 1.9, rz, 0.08, 0.08, 4.4);
+  box(solidParts, 0xb9bfae, rx - 1.7, ry + 1.4, rz - 2.0, 0.1, 1.2, 0.1);
+  box(solidParts, 0xb9bfae, rx - 1.7, ry + 1.4, rz + 2.0, 0.1, 1.2, 0.1);
+  [[-1.0, 0xf2d472], [0.2, 0x7fb2d8], [1.4, 0xd86f6f]].forEach(([dz, c]) => {
+    box(solidParts, c, rx - 1.7, ry + 1.35, rz + dz, 0.05, 0.95, 0.75);
+  });
+  box(solidParts, 0x9c6b3f, rx + 0.9, ry + 0.35, rz + 1.2, 1.2, 0.5, 0.9);
+})();
 house(-8.5, -18.5, Math.PI / 2, WALLS[1], ROOFS[2]);
 
 const BLOCKS = [];
@@ -711,10 +743,15 @@ function buildMoto() {
   const g = new THREE.Group();
   const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.18, 12);
   const wheelMat = mat(0x1d2024, { roughness: 0.9 });
-  [0.78, -0.78].forEach((z) => {
-    const w = new THREE.Mesh(wheelGeo, wheelMat);
-    w.rotation.z = Math.PI / 2; w.position.set(0, 0.42, z); w.castShadow = true; g.add(w);
-  });
+  const rear = new THREE.Mesh(wheelGeo, wheelMat);
+  rear.rotation.z = Math.PI / 2; rear.position.set(0, 0.42, -0.78); rear.castShadow = true; g.add(rear);
+  const steerG = new THREE.Group();
+  steerG.position.set(0, 0, 0.78);
+  const front = new THREE.Mesh(wheelGeo, wheelMat);
+  front.rotation.z = Math.PI / 2; front.position.set(0, 0.42, 0); front.castShadow = true; steerG.add(front);
+  const fork = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.75, 0.12), mat(0x9aa4ae, { metalness: 0.5, roughness: 0.4 }));
+  fork.position.set(0, 0.82, 0); steerG.add(fork);
+  g.add(steerG);
   const frame = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 1.5), mat(0x2f6bd8, { roughness: 0.5, metalness: 0.3 }));
   frame.position.set(0, 0.72, 0); g.add(frame);
   const tank = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.55), mat(0x2f6bd8, { roughness: 0.4, metalness: 0.4 }));
@@ -738,10 +775,12 @@ function buildMoto() {
   });
   const blob = new THREE.Mesh(new THREE.CircleGeometry(1.2, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.18 }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.06; blob.scale.set(0.6, 1.1, 1); g.add(blob);
-  g.userData.wheels = [g.children[0], g.children[1]];
+  g.userData.wheels = [rear, front];
+  g.userData.steerGroup = steerG;
   return g;
 }
 const moto = buildMoto();
+moto.scale.setScalar(1.14);
 moto.visible = false;
 world.add(moto);
 
@@ -789,57 +828,127 @@ PED_ROUTES.forEach(([kind, axis, fixed, from, to, speed], i) => {
 /* ------------------------------------------------------------------ */
 const roomGroup = new THREE.Group();
 room.add(roomGroup);
+const ROOM_VIEWS = {
+  living:  { pos: [0, 2.75, 6.9], look: [0, 1.45, -3.4] },
+  bedroom: { pos: [-8.6, 2.7, 5.0], look: [-9.2, 1.3, -6.2] },
+  kitchen: { pos: [8.6, 2.7, 5.6], look: [9.6, 1.2, -6.2] },
+};
+let roomView = 'living';
+const roomTarget = { pos: new THREE.Vector3(...ROOM_VIEWS.living.pos), look: new THREE.Vector3(...ROOM_VIEWS.living.look) };
 (function buildRoom() {
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 9), mat(0xc79a6b));
-  floor.position.y = -0.1; floor.receiveShadow = true; roomGroup.add(floor);
-  const wallMat = mat(0xf0e6d2);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(10, 4.6, 0.2), wallMat);
-  back.position.set(0, 2.3, -4.5); back.receiveShadow = true; roomGroup.add(back);
-  const poster = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 0.08), mat(0x3b6ea5));
-  poster.position.set(2.9, 2.7, -4.38); roomGroup.add(poster);
-  const poster2 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.08), mat(0xc9a227));
-  poster2.position.set(1.2, 2.85, -4.38); roomGroup.add(poster2);
-  const left = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.6, 9), mat(0xe6dac4));
-  left.position.set(-5, 1.9, 0); roomGroup.add(left);
-  const right = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.6, 9), mat(0xe6dac4));
-  right.position.set(5, 1.9, 0); roomGroup.add(right);
-  const rug = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.06, 3), mat(0x8b3a4a));
-  rug.position.set(0, 0.02, 0.6); roomGroup.add(rug);
-  const win = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 0.12),
-    new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x7fc2e8, emissiveIntensity: 0.6 }));
-  win.position.set(-2.6, 2.2, -4.4); roomGroup.add(win);
-  const bed = new THREE.Group();
-  const bedBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.6, 1.7), mat(0x8a5a3b));
-  bedBase.position.y = 0.3; bed.add(bedBase);
-  const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.35, 1.6), mat(0xf6f2e8));
-  mattress.position.y = 0.75; bed.add(mattress);
-  const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 1.1), mat(0xfdfaf2));
-  pillow.position.set(-0.75, 0.95, 0); bed.add(pillow);
-  bed.position.set(3.4, 0, -3.4); roomGroup.add(bed);
+  const F = (w, h, d, color, x, y, z, opts) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, opts || {}));
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    roomGroup.add(m);
+    return m;
+  };
+  const CYL = (rt, rb, h, color, x, y, z, opts, seg = 12) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color, opts || {}));
+    m.position.set(x, y, z);
+    roomGroup.add(m);
+    return m;
+  };
+  /* الأرض والحوائط */
+  F(26.4, 0.2, 17.4, 0xc79a6b, 0, -0.1, 0);
+  const WALL = 0xf2e8d5;
+  F(26.4, 5, 0.2, WALL, 0, 2.5, -8.5);
+  F(0.2, 5, 17.4, 0xe8dcc6, -13.1, 2.5, 0);
+  F(0.2, 5, 17.4, 0xe8dcc6, 13.1, 2.5, 0);
+  const ceil = new THREE.Mesh(new THREE.BoxGeometry(26.4, 0.2, 17.4),
+    new THREE.MeshBasicMaterial({ color: 0xf3ead6 }));
+  ceil.position.set(0, 5.05, 0);
+  roomGroup.add(ceil);
+  /* قواطيع بين الأوض وبوابات */
+  [-4, 4].forEach((x) => {
+    F(0.16, 5, 4.6, 0xece1cb, x, 2.5, -6.2);
+    F(0.16, 5, 4.6, 0xece1cb, x, 2.5, 6.2);
+    F(0.16, 1.1, 3.4, 0xece1cb, x, 4.45, 0);
+  });
+
+  /* ============ الصالة ============ */
+  F(7.4, 0.06, 5.6, 0x8b3a4a, 0, 0.03, 0.6);
+  F(5.2, 0.5, 1.7, 0x3f6f8f, 0, 0.4, -1.5);            /* كنبة */
+  F(5.2, 0.95, 0.32, 0x35617e, 0, 0.95, -2.25);
+  F(0.42, 0.75, 1.7, 0x35617e, -2.5, 0.65, -1.5);
+  F(0.42, 0.75, 1.7, 0x35617e, 2.5, 0.65, -1.5);
+  F(2.2, 0.42, 1.1, 0xf4efe4, -1.5, 0.8, -1.5);        /* كوسن */
+  F(2.2, 0.42, 1.1, 0xf4efe4, 1.5, 0.8, -1.5);
+  F(2.8, 0.14, 1.4, 0x7a4b2a, 0, 0.58, 1.4);           /* ترابيزة */
+  F(0.2, 0.55, 0.2, 0x5d3a20, -1.2, 0.28, 1.4);
+  F(0.2, 0.55, 0.2, 0x5d3a20, 1.2, 0.28, 1.4);
+  F(4.2, 0.6, 0.7, 0x6b4a2f, 0, 0.3, -8.05);           /* وحدة التليفزيون */
+  F(3.4, 1.9, 0.16, 0x1b1f26, 0, 2.5, -8.34);
+  F(3.1, 1.65, 0.06, 0x9fd8ff, 0, 2.5, -8.24, { emissive: 0x2f6a86, emissiveIntensity: 0.8 });
+  /* نبات */
+  CYL(0.45, 0.55, 0.8, 0xa4613c, 3.2, 0.4, 3.2);
+  CYL(0.05, 0.05, 1.2, 0x4e7a3a, 3.2, 1.4, 3.2);
+  F(1.4, 0.5, 1.4, 0x3f7a34, 3.2, 2.1, 3.2);
+
+  /* ============ أوضة النوم ============ */
+  F(4.6, 0.05, 3.4, 0x9a5b3f, -9.4, 0.03, 0.2);
+  F(4.0, 0.5, 3.0, 0x8a5a3b, -9.6, 0.32, -5.4);        /* سرير */
+  F(3.9, 0.36, 2.9, 0xf6f2e8, -9.6, 0.74, -5.4);
+  F(1.3, 0.22, 2.1, 0xfdfaf2, -11.0, 0.98, -5.4);
+  F(3.9, 0.14, 1.9, 0x4d8a8a, -9.6, 0.92, -4.6);       /* بطانية */
+  F(1.0, 0.9, 1.0, 0x8a5a3b, -12.2, 0.45, -4.0);       /* كومودينو */
+  CYL(0.22, 0.3, 0.42, 0xf2d472, -12.2, 1.2, -4.0, { emissive: 0x8a6a12, emissiveIntensity: 0.7 });
+  F(0.12, 1.9, 2.8, 0xbfe6ff, -12.98, 2.7, -1.2, { emissive: 0x6fa9c9, emissiveIntensity: 0.7 });
+  F(0.1, 2.1, 3.0, 0xe8dcc6, -12.92, 2.7, -1.2);
+  /* الدولاب (تغيير الهدوم) */
   const wardrobe = new THREE.Group();
-  const box = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.1, 1.0), mat(0x9c6b3f));
-  box.position.y = 1.55; box.castShadow = true; wardrobe.add(box);
-  [-0.6, 0.6].forEach((x) => {
-    const dr = new THREE.Mesh(new THREE.BoxGeometry(1.14, 2.9, 0.09), mat(0xb07c4c));
-    dr.position.set(x, 1.55, 0.53); wardrobe.add(dr);
+  const wbox = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.3, 1.1), mat(0x9c6b3f));
+  wbox.position.y = 1.65; wbox.castShadow = true; wardrobe.add(wbox);
+  [-0.7, 0.7].forEach((x) => {
+    const dr = new THREE.Mesh(new THREE.BoxGeometry(1.32, 3.05, 0.1), mat(0xb07c4c));
+    dr.position.set(x, 1.65, 0.58); wardrobe.add(dr);
   });
   [-0.1, 0.1].forEach((x) => {
     const h = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 6), mat(0xe8c76a, { metalness: 0.7, roughness: 0.3 }));
-    h.position.set(x, 1.55, 0.6); wardrobe.add(h);
+    h.position.set(x, 1.65, 0.64); wardrobe.add(h);
   });
   const glow = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.1, 6, 24),
     new THREE.MeshStandardMaterial({ color: 0xf2d472, emissive: 0xc9a227, emissiveIntensity: 1.2 }));
-  glow.position.set(0, 0.35, 0.9); glow.rotation.x = -Math.PI / 2; wardrobe.add(glow);
-  wardrobe.position.set(0, 0, -3.9);
+  glow.position.set(0, 0.35, 0.95); glow.rotation.x = -Math.PI / 2; wardrobe.add(glow);
+  wardrobe.position.set(-6.4, 0, -7.7);
   wardrobe.userData.glow = glow;
   roomGroup.add(wardrobe);
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 0.7, 10), mat(0xf2d472, { emissive: 0x8a6a12, emissiveIntensity: 0.6 }));
-  lamp.position.set(-4.2, 1.4, -3.6); roomGroup.add(lamp);
+
+  /* ============ المطبخ ============ */
+  F(8.0, 1.0, 1.1, 0xd9d3c6, 8.4, 0.5, -7.75);
+  F(8.2, 0.14, 1.24, 0x4a4f57, 8.4, 1.07, -7.75);
+  F(8.0, 1.3, 0.6, 0xe7dfcf, 8.4, 3.5, -8.05);
+  F(1.5, 2.7, 1.15, 0xe8edf2, 12.0, 1.35, -6.7);       /* تلاجة */
+  F(0.06, 0.5, 0.1, 0x9aa4ae, 11.4, 1.9, -6.1);
+  F(1.7, 0.1, 1.24, 0x2a2f36, 6.3, 1.16, -7.75);       /* بوتاجاز */
+  [[5.85, -7.5], [6.75, -7.5], [5.85, -8.0], [6.75, -8.0]].forEach(([bx, bz]) => {
+    CYL(0.16, 0.16, 0.05, 0x8d969e, bx, 1.24, bz);
+  });
+  F(1.2, 0.1, 0.9, 0xb9c4d0, 10.3, 1.16, -7.75);       /* حوض */
+  CYL(0.05, 0.05, 0.6, 0xc3ccd4, 10.3, 1.45, -8.15);
+  /* سفرة */
+  F(3.0, 0.12, 2.0, 0x8a5a3b, 8.4, 1.02, 0.6);
+  [[7.2, -0.3], [9.6, -0.3], [7.2, 1.5], [9.6, 1.5]].forEach(([tx, tz]) => {
+    F(0.16, 1.0, 0.16, 0x6f452a, tx, 0.5, tz);
+  });
+  [[7.0, 0.6], [9.8, 0.6]].forEach(([cx, cz]) => {
+    F(0.9, 0.1, 0.9, 0xb07c4c, cx, 0.5, cz);
+    F(0.9, 1.0, 0.12, 0xb07c4c, cx, 1.0, cz + 0.4);
+  });
+  CYL(0.45, 0.45, 0.35, 0xf2d472, 8.4, 3.2, 0.6, { emissive: 0x8a6a12, emissiveIntensity: 0.8 });
+
+  /* ============ سلم السطح ============ */
+  for (let i = 0; i < 9; i++) {
+    F(1.7, 0.34 * (i + 1), 0.92, i % 2 ? 0xdcd2c1 : 0xd3c8b6, 2.7, 0.17 * (i + 1), 2.6 - i * 0.92);
+  }
+  F(0.16, 0.9, 0.16, 0xc9a227, 3.5, 1.0, 2.6);
+  F(0.16, 0.9, 0.16, 0xc9a227, 3.5, 2.4, -2.2);
+
   roomGroup.userData.wardrobe = wardrobe;
 })();
 const roomAvatar = buildAvatar();
-roomAvatar.position.set(1.45, 0, -1.35);
-roomAvatar.rotation.y = Math.PI - 0.25;
+roomAvatar.position.set(-7.6, 0, 0.4);
+roomAvatar.rotation.y = Math.PI - 0.2;
 room.add(roomAvatar);
 
 /* ------------------------------------------------------------------ */
@@ -853,7 +962,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=6', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=7', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -863,12 +972,13 @@ async function loadAdhkar() {
   updateHud();
   ADHKAR.adhkar.forEach(async (d) => {
     try {
+      if (!d.audio) { audioReady[d.id] = false; return; }
       const r = await fetch(d.audio, { method: 'HEAD' });
       audioReady[d.id] = r.ok;
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=6', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=7', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -991,7 +1101,7 @@ let mode = 'menu';           // menu | walk | drive | room | quiz | prayer | pau
 let activeVehicle = 'car';
 const VEH = {
   car: { radius: 1.35, maxFwd: 12.5, maxRev: 4.5, accel: 9.5, brake: 17, steer: 2.0, dist: 12, height: 4.9 },
-  moto: { radius: 0.95, maxFwd: 15.5, maxRev: 3.5, accel: 12, brake: 16, steer: 2.7, dist: 9.5, height: 4.4 },
+  moto: { radius: 0.95, maxFwd: 16.5, maxRev: 3.5, accel: 13, brake: 17, steer: 3.1, dist: 7.8, height: 4.0 },
 };
 const activeMesh = () => (activeVehicle === 'car' ? car : moto);
 const PRAYERS = [
@@ -1173,6 +1283,9 @@ el.quizExit.addEventListener('click', () => goMenu());
 el.resHome.addEventListener('click', () => goMenu());
 el.resAgain.addEventListener('click', () => startQuiz());
 el.homeBtn.addEventListener('click', () => goMenu());
+document.querySelectorAll('#roomNav button').forEach((b) => {
+  b.addEventListener('click', () => { initAudio(); setRoomView(b.dataset.room); });
+});
 
 function goMenu() {
   stopNarration();
@@ -1214,11 +1327,55 @@ function enterHome() {
   doorSound();
   fade(() => {
     mode = 'room';
+    roomView = 'bedroom';
     el.controls.classList.add('hidden');
     el.homeLabel.classList.add('hidden');
-    setAction('افتح الدولاب وغيّر هدومك', changeClothes);
     roomAvatar.visible = true;
+    setRoomView('bedroom');
+    setAction('غيّر هدومك', changeClothes);
+    showCard('home-salam', { label: 'اتفرج على البيت' });
   });
+}
+
+/* ---------- التنقل جوه البيت ---------- */
+const ROOM_AVATAR = {
+  living: [-2.9, 3.1],
+  bedroom: [-5.9, 0.6],
+  kitchen: [11.4, 0.4],
+};
+function setRoomView(v) {
+  if (v !== 'roof' && !ROOM_VIEWS[v]) v = 'living';
+  roomView = v;
+  document.querySelectorAll('#roomNav button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.room === v);
+  });
+  if (v === 'roof') {
+    roomAvatar.visible = false;
+    setAction('انزل جوه', () => setRoomView('living'));
+    beep(620, 0.08, 'sine', 0.08);
+    return;
+  }
+  const c = ROOM_VIEWS[v];
+  roomTarget.pos.set(c.pos[0], c.pos[1], c.pos[2]);
+  roomTarget.look.set(c.look[0], c.look[1], c.look[2]);
+  roomAvatar.visible = true;
+  const av = ROOM_AVATAR[v] || [0, 0];
+  roomAvatar.position.set(av[0], 0, av[1]);
+  roomAvatar.rotation.y = v === 'bedroom' ? Math.PI - 0.15 : Math.PI + 0.1;
+  if (v === 'living') setAction('اطلع السطح', () => setRoomView('roof'));
+  else if (v === 'bedroom') setAction('غيّر هدومك', changeClothes);
+  else if (v === 'kitchen') setAction('اتعشى مع العيلة', eatDinner);
+  beep(760, 0.07, 'sine', 0.07);
+}
+
+function eatDinner() {
+  if (window.__ateDinner) { toast('خلصتوا العشا، يلا بينا', 1600); return; }
+  window.__ateDinner = true;
+  points += 4;
+  updateHud();
+  toast('العشا مع العيلة +٤ نقط', 2200);
+  beep(660, 0.1, 'triangle', 0.09);
+  beep(990, 0.12, 'triangle', 0.08, 0.1);
 }
 
 function changeClothes() {
@@ -1635,7 +1792,15 @@ function updateDrive(dt) {
   const vm = activeMesh();
   vm.position.copy(carState.pos);
   vm.rotation.y = carState.yaw;
-  vm.rotation.z = -((keys.left ? 1 : 0) - (keys.right ? 1 : 0)) * clamp(carState.speed / V.maxFwd, 0, 1) * 0.07;
+  const steerIn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+  const leanMax = activeVehicle === 'moto' ? 0.34 : 0.07;
+  vm.rotation.z = -steerIn * clamp(carState.speed / V.maxFwd, 0, 1) * leanMax;
+  if (vm.userData.steerGroup) {
+    vm.userData.steerGroup.rotation.y = -steerIn * 0.42;
+  }
+  if (vm.userData.frontWheels) {
+    vm.userData.frontWheels.forEach((w) => { w.rotation.y = -steerIn * 0.42; });
+  }
   (vm.userData.wheels || []).forEach((w) => { w.rotation.x -= carState.speed * dt * 1.6; });
 
   const dist = V.dist, height = V.height;
@@ -1763,9 +1928,15 @@ function updateRoom() {
   const glow = roomGroup.userData.wardrobe.userData.glow;
   glow.scale.setScalar(1 + Math.sin(t * 2.4) * 0.06);
   glow.material.emissiveIntensity = 0.9 + Math.sin(t * 2.4) * 0.35;
-  roomAvatar.position.y = Math.abs(Math.sin(t * 1.6)) * 0.035;
-  roomAvatar.rotation.y = Math.PI + Math.sin(t * 0.6) * 0.12;
+  if (roomView !== 'roof') {
+    roomAvatar.position.y = Math.abs(Math.sin(t * 1.6)) * 0.035;
+    roomAvatar.rotation.y += Math.sin(t * 0.5) * 0.0006;
+    roomCam.position.lerp(roomTarget.pos, 0.08);
+    roomLookNow.lerp(roomTarget.look, 0.08);
+    roomCam.lookAt(roomLookNow);
+  }
 }
+const roomLookNow = roomTarget.look.clone();
 
 function frame() {
   requestAnimationFrame(frame);
@@ -1780,6 +1951,11 @@ function syncControls() {
   el.mountBtn.classList.toggle('hidden', !(driving || walking));
   el.hornBtn.classList.toggle('hidden', !driving);
   document.body.classList.toggle('walking', walking);
+  const inRoom = mode === 'room';
+  if (el.roomNav) {
+    el.roomNav.classList.toggle('hidden', !inRoom);
+    el.roomNav.classList.toggle('onRoof', inRoom && roomView === 'roof');
+  }
   if (driving || walking) el.mountBtn.textContent = driving ? 'انزل' : 'اركب';
 }
 
@@ -1787,7 +1963,9 @@ function frameBody() {
   const dt = Math.min(clock.getDelta(), 0.05);
 
   syncControls();
-  updateChunks(mode === 'walk' ? walkState.pos.x : carState.pos.x, mode === 'walk' ? walkState.pos.z : carState.pos.z);
+  const chunkX = mode === 'walk' ? walkState.pos.x : (mode === 'room' ? HOME.x : carState.pos.x);
+  const chunkZ = mode === 'walk' ? walkState.pos.z : (mode === 'room' ? HOME.z : carState.pos.z);
+  updateChunks(chunkX, chunkZ);
   updatePeds(dt);
   updateSmoke(dt);
   updatePrayerClock(dt);
@@ -1804,7 +1982,17 @@ function frameBody() {
   homeArrow.position.y = 8.6 + Math.sin(performance.now() / 600) * 0.25;
   homeArrow.rotation.y += dt * 1.2;
 
-  renderer.render(mode === 'room' ? room : world, mode === 'room' ? roomCam : cam);
+  if (mode === 'room' && roomView === 'roof') {
+    const t2 = performance.now() / 1000;
+    const a2 = Math.sin(t2 * 0.07) * 0.45;
+    roofCam.position.set(HOME.x + 0.5 + Math.sin(a2) * 1.1, 6.5, HOME.z + 2.5 + Math.cos(a2) * 0.25);
+    roofCam.lookAt(0, 6.4, 0);
+    renderer.render(world, roofCam);
+  } else if (mode === 'room') {
+    renderer.render(room, roomCam);
+  } else {
+    renderer.render(world, cam);
+  }
 
   fpsAcc += dt; fpsFrames++;
   if (fpsAcc >= 1) {
@@ -1851,4 +2039,8 @@ window.__game = {
   vehicle: () => activeVehicle,
   forcePrayer: () => { nextPrayerIdx = 3; clockMin = PRAYERS[3].at - 0.5; },
   prayed: () => prayedCount,
+  roomView: () => roomView,
+  setVehicle: (v) => { if (v !== activeVehicle) swapVehicle(); },
+  setRoomView: (v) => setRoomView(v),
+  roomPos: () => ({ x: roomCam.position.x, y: roomCam.position.y, z: roomCam.position.z }),
 };

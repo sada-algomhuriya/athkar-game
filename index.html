@@ -80,6 +80,15 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 #walkPad .left{grid-column:1;grid-row:2}
 #walkPad .down{grid-column:2;grid-row:2}
 #walkPad .right{grid-column:3;grid-row:2}
+#roomNav{direction:rtl;position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:24;display:flex;gap:8px;flex-wrap:nowrap;
+  max-width:calc(100vw - 20px);overflow-x:auto;padding:6px 4px;scrollbar-width:none}
+#roomNav::-webkit-scrollbar{display:none}
+#roomNav button{flex:none;border:1px solid rgba(201,162,39,.55);border-radius:14px;padding:11px 15px;
+  font-family:inherit;font-size:15px;font-weight:800;white-space:nowrap;
+  background:rgba(10,14,24,.82);color:#f2e4bd;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#roomNav button.on{background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02;border-color:#f2d472}
+#roomNav.onRoof{opacity:.96}
 #actionBtn{position:fixed;left:50%;transform:translateX(-50%);
   bottom:calc(env(safe-area-inset-bottom,0px) + 118px);z-index:25;
   background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02;border:none;
@@ -217,6 +226,12 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   <button class="btn pad down" data-k="brake" aria-label="ورا">▼</button>
   <button class="btn pad right" data-k="right" aria-label="يمين">▶</button>
 </div>
+<div id="roomNav" class="hidden">
+  <button data-room="living">الصالة</button>
+  <button data-room="bedroom">أوضة النوم</button>
+  <button data-room="kitchen">المطبخ</button>
+  <button data-room="roof">السطح</button>
+</div>
 <button id="mountBtn" class="hidden">انزل</button>
 <button id="hornBtn" class="hidden">كلاكس</button>
 
@@ -315,6 +330,6 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=6"></script>
+<script type="module" src="game.js?v=7"></script>
 </body>
 </html>
