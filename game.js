@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=12';
+import * as THREE from './vendor/three.module.min.js?v=12.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -1072,7 +1072,7 @@ function makeMission(kind, stage, r) {
   return { type: 'explore', title: 'روح للبحر أو الصحرا وارجع' };
 }
 
-const MISSION_POOL = ['stars', 'ride', 'salam', 'clothes', 'leave', 'pray', 'deliver', 'explore', 'quiz', 'roof', 'kitchen', 'night'];
+const MISSION_POOL = ['stars', 'ride', 'salam', 'leave', 'pray', 'deliver', 'explore', 'quiz', 'night'];
 function stageMissions(stage) {
   const r = missionRng(stage + 11);
   const count = 8 + Math.floor(r() * 8);          /* ٨ – ١٥ مهمة */
@@ -1286,7 +1286,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=12', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=12.1', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1302,7 +1302,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=12', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=12.1', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1762,6 +1762,7 @@ const HOME_ACTIONS = {
   bedroom: [
     { label: 'نام على السرير', fn: sleepOnBed },
     { label: 'غيّر هدومك', fn: changeClothes },
+    { label: 'اخرج من البيت', fn: leaveHome },
   ],
   living: [
     { label: 'اقعد على الكنبة', fn: sitSofa },
@@ -1772,10 +1773,12 @@ const HOME_ACTIONS = {
     { label: 'افتح الثلاجة وكل', fn: openFridge },
     { label: 'اغسل إيدك', fn: washHands },
     { label: 'اتعشى مع العيلة', fn: eatDinner },
+    { label: 'اخرج من البيت', fn: leaveHome },
   ],
   bath: [
     { label: 'استحمى', fn: takeShower },
     { label: 'اغسل إيدك', fn: washHands },
+    { label: 'اخرج من البيت', fn: leaveHome },
   ],
 };
 function renderHomeActs(view) {
@@ -2730,6 +2733,16 @@ window.__game = {
   tapAction: () => { if (actionFn) actionFn(); },
   teleport: (x, z, yaw) => { carState.pos.set(x, 0, z); carState.speed = 0; if (typeof yaw === 'number') carState.yaw = yaw; },
   walkTo: (x, z, yaw) => { walkState.pos.set(x, 0, z); if (typeof yaw === 'number') walkState.yaw = yaw; },
+  walkPos: () => ({ x: walkState.pos.x, z: walkState.pos.z, yaw: walkState.yaw }),
+  keysNow: () => ({ ...keys }),
+  ui: () => ({
+    controls: !el.controls.classList.contains('hidden'),
+    walkPad: !el.walkPad.classList.contains('hidden'),
+    mountBtn: !el.mountBtn.classList.contains('hidden'),
+    hornBtn: !el.hornBtn.classList.contains('hidden'),
+    exitBtn: !el.exitBtn.classList.contains('hidden'),
+    actLbl: el.actionBtn.classList.contains('hidden') ? null : el.actionBtn.textContent,
+  }),
   quizState: () => ({ i: quizState.i, correct: quizState.correct, q: quizState.qs[quizState.i] }),
   chunks: () => [...chunkMap.keys()],
   chunkOf: (x) => Math.round(x / CHUNK),
