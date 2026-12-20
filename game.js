@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=10';
+import * as THREE from './vendor/three.module.min.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -9,6 +9,10 @@ const el = {
   dhikrCount: $('dhikrCount'), muteBtn: $('muteBtn'), muteIco: $('muteIco'), homeBtn: $('homeBtn'),
   homeLabel: $('homeLabel'), actionBtn: $('actionBtn'), controls: $('controls'), toast: $('toast'),
   roomNav: $('roomNav'), hospital: $('hospital'),
+  missionList: $('missionList'), stageNum: $('stageNum'), stageProg: $('stageProg'),
+  missionsPanel: $('missionsPanel'), stagesScreen: $('stagesScreen'), stageGrid: $('stageGrid'),
+  missionBtn: $('missionBtn'), mpClose: $('mpClose'), mpStages: $('mpStages'), stClose: $('stClose'),
+  missionBadge: $('missionBadge'),
   card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardSource: $('cardSource'),
   cardTip: $('cardTip'), cardOk: $('cardOk'), cardReplay: $('cardReplay'),
   exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'), hornBtn: $('hornBtn'),
@@ -975,6 +979,265 @@ roomAvatar.rotation.y = Math.PI - 0.2;
 room.add(roomAvatar);
 
 /* ------------------------------------------------------------------ */
+/* مراحل ومهمات (مولّدة تلقائيًا، بلا سقف)                            */
+/* ------------------------------------------------------------------ */
+const SAVE_KEY = 'salamcity.save.v1';
+const SAVE_DEFAULT = {
+  stage: 1, unlockedStage: 1, missions: {}, bestStage: 1,
+  unlocked: { athkar: false, stars: false, chase: false },
+};
+function cloneDefault() { return JSON.parse(JSON.stringify(SAVE_DEFAULT)); }
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return cloneDefault();
+    return Object.assign(cloneDefault(), JSON.parse(raw));
+  } catch (e) { return cloneDefault(); }
+}
+let save = loadSave();
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+
+function missionRng(seed) {
+  let x = (seed * 2654435761) % 4294967296;
+  return () => {
+    x = (x * 1103515245 + 12345) % 2147483648;
+    return x / 2147483648;
+  };
+}
+
+/* القوالب: كلها بتشتغل بالميكانيكا الموجودة */
+function makeMission(kind, stage, r) {
+  const diff = 1 + stage * 0.07;
+  if (kind === 'stars') {
+    const n = 3 + Math.round(diff * 2 + r() * 4);
+    return { type: 'stars', need: n, title: `اجمع ${ar(n)} نجوم` };
+  }
+  if (kind === 'pray') {
+    const n = 1 + Math.floor(r() * (1 + stage * 0.04));
+    return { type: 'pray', need: n, title: n > 1 ? `صلّي ${ar(n)} صلوات في الجامع` : 'صلّي في الجامع في وقت الصلاة' };
+  }
+  if (kind === 'deliver') {
+    const n = 1 + Math.floor(r() * 3);
+    return { type: 'deliver', need: n, title: `وصّل ${ar(n)} توصيلات للعلامة الذهبية` };
+  }
+  if (kind === 'quiz') {
+    const n = 1 + Math.floor(r() * 3);
+    return { type: 'quiz', need: n, title: `جاوب ${ar(n)} سؤال صح في تحدي الأذكار` };
+  }
+  if (kind === 'roof') return { type: 'roof', title: 'اطلع السطح واتفرج على المدينة' };
+  if (kind === 'kitchen') return { type: 'kitchen', title: 'اتعشى مع العيلة في المطبخ' };
+  if (kind === 'night') return { type: 'night', title: 'سوق بالعربية بالليل' };
+  if (kind === 'ride') return { type: 'card', id2: 'ride', title: 'اركب واقرأ دعاء الركوب' };
+  if (kind === 'salam') return { type: 'card', id2: 'home-salam', title: 'ادخل البيت وقول «سلام البيت»' };
+  if (kind === 'clothes') return { type: 'card', id2: 'new-clothes', title: 'غيّر هدومك عند الدولاب' };
+  if (kind === 'leave') return { type: 'card', id2: 'leave-home', title: 'اخرج من البيت بدعاء الخروج' };
+  return { type: 'explore', title: 'روح للبحر أو الصحرا وارجع' };
+}
+
+const MISSION_POOL = ['stars', 'ride', 'salam', 'clothes', 'leave', 'pray', 'deliver', 'explore', 'quiz', 'roof', 'kitchen', 'night'];
+function stageMissions(stage) {
+  const r = missionRng(stage + 11);
+  const count = 8 + Math.floor(r() * 8);          /* ٨ – ١٥ مهمة */
+  const out = [];
+  const mustHave = ['ride', 'salam'];
+  mustHave.forEach((k) => out.push(makeMission(k, stage, r)));
+  const rest = MISSION_POOL.filter((k) => mustHave.indexOf(k) < 0);
+  const repeatable = { stars: 1, pray: 1, deliver: 1 };
+  const used = {};
+  mustHave.forEach((k) => { used[k] = 1; });
+  let guard = 0;
+  while (out.length < count && guard++ < 200) {
+    const k = rest[Math.floor(r() * rest.length)];
+    if (used[k] && !repeatable[k]) continue;
+    used[k] = (used[k] || 0) + 1;
+    out.push(makeMission(k, stage, r));
+  }
+  /* دمج المهمات المتكررة من نفس النوع في مهمة واحدة بعدّاد أكبر */
+  const merged = [];
+  const byKind = {};
+  out.forEach((m) => {
+    const key = m.type + (m.id2 || '');
+    if (byKind[key] && (m.need || 1) > 0) {
+      byKind[key].need = (byKind[key].need || 1) + (m.need || 1);
+      byKind[key].title = byKind[key].title.replace(/\d+/, ar(byKind[key].need));
+    } else {
+      byKind[key] = m;
+      merged.push(m);
+    }
+  });
+  merged.forEach((m) => {
+    const n = m.need || 1;
+    if (m.type === 'stars') m.title = `اجمع ${ar(n)} نجوم`;
+    else if (m.type === 'pray') m.title = n > 1 ? `صلّي ${ar(n)} صلوات في الجامع` : 'صلّي في الجامع في وقت الصلاة';
+    else if (m.type === 'deliver') m.title = `وصّل ${ar(n)} توصيلات للعلامة الذهبية`;
+    else if (m.type === 'quiz') m.title = `جاوب ${ar(n)} سؤال صح في تحدي الأذكار`;
+  });
+  return merged.map((m, i) => Object.assign(m, { id: `s${stage}m${i}` }));
+}
+const stageCache = {};
+function currentStage() {
+  const st = save.stage;
+  if (!stageCache[st]) stageCache[st] = stageMissions(st);
+  return { num: st, missions: stageCache[st] };
+}
+function stageProgress(num) {
+  if (!save.missions[num]) save.missions[num] = {};
+  return save.missions[num];
+}
+function missionDone(num, id) {
+  const pr = stageProgress(num);
+  return pr[id] || 0;
+}
+function stageComplete(num) {
+  const list = stageCache[num] || stageMissions(num);
+  return list.every((m) => missionDone(num, m.id) >= (m.need || 1));
+}
+function stageCounts(num) {
+  const list = stageCache[num] || stageMissions(num);
+  let done = 0;
+  list.forEach((m) => { if (missionDone(num, m.id) >= (m.need || 1)) done++; });
+  return { done, total: list.length };
+}
+
+function missionEvent(type, payload) {
+  const num = save.stage;
+  const list = currentStage().missions;
+  let changed = false;
+  for (const m of list) {
+    const need = m.need || 1;
+    const cur = missionDone(num, m.id);
+    if (cur >= need) continue;
+    if (m.type !== type) continue;
+    if (m.id2 && payload !== m.id2) continue;
+    stageProgress(num)[m.id] = cur + 1;
+    changed = true;
+    beep(1040, 0.07, 'sine', 0.08);
+  }
+  if (!changed) return;
+  persist();
+  renderMissions();
+  if (stageComplete(num)) completeStage(num);
+}
+
+function completeStage(num) {
+  const reward = 20 + num * 5;
+  points += reward;
+  starsCollected = Math.min(stars.length, starsCollected + 2);
+  save.unlockedStage = Math.max(save.unlockedStage, num + 1);
+  save.bestStage = Math.max(save.bestStage, num);
+  save.unlocked.athkar = save.unlocked.athkar || num + 1 >= 3;
+  save.unlocked.stars = save.unlocked.stars || num + 1 >= 5;
+  save.unlocked.chase = save.unlocked.chase || num + 1 >= 8;
+  save.stage = num + 1;
+  persist();
+  updateHud();
+  beep(880, 0.12, 'sine', 0.12);
+  beep(1170, 0.16, 'sine', 0.11, 0.12);
+  beep(1560, 0.24, 'sine', 0.1, 0.26);
+  toast(`خلصت المرحلة ${ar(num)}! +${ar(reward)} نقطة — المرحلة ${ar(num + 1)} اتفتحت`, 3200);
+  placeMissionMarker();
+  renderMissions();
+}
+
+/* علامة التوصيل */
+let missionMarker = null;
+function buildMissionMarker() {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.22, 8, 28),
+    new THREE.MeshStandardMaterial({ color: 0xf2d472, emissive: 0xc9a227, emissiveIntensity: 1.1 }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.18;
+  g.add(ring);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 9, 8),
+    new THREE.MeshBasicMaterial({ color: 0xf2d472, transparent: true, opacity: 0.18 }));
+  beam.position.y = 4.5;
+  g.add(beam);
+  g.userData.ring = ring;
+  g.visible = false;
+  world.add(g);
+  return g;
+}
+function placeMissionMarker() {
+  if (!missionMarker) missionMarker = buildMissionMarker();
+  const hasDeliver = currentStage().missions.some((m) => m.type === 'deliver' && missionDone(save.stage, m.id) < (m.need || 1));
+  if (!hasDeliver) { missionMarker.visible = false; return; }
+  const r = missionRng(save.stage * 31 + 5);
+  const rx = ROADS[Math.floor(r() * ROADS.length)];
+  const rz = ROADS[Math.floor(r() * ROADS.length)];
+  missionMarker.position.set(rx + 9, 0, rz + 9);
+  missionMarker.visible = true;
+}
+function updateMissionMarker(dt) {
+  if (!missionMarker || !missionMarker.visible) return;
+  missionMarker.userData.ring.rotation.z += dt * 1.4;
+  const d = Math.hypot(carState.pos.x - missionMarker.position.x, carState.pos.z - missionMarker.position.z);
+  if (d < 5.5) {
+    missionEvent('deliver');
+    placeMissionMarker();
+  }
+}
+
+/* واجهة المهمات */
+function renderMissions() {
+  const st = currentStage();
+  const c = stageCounts(st.num);
+  if (el.stageNum) el.stageNum.textContent = ar(st.num);
+  if (el.stageProg) el.stageProg.textContent = `${ar(c.done)}/${ar(c.total)}`;
+  if (el.missionBadge) el.missionBadge.textContent = `${ar(c.done)}/${ar(c.total)}`;
+  if (!el.missionList) return;
+  el.missionList.innerHTML = '';
+  st.missions.forEach((m) => {
+    const need = m.need || 1;
+    const cur = Math.min(missionDone(st.num, m.id), need);
+    const done = cur >= need;
+    const row = document.createElement('div');
+    row.className = 'mRow' + (done ? ' done' : '');
+    row.innerHTML = `<span class="mCheck">${done ? '✓' : ''}</span><span class="mTxt">${m.title}</span><span class="mNum">${need > 1 ? ar(cur) + '/' + ar(need) : ''}</span>`;
+    el.missionList.appendChild(row);
+  });
+}
+
+function renderStages() {
+  if (!el.stageGrid) return;
+  el.stageGrid.innerHTML = '';
+  const top = Math.max(12, Math.min(1000, save.unlockedStage + 8));
+  for (let n = 1; n <= top; n++) {
+    const locked = n > save.unlockedStage;
+    const cur = n === save.stage;
+    const b = document.createElement('button');
+    b.className = 'stCell' + (locked ? ' locked' : '') + (cur ? ' cur' : '');
+    b.innerHTML = locked ? `<span>${ar(n)}</span><i>🔒</i>` : `<span>${ar(n)}</span>`;
+    if (!locked) b.addEventListener('click', () => {
+      save.stage = n;
+      persist();
+      placeMissionMarker();
+      renderMissions();
+      renderStages();
+      el.stagesScreen.classList.add('hidden');
+      toast(`المرحلة ${ar(n)}`, 1600);
+    });
+    el.stageGrid.appendChild(b);
+  }
+}
+
+function openMissions() { renderMissions(); el.missionsPanel.classList.remove('hidden'); }
+function closeMissions() { el.missionsPanel.classList.add('hidden'); }
+function openStages() { renderStages(); el.stagesScreen.classList.remove('hidden'); }
+
+/* الأطوار المقفولة */
+function modeLocked(modeName) {
+  if (modeName === 'quiz') return !save.unlocked.athkar;
+  if (modeName === 'race') return !save.unlocked.stars;
+  if (modeName === 'chase') return !save.unlocked.chase;
+  return false;
+}
+function lockReason(modeName) {
+  if (modeName === 'quiz') return 'مقفول: خلّص المرحلة ٢ الأول عشان يتفتح تحدي الأذكار';
+  if (modeName === 'race') return 'مقفول: خلّص المرحلة ٤ عشان يتفتح سباق النجوم';
+  return 'مقفول: خلّص المرحلة ٧ عشان تتفتح المطاردة';
+}
+
+/* ------------------------------------------------------------------ */
 /* adhkar data                                                         */
 /* ------------------------------------------------------------------ */
 let ADHKAR = { adhkar: [] };
@@ -985,7 +1248,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=10', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=11', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1001,7 +1264,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=10', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=11', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1199,6 +1462,7 @@ function showCard(id, onClose) {
   const isNew = !learned.has(id);
   learned.add(id);
   updateHud();
+  missionEvent('card', id);
   cardOpen = true;
   el.cardTitle.textContent = d.title;
   el.cardText.textContent = d.text;
@@ -1283,8 +1547,9 @@ document.querySelectorAll('.modeBtn').forEach((b) => {
   b.addEventListener('click', () => {
     initAudio();
     beep(560, 0.05, 'triangle', 0.06);
-    if (b.classList.contains('soon')) { toast('الطور ده جاي قريب', 1600); return; }
     const m = b.dataset.mode;
+    if (modeLocked(m)) { toast(lockReason(m), 2600); return; }
+    if (b.classList.contains('soon')) { toast('الطور ده جاي قريب', 1600); return; }
     const intro = INTRO[m];
     if (!intro) return;
     el.introTitle.textContent = intro.title;
@@ -1306,11 +1571,30 @@ el.quizExit.addEventListener('click', () => goMenu());
 el.resHome.addEventListener('click', () => goMenu());
 el.resAgain.addEventListener('click', () => startQuiz());
 el.homeBtn.addEventListener('click', () => goMenu());
+if (el.missionBtn) el.missionBtn.addEventListener('click', () => { initAudio(); openMissions(); });
+if (el.mpClose) el.mpClose.addEventListener('click', closeMissions);
+if (el.mpStages) el.mpStages.addEventListener('click', () => { closeMissions(); openStages(); });
+if (el.stClose) el.stClose.addEventListener('click', () => el.stagesScreen.classList.add('hidden'));
 document.querySelectorAll('#roomNav button').forEach((b) => {
   b.addEventListener('click', () => { initAudio(); setRoomView(b.dataset.room); });
 });
 
+function refreshMenuLocks() {
+  document.querySelectorAll('.modeBtn').forEach((b) => {
+    const m = b.dataset.mode;
+    const locked = modeLocked(m);
+    b.classList.toggle('locked', locked);
+    const badge = b.querySelector('.badge');
+    if (badge) badge.textContent = locked ? 'مقفول' : (b.classList.contains('soon') ? 'قريب' : badge.textContent);
+  });
+  if (el.missionBadge) {
+    const c = stageCounts(save.stage);
+    el.missionBadge.textContent = `${ar(c.done)}/${ar(c.total)}`;
+  }
+}
+
 function goMenu() {
+  refreshMenuLocks();
   stopNarration();
   if (el.card) el.card.classList.add('hidden');
   cardOpen = false;
@@ -1328,6 +1612,8 @@ function goMenu() {
 /* free mode                                                           */
 /* ------------------------------------------------------------------ */
 function startFree() {
+  renderMissions();
+  placeMissionMarker();
   showScreen(null);
   updateHudClock();
   placeSun();
@@ -1373,6 +1659,7 @@ function setRoomView(v) {
     b.classList.toggle('on', b.dataset.room === v);
   });
   if (v === 'roof') {
+    missionEvent('roof');
     roomAvatar.visible = false;
     setAction('انزل جوه', () => setRoomView('living'));
     beep(620, 0.08, 'sine', 0.08);
@@ -1394,6 +1681,7 @@ function setRoomView(v) {
 function eatDinner() {
   if (window.__ateDinner) { toast('خلصتوا العشا، يلا بينا', 1600); return; }
   window.__ateDinner = true;
+  missionEvent('kitchen');
   points += 4;
   updateHud();
   toast('العشا مع العيلة +٤ نقط', 2200);
@@ -1682,6 +1970,7 @@ function enterMosque() {
     starsCollected = Math.min(stars.length, starsCollected + starReward);
     if (prayerDue) {
       prayedCount++;
+      missionEvent('pray');
       clockMin = prayerDue.at + 20;
       nextPrayerIdx = (nextPrayerIdx + 1) % PRAYERS.length;
       prayerDue = null;
@@ -1763,6 +2052,7 @@ function updateDayNight() {
   glowMat.emissiveIntensity = 0.12 + night * 1.9;
   sun.intensity = 0.15 + dayness * 1.9;
   hemi.intensity = 0.45 + dayness * 0.85;
+  nightNow = night > 0.55;
   const ch = car.userData.headLight, mh = moto.userData.headLight;
   if (ch) ch.intensity = night * 2.6;
   if (mh) mh.intensity = night * 2.2;
@@ -1782,6 +2072,9 @@ function updatePrayerClock(dt) {
   if (Math.floor(clockMin * 4) % 4 === 0) updateHudClock();
 }
 
+let exploreFired = false;
+let nightFired = false;
+let nightNow = false;
 let shakeT = 0;
 let lastBumpAt = 0;
 let bumpCount = 0;
@@ -1880,6 +2173,7 @@ function answer(btn, chosenId, correctId) {
     points += 10;
     quizState.correct++;
     updateHud();
+    missionEvent('quiz');
     el.qScore.textContent = `🏆 ${ar(points)}`;
     document.querySelector('.qSub').textContent = 'برافو! إجابة صح';
     beep(880, 0.1, 'sine', 0.13);
@@ -2094,6 +2388,7 @@ function updateDrive(dt) {
       if (s.userData.key) collectedStars.add(s.userData.key);
       starsCollected++;
       points += 5;
+      missionEvent('stars');
       updateHud();
       beep(880, 0.1, 'sine', 0.13);
       beep(1320, 0.16, 'sine', 0.11, 0.09);
@@ -2192,6 +2487,9 @@ function syncControls() {
   el.mountBtn.classList.toggle('hidden', !(driving || walking));
   el.hornBtn.classList.toggle('hidden', !driving);
   document.body.classList.toggle('walking', walking);
+  if (el.missionBtn) {
+    el.missionBtn.classList.toggle('hidden', !(mode === 'drive' || mode === 'walk' || mode === 'room'));
+  }
   const inRoom = mode === 'room';
   if (el.roomNav) {
     el.roomNav.classList.toggle('hidden', !inRoom);
@@ -2211,6 +2509,14 @@ function frameBody() {
   updateSmoke(dt);
   updatePrayerClock(dt);
   updateDayNight();
+  updateMissionMarker(dt);
+  if (mode === 'drive') {
+    if (nightNow && !nightFired) { nightFired = true; missionEvent('night'); }
+    if (!nightNow) nightFired = false;
+    const far = Math.abs(carState.pos.x) > 380;
+    if (far && !exploreFired) { exploreFired = true; missionEvent('explore'); }
+    if (!far && Math.abs(carState.pos.x) < 300) exploreFired = false;
+  }
   if (Math.random() < 0.05) placeSun();
   updateDoor(dt);
   if (accident.on) updateAccident(dt);
@@ -2292,6 +2598,13 @@ window.__game = {
   pedPos: (i) => { const m = peds[i] && peds[i].mesh; return m ? { x: m.position.x, z: m.position.z } : null; },
   accident: () => ({ on: accident.on, phase: accident.phase }),
   crash: () => triggerAccident(),
+  stage: () => save.stage,
+  stageInfo: () => ({ num: save.stage, missions: currentStage().missions, counts: stageCounts(save.stage), unlockedStage: save.unlockedStage, unlocked: save.unlocked }),
+  stageCompleteNow: () => stageComplete(save.stage),
+  jumpStage: (n) => { save.stage = n; persist(); placeMissionMarker(); renderMissions(); renderStages(); },
+  doEvent: (t, pl) => missionEvent(t, pl),
+  marker: () => (missionMarker && missionMarker.visible ? { x: missionMarker.position.x, z: missionMarker.position.z } : null),
+  save: () => save,
   setVehicle: (v) => { if (v !== activeVehicle) swapVehicle(); },
   setRoomView: (v) => setRoomView(v),
   roomPos: () => ({ x: roomCam.position.x, y: roomCam.position.y, z: roomCam.position.z }),
