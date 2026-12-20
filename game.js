@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=14';
+import * as THREE from './vendor/three.module.min.js?v=14.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -37,17 +37,91 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const HQ = /[?&]hq=1/.test(location.search);
-const LOW_Q = /[?&]low=1/.test(location.search);
+window.__bootStart = performance.now();
+function showFatal(msg) {
+  try {
+    const boot = document.getElementById('boot');
+    const box = document.getElementById('bootErr');
+    const txt = document.getElementById('beMsg');
+    if (boot) boot.classList.remove('hidden');
+    if (box) box.classList.remove('hidden');
+    if (txt && msg) txt.textContent = msg;
+    const bar = document.querySelector('.bootBar');
+    if (bar) bar.style.display = 'none';
+    const t = document.getElementById('bootTxt');
+    if (t) t.style.display = 'none';
+  } catch (e) {}
+}
+(function bootGuards() {
+  window.addEventListener('error', (e) => {
+    if (window.__gameReady) return;
+    showFatal('حصل خطأ وانت بتحمّل: ' + ((e && e.message) || 'خطأ غير معروف') + ' — جرّب تحاول تاني أو تفتح اللينك في متصفح تاني.');
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    if (window.__gameReady) return;
+    const m = (e && e.reason && (e.reason.message || e.reason)) || 'خطأ غير معروف';
+    showFatal('حصل خطأ وانت بتحمّل: ' + m);
+  });
+  const retry = document.getElementById('beRetry');
+  if (retry) retry.addEventListener('click', () => { location.reload(); });
+})();
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')));
+  } catch (e) { return false; }
+}
+let LOW_Q = /[?&]low=1/.test(location.search) || !!localStorage.getItem('salamcity.lowq');
 
 /* ------------------------------------------------------------------ */
 /* renderer                                                            */
 /* ------------------------------------------------------------------ */
-const renderer = new THREE.WebGLRenderer({ canvas: el.canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer = null;
+(function makeRenderer() {
+  if (!hasWebGL()) {
+    showFatal('جهازك أو متصفحك مش بيدعم الجرافيك (WebGL) اللي اللعبة محتاجاه. جرّب تفتح اللينك في Chrome أو من متصفح تاني، أو حدّث المتصفح.');
+    throw new Error('no-webgl');
+  }
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: el.canvas, antialias: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    showFatal('مش قادرين نشغّل الجرافيك على الجهاز ده. جرّب تقفل التطبيقات التانية وتفتح اللينك تاني، أو جرّب متصفح تاني.');
+    throw e;
+  }
+})();
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+/* قدرة الجهاز: GPU ضعيف أو رامات/أنوية قليلة → جودة منخفضة تلقائي */
+(function detectDevice() {
+  let gpu = '';
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    if (dbg) gpu = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+  } catch (e) {}
+  const softGpu = /swiftshader|software|basic render|llvmpipe|mali-4|mali-t|adreno [23]|powervr sgx/i.test(gpu);
+  const lowMem = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 2;
+  const fewCores = typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 2;
+  if (softGpu || lowMem || fewCores) LOW_Q = true;
+  if (/[?&]hq=1/.test(location.search)) LOW_Q = false;   /* ?hq=1 يجبر الجودة العالية */
+  window.__deviceInfo = { gpu: gpu.slice(0, 60), deviceMemory: navigator.deviceMemory || null, cores: navigator.hardwareConcurrency || null, low: LOW_Q };
+})();
+function applyQuality() {
+  if (LOW_Q) {
+    renderer.shadowMap.enabled = false;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+    world.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+  } else {
+    renderer.shadowMap.enabled = true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  }
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  const qb = document.getElementById('qualityBtn');
+  if (qb) qb.textContent = 'جودة الجرافيك: ' + (LOW_Q ? 'منخفضة' : 'عالية');
+}
 let pixelCap = 1.75;
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelCap));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW_Q ? 1 : pixelCap));
 
 const world = new THREE.Scene();
 const SKY = 0x9ed4f2;
@@ -1556,7 +1630,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=14', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=14.1', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1572,7 +1646,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=14', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=14.1', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2327,7 +2401,12 @@ function enterVehicle() {
   animateDoor(false);
   mode = 'drive';
   el.controls.classList.remove('hidden');
+  el.walkPad.classList.add('hidden');
   el.exitBtn.classList.remove('hidden');
+  el.mountBtn.classList.remove('hidden');
+  el.hornBtn.classList.remove('hidden');
+  if (el.litterBtn) el.litterBtn.classList.add('hidden');
+  document.body.classList.remove('walking');
   setAction(null);
   carState.pos.copy(car.position);
   if (activeVehicle === 'car' && !learned.has('ride')) showCard('ride', { label: 'يلا بينا' });
@@ -2342,6 +2421,12 @@ function dismount() {
   avatar.visible = true;
   placeAvatar();
   setAction('اركب ' + (activeVehicle === 'car' ? 'العربية' : 'الموتوسيكل'), enterVehicle);
+  el.controls.classList.add('hidden');
+  el.walkPad.classList.remove('hidden');
+  el.exitBtn.classList.add('hidden');
+  el.hornBtn.classList.add('hidden');
+  if (el.litterBtn) el.litterBtn.classList.remove('hidden');
+  document.body.classList.add('walking');
   syncControls();
 }
 
@@ -3021,6 +3106,12 @@ function frameBody() {
     renderer.render(world, cam);
   }
 
+  if (!window.__gameReady) {
+    window.__gameReady = true;
+    window.__bootMs = Math.round(performance.now() - window.__bootStart);
+    const boot = document.getElementById('boot');
+    if (boot) boot.classList.add('hidden');
+  }
   fpsAcc += dt; fpsFrames++;
   if (fpsAcc >= 1) {
     lastFps = fpsFrames / fpsAcc;
@@ -3038,6 +3129,19 @@ function frameBody() {
 /* ------------------------------------------------------------------ */
 /* boot                                                                */
 /* ------------------------------------------------------------------ */
+(function wireQuality() {
+  const qb = document.getElementById('qualityBtn');
+  if (!qb) return;
+  applyQuality();
+  qb.addEventListener('click', () => {
+    LOW_Q = !LOW_Q;
+    try { localStorage.setItem('salamcity.lowq', LOW_Q ? '1' : ''); } catch (e) {}
+    if (!LOW_Q) { try { localStorage.removeItem('salamcity.lowq'); } catch (e) {} }
+    applyQuality();
+    toast(LOW_Q ? 'الجودة بقت منخفضة — أسرع على الأجهزة الضعيفة' : 'الجودة بقت عالية', 2000);
+  });
+})();
+
 loadAdhkar().then(() => {
   updateHud();
   frame();
@@ -3090,6 +3194,12 @@ window.__game = {
   doHome: (label) => { const b = el.homeActs && [...el.homeActs.querySelectorAll('button')].find((x) => x.textContent === label); if (b) { b.click(); return true; } return false; },
   tv: () => tvChannel,
   fuel: () => Math.round(fuel),
+  bootMs: () => window.__bootMs || null,
+  paint: () => { const p = performance.getEntriesByType('paint') || []; const o = {}; p.forEach((e) => { o[e.name] = Math.round(e.startTime); }); return o; },
+  showFatal: (m) => { showFatal(m); return true; },
+  hideBoot: () => { const b = document.getElementById('boot'); if (b) b.classList.add('hidden'); return true; },
+  lowQ: () => LOW_Q,
+  deviceInfo: () => window.__deviceInfo,
   running: () => running,
   dropLitter: () => { dropLitter(); return litters.length; },
   litterCount: () => litters.length,
