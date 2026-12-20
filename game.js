@@ -1,7 +1,7 @@
-/* لعبة الأذكار — لعبة أطفال ثلاثية الأبعاد في المتصفح
+/* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js';
+import * as THREE from './vendor/three.module.min.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -10,7 +10,7 @@ const el = {
   homeLabel: $('homeLabel'), actionBtn: $('actionBtn'), controls: $('controls'), toast: $('toast'),
   card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardSource: $('cardSource'),
   cardTip: $('cardTip'), cardOk: $('cardOk'), cardReplay: $('cardReplay'),
-  exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'),
+  exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'), hornBtn: $('hornBtn'),
   clockText: $('clockText'), clockPill: $('clockPill'),
   prayerBar: $('prayerBar'), prayerText: $('prayerText'), prayerGo: $('prayerGo'), prayerLater: $('prayerLater'),
   prayerStop: $('prayerStop'), prayerGoNow: $('prayerGoNow'),
@@ -58,9 +58,9 @@ const SKY = 0x9ed4f2;
   tex.colorSpace = THREE.SRGBColorSpace;
   world.background = tex;
 })();
-world.fog = new THREE.Fog(SKY, 70, 150);
+world.fog = new THREE.Fog(SKY, 90, 210);
 
-const cam = new THREE.PerspectiveCamera(70, 1, 0.5, 260);
+const cam = new THREE.PerspectiveCamera(70, 1, 0.5, 360);
 cam.position.set(0, 5, 10);
 
 const room = new THREE.Scene();
@@ -79,6 +79,7 @@ function placeSun() {
   const t = ((clockMin % 1440) / 1440) * Math.PI * 2 - Math.PI / 2;
   const x = Math.cos(t) * 120, y = Math.sin(t) * 95, z = 40;
   sunDisc.position.set(x, Math.max(y, -20), z);
+  sunFlare.position.copy(sunDisc.position);
   sun.position.set(x * 0.4 + 20, Math.max(y, 12) + 10, z * 0.4 + 20);
   const day = y > 0;
   sun.intensity = day ? 2.0 : 0.35;
@@ -109,11 +110,11 @@ function mat(color, opts = {}) {
 /* ------------------------------------------------------------------ */
 /* world                                                               */
 /* ------------------------------------------------------------------ */
-const ROADS = [-60, -30, 0, 30, 60];
-const ROAD_HALF = 4;
-const WORLD_R = 72;
+const ROADS = [-90, -60, -30, 0, 30, 60, 90];
+const ROAD_HALF = 5;
+const WORLD_R = 108;
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(210, 210), mat(0x8fc96a));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), mat(0x8fc96a));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 world.add(ground);
@@ -158,14 +159,23 @@ const sph = (list, color, x, y, z, r) => push(list, new THREE.SphereGeometry(r, 
 const colliders = [];
 const addCollider = (x, z, w, d) => colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
 
-/* roads */
+/* ---------- الشوارع: شبكة ٧×٧ واسعة بأرصفة وخطوط ---------- */
+const CITY = 112;
 ROADS.forEach((v) => {
-  box(solidParts, 0x4b5158, v, 0.06, 0, ROAD_HALF * 2, 0.08, 210);
-  box(solidParts, 0x4b5158, 0, 0.06, v, 210, 0.08, ROAD_HALF * 2);
+  box(solidParts, 0x4b5158, v, 0.06, 0, ROAD_HALF * 2, 0.08, CITY * 2);
+  box(solidParts, 0x4b5158, 0, 0.06, v, CITY * 2, 0.08, ROAD_HALF * 2);
+  [-1, 1].forEach((sgn) => {
+    box(solidParts, 0xb9bfae, v + sgn * (ROAD_HALF + 1.2), 0.13, 0, 2.4, 0.26, CITY * 2);
+    box(solidParts, 0xb9bfae, 0, 0.13, v + sgn * (ROAD_HALF + 1.2), CITY * 2, 0.26, 2.4);
+  });
+  for (let k = -CITY + 5; k <= CITY - 5; k += 9) {
+    box(solidParts, 0xf1ede0, v, 0.11, k, 0.3, 0.02, 2.4);
+    box(solidParts, 0xf1ede0, k, 0.11, v, 2.4, 0.02, 0.3);
+  }
 });
 
-/* houses */
-const HOME = { x: -15.5, z: -14, doorZ: -11 };
+/* ---------- بيوت ومباني ---------- */
+const HOME = { x: -15.5, z: -18, doorZ: -15 };
 function house(x, z, rot, wallColor, roofColor, opts = {}) {
   const w = opts.w || 6, d = opts.d || 6, h = opts.h || 4;
   const cos = Math.cos(rot), sin = Math.sin(rot);
@@ -173,50 +183,124 @@ function house(x, z, rot, wallColor, roofColor, opts = {}) {
   push(solidParts, new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.3, 4), roofColor, x, h + 1.15, z, rot + Math.PI / 4);
   const dx = x + sin * (d / 2 + 0.06), dz = z + cos * (d / 2 + 0.06);
   box(solidParts, opts.doorColor || 0x7a4b2a, dx, 1.25, dz, 1.5, 2.5, 0.25, rot);
-  const wx1 = x + cos * (-w * 0.3) + sin * (d / 2 + 0.05);
-  const wz1 = z - sin * (-w * 0.3) + cos * (d / 2 + 0.05);
-  const wx2 = x + cos * (w * 0.3) + sin * (d / 2 + 0.05);
-  const wz2 = z - sin * (w * 0.3) + cos * (d / 2 + 0.05);
-  box(glowParts, 0xbfe6ff, wx1, h * 0.62, wz1, 1.2, 1.2, 0.14, rot);
-  box(glowParts, 0xbfe6ff, wx2, h * 0.62, wz2, 1.2, 1.2, 0.14, rot);
+  box(glowParts, 0xbfe6ff, x + cos * (-w * 0.3) + sin * (d / 2 + 0.05), h * 0.62, z - sin * (-w * 0.3) + cos * (d / 2 + 0.05), 1.2, 1.2, 0.14, rot);
+  box(glowParts, 0xbfe6ff, x + cos * (w * 0.3) + sin * (d / 2 + 0.05), h * 0.62, z - sin * (w * 0.3) + cos * (d / 2 + 0.05), 1.2, 1.2, 0.14, rot);
   const swap = Math.abs(sin) > 0.5;
   addCollider(x, z, swap ? d : w, swap ? w : d);
 }
-const WALLS = [0xf7efe0, 0xcfe6f7, 0xf7d9c4, 0xd8f0d0, 0xf7e9a8, 0xe9d5f7, 0xf3e6cf];
+function building(x, z, rot, w, d, floors, wallColor) {
+  const h = floors * 3.1 + 0.7;
+  const cos = Math.cos(rot), sin = Math.sin(rot);
+  box(solidParts, wallColor, x, h / 2, z, w, h, d, rot);
+  box(solidParts, 0xe3e6e0, x, h + 0.2, z, w + 0.5, 0.4, d + 0.5, rot);
+  box(solidParts, 0x5c4632, x + sin * (d / 2 + 0.06), 1.5, z + cos * (d / 2 + 0.06), 1.9, 3, 0.2, rot);
+  for (let f = 1; f < floors; f++) {
+    const y = 1.9 + f * 3.1;
+    box(glowParts, 0x9fc6e0, x + sin * (d / 2 + 0.05), y, z + cos * (d / 2 + 0.05), w * 0.8, 1.2, 0.12, rot);
+    box(glowParts, 0x9fc6e0, x + cos * (w / 2 + 0.05), y, z - sin * (w / 2 + 0.05), 0.12, 1.2, d * 0.62, rot);
+  }
+  const swap = Math.abs(sin) > 0.5;
+  addCollider(x, z, swap ? d : w, swap ? w : d);
+}
+const WALLS = [0xf2ead9, 0xd8e4ef, 0xf0dccb, 0xd9e8d6, 0xefe6c8, 0xe4dced, 0xeae3d6, 0xd6dfe6];
 const ROOFS = [0xb4553f, 0x8d5a3b, 0x5b7fa6, 0x9c5b3f];
 house(HOME.x, HOME.z, 0, 0xf7efe0, 0xb4553f, { doorColor: 0xc9a227 });
+house(-8.5, -18.5, Math.PI / 2, WALLS[1], ROOFS[2]);
+
 const BLOCKS = [];
-[-45, -15, 15, 45].forEach((cx) => [-45, -15, 15, 45].forEach((cz) => BLOCKS.push([cx, cz])));
-let hi = 0;
-BLOCKS.forEach(([cx, cz], bi) => {
-  const isHome = cx === -15 && cz === -15;
-  const isMosque = cx === 15 && cz === 15;
-  const isStation = cx === -15 && cz === 15;
-  if (isHome) {
-    house(cx + 6.5, cz - 2, Math.PI / 2, WALLS[1], ROOFS[2]);
-    return;
+for (let i = 0; i < ROADS.length - 1; i++) {
+  for (let j = 0; j < ROADS.length - 1; j++) {
+    BLOCKS.push([(ROADS[i] + ROADS[i + 1]) / 2, (ROADS[j] + ROADS[j + 1]) / 2]);
   }
-  if (isMosque || isStation) return;
-  house(cx - 5, cz - 4.5, 0, WALLS[hi++ % WALLS.length], ROOFS[hi % ROOFS.length]);
-  house(cx + 5, cz + 4.5, Math.PI, WALLS[hi++ % WALLS.length], ROOFS[hi % ROOFS.length]);
+}
+let hi = 0;
+BLOCKS.forEach(([cx, cz]) => {
+  if (cx === -15 && cz === -15) return;          /* بيت اللاعب */
+  if (cx === 15 && cz === 15) return;            /* الجامع */
+  if (cx === -15 && cz === 15) return;           /* المحطة */
+  const n = 1 + (hi % 2);
+  for (let k = 0; k < n; k++) {
+    const w = 10 + (hi % 3) * 2, d = 10 + ((hi + 1) % 3) * 2;
+    const floors = 2 + ((hi * 7) % 5);
+    const off = n === 2 ? (k === 0 ? -4.2 : 4.2) : 0;
+    building(cx + off, cz + (k === 0 ? 3 : -3), 0, w, d, floors, WALLS[hi++ % WALLS.length]);
+  }
 });
 
-/* trees + lamps */
-[[-9, -6.5], [-21.5, -6.5], [11.5, -6.5], [19.5, -6.5], [-9, 6.5], [-21.5, 6.5], [11.5, 6.5], [19.5, 6.5],
- [-39, -6.5], [-51, -6.5], [39, -6.5], [51, -6.5], [-39, 6.5], [51, 6.5],
- [-6.5, -39], [-6.5, -51], [6.5, -39], [6.5, 39], [-6.5, 39], [6.5, 51]].forEach(([x, z], i) => {
+/* أشجار وأعمدة نور */
+const treeSpots = [];
+ROADS.forEach((v) => {
+  for (let k = -CITY + 18; k <= CITY - 18; k += 34) {
+    treeSpots.push([v + 7.6, k]);
+    treeSpots.push([k, v + 7.6]);
+  }
+});
+treeSpots.forEach(([x, z], i) => {
+  if (Math.abs(x - HOME.x) < 9 && Math.abs(z - HOME.z) < 12) return;
   const s = 0.9 + (i % 3) * 0.12;
   cyl(solidParts, 0x8a5a3b, x, 0.85 * s, z, 0.28 * s, 1.7 * s);
   for (let k = 0; k < 3; k++) cone(solidParts, k % 2 ? 0x3f8a3d : 0x4f9d4a, x, (1.6 + k * 0.85) * s, z, (1.55 - k * 0.36) * s, 1.7 * s, k * 0.5);
   addCollider(x, z, 1.0, 1.0);
 });
-[[-5.5, -5.5], [5.5, -5.5], [-5.5, 5.5], [5.5, 5.5], [-26.5, 0], [26.5, 0], [-5.5, 26.5], [5.5, -26.5], [-35.5, 0], [35.5, 0]].forEach(([x, z]) => {
+const lampSpots = [];
+ROADS.forEach((v) => {
+  for (let k = -CITY + 26; k <= CITY - 26; k += 52) {
+    lampSpots.push([v + 6.6, k]);
+    lampSpots.push([k, v - 6.6]);
+  }
+});
+lampSpots.forEach(([x, z]) => {
   cyl(solidParts, 0x3b4148, x, 2.1, z, 0.1, 4.2);
   sph(glowParts, 0xffe08a, x, 4.25, z, 0.28);
 });
 
-/* mosque */
-const MOSQUE = { x: 15, z: 8.5, doorZ: 4.5 };
+/* إشارات مرور */
+[[0, 0], [30, 30], [-30, -30], [60, 0], [-60, 0], [0, 60]].forEach(([x, z]) => {
+  cyl(solidParts, 0x3b4148, x + 6.8, 2.4, z + 6.8, 0.16, 4.8);
+  box(solidParts, 0x22262b, x + 6.8, 4.4, z + 6.8, 0.6, 1.8, 0.6);
+  sph(glowParts, 0xff4a3a, x + 6.8, 4.95, z + 7.15, 0.2);
+  sph(glowParts, 0xffd54a, x + 6.8, 4.4, z + 7.15, 0.2);
+  sph(glowParts, 0x4ad07a, x + 6.8, 3.85, z + 7.15, 0.2);
+});
+
+/* لافتات أسماء الشوارع */
+const signTextures = [];
+function streetSign(text, x, z, ry) {
+  cyl(solidParts, 0x3b4148, x, 2.6, z, 0.14, 5.2);
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 128;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  m.position.set(x, 5.5, z);
+  m.rotation.y = ry;
+  world.add(m);
+  signTextures.push({ canvas: c, tex, text });
+}
+function drawSigns() {
+  signTextures.forEach(({ canvas, tex, text }) => {
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#0f3b2e'; g.fillRect(0, 0, 512, 128);
+    g.strokeStyle = '#f2d472'; g.lineWidth = 9; g.strokeRect(7, 7, 498, 114);
+    g.fillStyle = '#f7e9b8';
+    g.font = 'bold 62px CairoLocal, Cairo, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 256, 68);
+    tex.needsUpdate = true;
+  });
+}
+drawSigns();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawSigns);
+streetSign('شارع الجامع', 30, 6.8, 0);
+streetSign('شارع النيل', -30, -6.8, 0);
+streetSign('شارع السوق', 6.8, 30, Math.PI / 2);
+streetSign('شارع المدارس', -6.8, -30, Math.PI / 2);
+streetSign('شارع المستشفى', 60, 6.8, 0);
+streetSign('شارع الحدائق', -60, -6.8, 0);
+
+/* الجامع */
+const MOSQUE = { x: 15, z: 12, doorZ: 7 };
 (function buildMosque() {
   box(solidParts, 0xf3ead6, MOSQUE.x, 2.6, MOSQUE.z, 11, 5.2, 10);
   sph(solidParts, 0x2f8f6f, MOSQUE.x, 5.2, MOSQUE.z, 4.2);
@@ -227,22 +311,23 @@ const MOSQUE = { x: 15, z: 8.5, doorZ: 4.5 };
   box(glowParts, 0xfff0c0, MOSQUE.x, 3.4, MOSQUE.z - 5.0, 2.2, 2.6, 0.12);
   [-3.6, 3.6].forEach((dx) => box(glowParts, 0x9fd8ff, MOSQUE.x + dx, 3.2, MOSQUE.z - 5.05, 1.4, 2.0, 0.12));
   addCollider(MOSQUE.x, MOSQUE.z, 11, 10);
+  addCollider(MOSQUE.x + 6, MOSQUE.z - 3.5, 2, 2);
 })();
-const mosqueBeam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 22, 12, 1, true),
+const mosqueBeam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 26, 12, 1, true),
   new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
-mosqueBeam.position.set(MOSQUE.x, 11, MOSQUE.z);
+mosqueBeam.position.set(MOSQUE.x, 13, MOSQUE.z);
 world.add(mosqueBeam);
 const mosqueRing = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.16, 8, 28),
   new THREE.MeshStandardMaterial({ color: 0xf2d472, emissive: 0xc9a227, emissiveIntensity: 1 }));
 mosqueRing.rotation.x = -Math.PI / 2;
-mosqueRing.position.set(MOSQUE.x, 0.12, MOSQUE.doorZ - 1.4);
+mosqueRing.position.set(MOSQUE.x, 0.16, MOSQUE.doorZ - 1.6);
 world.add(mosqueRing);
 
-/* vehicle station */
-const STATION = { x: -15, z: 9 };
+/* محطة المركبات */
+const STATION = { x: -15, z: 12 };
 (function buildStation() {
-  box(solidParts, 0x9aa0a6, STATION.x, 0.07, STATION.z, 16, 0.06, 12);
-  box(solidParts, 0x8d939a, STATION.x, 0.1, STATION.z - 5.6, 16, 0.1, 0.5);
+  box(solidParts, 0x9aa0a6, STATION.x, 0.09, STATION.z, 16, 0.06, 12);
+  box(solidParts, 0x8d939a, STATION.x, 0.14, STATION.z - 5.6, 16, 0.1, 0.5);
   box(solidParts, 0x2f6bd8, STATION.x - 6.6, 2.4, STATION.z - 4.6, 0.35, 4.8, 0.35);
   box(solidParts, 0x2f6bd8, STATION.x + 6.6, 2.4, STATION.z - 4.6, 0.35, 4.8, 0.35);
   box(solidParts, 0xf2d472, STATION.x, 5, STATION.z - 4.6, 13.6, 1.6, 0.4);
@@ -251,7 +336,7 @@ const STATION = { x: -15, z: 9 };
 const homeRing = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.14, 8, 26),
   new THREE.MeshStandardMaterial({ color: 0xf2d472, emissive: 0xc9a227, emissiveIntensity: 0.9 }));
 homeRing.rotation.x = -Math.PI / 2;
-homeRing.position.set(HOME.x, 0.12, HOME.z + 4.6);
+homeRing.position.set(HOME.x, 0.16, HOME.z + 4.6);
 world.add(homeRing);
 const homeArrow = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 4), mat(0xf2d472, { emissive: 0x6b5310, emissiveIntensity: 0.5 }));
 homeArrow.position.set(HOME.x, 8.6, HOME.doorZ + 0.2);
@@ -268,11 +353,9 @@ world.add(glowMesh);
 const starGeo = new THREE.OctahedronGeometry(0.55, 0);
 const starMat = new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xd39a00, emissiveIntensity: 0.85, roughness: 0.3, metalness: 0.3 });
 const STAR_POS = [
-  [-30, -45], [-30, -15], [-30, 15], [-30, 45],
-  [0, -45], [0, -15], [0, 15], [0, 45],
-  [30, -45], [30, -15], [30, 15], [30, 45],
-  [-60, 0], [60, 0], [-45, 0], [45, 0],
-  [-15, -30], [15, -30], [-15, 30], [15, 30],
+  [-90, -45], [-90, 0], [-90, 45], [-60, -75], [-60, 30], [-30, -45], [-30, 75], [0, -75],
+  [0, -15], [0, 45], [0, 90], [30, -45], [30, 15], [30, 75], [60, -30], [60, 60],
+  [90, -45], [90, 0], [90, 45], [-45, 0], [45, 0], [-75, 0], [75, 0], [-15, -60],
 ];
 const stars = STAR_POS.map(([x, z], i) => {
   const m = new THREE.Mesh(starGeo, starMat);
@@ -283,6 +366,66 @@ const stars = STAR_POS.map(([x, z], i) => {
   world.add(m);
   return m;
 });
+
+/* ---------- دخان الشكمان ---------- */
+const smokeTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+  gr.addColorStop(0, 'rgba(255,255,255,0.85)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const smoke = [];
+for (let i = 0; i < 14; i++) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: smokeTex, color: 0xdadada, transparent: true, opacity: 0, depthWrite: false }));
+  m.visible = false;
+  world.add(m);
+  smoke.push({ mesh: m, life: 0 });
+}
+function puff(x, y, z) {
+  const p = smoke.find((s2) => s2.life <= 0);
+  if (!p) return;
+  p.life = 0.85;
+  p.mesh.visible = true;
+  p.mesh.position.set(x, y, z);
+  p.mesh.scale.setScalar(0.45);
+  p.mesh.material.opacity = 0.14;
+}
+function updateSmoke(dt) {
+  for (const p of smoke) {
+    if (p.life <= 0) continue;
+    p.life -= dt;
+    if (p.life <= 0) { p.mesh.visible = false; continue; }
+    p.mesh.material.opacity = Math.max(0, p.life) * 0.14;
+    p.mesh.position.y += dt * 0.75;
+    p.mesh.scale.addScalar(dt * 1.15);
+    p.mesh.quaternion.copy(cam.quaternion);
+  }
+}
+
+/* ---------- وهج الشمس ---------- */
+const flareTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+  gr.addColorStop(0, 'rgba(255,246,214,0.95)');
+  gr.addColorStop(0.35, 'rgba(255,226,150,0.45)');
+  gr.addColorStop(1, 'rgba(255,226,150,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const sunFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+sunFlare.scale.setScalar(46);
+world.add(sunFlare);
 
 /* ------------------------------------------------------------------ */
 /* car + avatar                                                        */
@@ -413,10 +556,11 @@ const pedGeos = { man: personGeo('man'), woman: personGeo('woman'), child: perso
 const pedMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
 const peds = [];
 const PED_ROUTES = [
-  ['man', 'x', -5.5, -50, 50, 1.15], ['woman', 'x', 5.5, 50, -50, 0.95],
-  ['child', 'x', -5.5, -20, 20, 1.3], ['man', 'x', 5.5, -55, 35, 1.05],
-  ['woman', 'z', -5.5, -50, 50, 1.0], ['man', 'z', 5.5, 50, -50, 1.2],
-  ['child', 'z', 5.5, -30, 30, 1.25], ['woman', 'x', -35.5, -40, 40, 0.9],
+  ['man', 'x', -7.4, -80, 80, 1.15], ['woman', 'x', 7.4, 80, -80, 0.95],
+  ['child', 'x', -7.4, -30, 30, 1.3], ['man', 'x', 7.4, -85, 55, 1.05],
+  ['woman', 'z', -7.4, -80, 80, 1.0], ['man', 'z', 7.4, 80, -80, 1.2],
+  ['child', 'z', 7.4, -40, 40, 1.25], ['woman', 'x', -37.4, -60, 60, 0.9],
+  ['man', 'z', 37.4, -70, 70, 1.1], ['child', 'x', 37.4, -20, 60, 1.2],
 ];
 PED_ROUTES.forEach(([kind, axis, fixed, from, to, speed], i) => {
   const m = new THREE.Mesh(pedGeos[kind], pedMat);
@@ -495,7 +639,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=4', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -510,7 +654,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=4', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -554,6 +698,49 @@ function beep(freq = 880, dur = 0.12, type = 'sine', vol = 0.13, when = 0) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(actx.destination);
   o.start(t); o.stop(t + dur + 0.03);
+}
+
+let noiseBuf = null;
+function noiseBuffer() {
+  if (!noiseBuf && actx) {
+    const n = Math.floor(actx.sampleRate * 1);
+    noiseBuf = actx.createBuffer(1, n, actx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+function noiseBurst(dur = 0.2, freq = 1800, q = 1.2, vol = 0.07, type = 'bandpass') {
+  if (!actx || muted || !noiseBuffer()) return;
+  const src = actx.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = actx.createBiquadFilter();
+  f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = actx.createGain();
+  const t = actx.currentTime;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(actx.destination);
+  src.start(t); src.stop(t + dur + 0.03);
+}
+function hornSound() {
+  if (!actx || muted) return;
+  const t = actx.currentTime;
+  [392, 494].forEach((fq) => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'square'; o.frequency.value = fq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.06, t + 0.02);
+    g.gain.setValueAtTime(0.06, t + 0.32);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.46);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t); o.stop(t + 0.5);
+  });
+}
+function doorSound() {
+  noiseBurst(0.26, 320, 0.8, 0.09, 'lowpass');
+  beep(140, 0.12, 'sine', 0.05);
 }
 
 function stopNarration() {
@@ -609,8 +796,8 @@ const GAME_SEC_PER_REAL = 20;
 let cardOpen = false;
 let actionFn = null;
 const keys = { gas: false, brake: false, left: false, right: false };
-const carState = { pos: new THREE.Vector3(HOME.x, 0, HOME.z + 6.5), yaw: 0, speed: 0 };
-const walkState = { pos: new THREE.Vector3(HOME.x + 2.7, 0, HOME.z + 6.5), yaw: -0.7 };
+const carState = { pos: new THREE.Vector3(HOME.x, 0, HOME.z + 9.5), yaw: 0, speed: 0 };
+const walkState = { pos: new THREE.Vector3(HOME.x + 2.7, 0, HOME.z + 9.5), yaw: -0.7 };
 const CAR_RADIUS = 1.35;
 const MAX_FWD = 12, MAX_REV = 4.5, ACCEL = 9.5, BRAKE = 17, FRICTION = 4.2;
 
@@ -627,6 +814,9 @@ placeAvatar();
 /* ui helpers                                                          */
 /* ------------------------------------------------------------------ */
 let toastTimer = null;
+let lastSqueal = 0;
+let lastStep = 0;
+let lastPuff = 0;
 function toast(msg, ms = 1800) {
   el.toast.textContent = msg;
   el.toast.classList.add('show');
@@ -695,6 +885,7 @@ el.cardReplay.addEventListener('click', () => {
 });
 
 el.exitBtn.addEventListener('click', () => { initAudio(); dismount(); });
+el.hornBtn.addEventListener('click', () => { initAudio(); hornSound(); });
 el.mountBtn.addEventListener('click', () => {
   initAudio();
   if (mode === 'drive') dismount();
@@ -744,6 +935,7 @@ function showScreen(name) {
 document.querySelectorAll('.modeBtn').forEach((b) => {
   b.addEventListener('click', () => {
     initAudio();
+    beep(560, 0.05, 'triangle', 0.06);
     if (b.classList.contains('soon')) { toast('الطور ده جاي قريب', 1600); return; }
     const m = b.dataset.mode;
     const intro = INTRO[m];
@@ -793,7 +985,7 @@ function startFree() {
   mode = 'walk';
   cardOpen = false;
   keys.gas = keys.brake = keys.left = keys.right = false;
-  carState.pos.set(HOME.x, 0, HOME.z + 6.5);
+  carState.pos.set(HOME.x, 0, HOME.z + 9.5);
   carState.yaw = 0;
   carState.speed = 0;
   car.position.copy(carState.pos);
@@ -805,6 +997,7 @@ function startFree() {
 }
 
 function enterHome() {
+  doorSound();
   fade(() => {
     mode = 'room';
     el.controls.classList.add('hidden');
@@ -827,6 +1020,7 @@ function changeClothes() {
 }
 
 function leaveHome() {
+  doorSound();
   showCard('leave-home', {
     label: 'اركب العربية',
     after: () => {
@@ -1187,8 +1381,8 @@ function resolveCollisions(p, radius) {
       carState.speed *= 0.3;
     }
   }
-  p.x = clamp(p.x, -58, 58);
-  p.z = clamp(p.z, -58, 58);
+  p.x = clamp(p.x, -WORLD_R, WORLD_R);
+  p.z = clamp(p.z, -WORLD_R, WORLD_R);
 }
 
 const camFromX = 0;
@@ -1233,16 +1427,48 @@ function updateDrive(dt) {
   const dist = V.dist, height = V.height;
   const bx = carState.pos.x - Math.sin(carState.yaw) * dist;
   const bz = carState.pos.z - Math.cos(carState.yaw) * dist;
-  const ct = Math.max(0.46, camClearT(carState.pos.x, carState.pos.z, bx, bz) - 0.08);
-  tmpV.set(carState.pos.x + (bx - carState.pos.x) * ct, height + (1 - ct) * 5.0, carState.pos.z + (bz - carState.pos.z) * ct);
+  let cx2 = bx, cy2 = height, cz2 = bz;
+  const clearT = camClearT(carState.pos.x, carState.pos.z, bx, bz);
+  if (clearT < 1) {
+    cy2 = height + 3.5;
+    if (camClearT(carState.pos.x, carState.pos.z, bx, bz) < 1) {
+      const ct = Math.max(0.52, clearT - 0.08);
+      cx2 = carState.pos.x + (bx - carState.pos.x) * ct;
+      cz2 = carState.pos.z + (bz - carState.pos.z) * ct;
+      cy2 = height + (1 - ct) * 5.5;
+    }
+  }
+  tmpV.set(cx2, cy2, cz2);
   cam.position.lerp(tmpV, 1 - Math.pow(0.0015, dt));
+  const shake = clamp(Math.abs(carState.speed) / V.maxFwd, 0, 1) * 0.11;
+  if (shake > 0.01) {
+    cam.position.x += (Math.random() - 0.5) * shake;
+    cam.position.y += (Math.random() - 0.5) * shake * 0.6;
+  }
+  /* دخان الشكمان */
+  const nowP = performance.now();
+  if ((keys.gas || Math.abs(carState.speed) > 1.5) && nowP - lastPuff > 150) {
+    lastPuff = nowP;
+    puff(carState.pos.x - Math.sin(carState.yaw) * 2.1, 0.55, carState.pos.z - Math.cos(carState.yaw) * 2.1);
+  }
   camTarget.set(carState.pos.x + Math.sin(carState.yaw) * 2.2, 1.5, carState.pos.z + Math.cos(carState.yaw) * 2.2);
   cam.lookAt(camTarget);
 
   if (engineGain && !muted) {
     const s = Math.abs(carState.speed);
-    engineGain.gain.value = cardOpen ? 0 : clamp(0.012 + s * 0.004, 0, 0.055);
-    engineOsc.frequency.value = 42 + s * 6.5;
+    const eng = activeVehicle === 'car'
+      ? { type: 'sawtooth', base: 44, k: 6.2, max: 0.05, filt: 380 }
+      : { type: 'square', base: 84, k: 11, max: 0.04, filt: 620 };
+    if (engineOsc.type !== eng.type) engineOsc.type = eng.type;
+    engineOsc.frequency.value = eng.base + s * eng.k;
+    engineFilter.frequency.value = eng.filt + s * 22;
+    engineGain.gain.value = cardOpen ? 0 : clamp(0.01 + s * 0.0035, 0, eng.max);
+  }
+  /* فرامل قوية → تزييق */
+  const nowMs = performance.now();
+  if (keys.brake && Math.abs(carState.speed) > 5 && nowMs - lastSqueal > 480) {
+    lastSqueal = nowMs;
+    noiseBurst(0.28, 2300, 2.4, 0.045);
   }
 
   for (const s of stars) {
@@ -1283,7 +1509,9 @@ function updateWalk(dt) {
     walkState.pos.z += Math.cos(walkState.yaw) * fwd * SPEED * dt;
     resolveCollisions(walkState.pos, 0.55);
   }
-  const bob = fwd !== 0 ? Math.abs(Math.sin(performance.now() / 170)) * 0.06 : 0.01;
+  const nowMs = performance.now();
+  if (fwd !== 0 && nowMs - lastStep > 340) { lastStep = nowMs; noiseBurst(0.07, 620, 1.6, 0.03); }
+  const bob = fwd !== 0 ? Math.abs(Math.sin(nowMs / 170)) * 0.06 : 0.01;
   avatar.position.set(walkState.pos.x, bob, walkState.pos.z);
   avatar.rotation.y = walkState.yaw;
 
@@ -1303,14 +1531,14 @@ function updatePrompts(p, slow) {
   const dMosque = Math.hypot(p.x - MOSQUE.x, p.z - (MOSQUE.doorZ - 1.4));
   const dStation = Math.hypot(p.x - STATION.x, p.z - (STATION.z + 2));
   const dVehicle = Math.hypot(p.x - carState.pos.x, p.z - carState.pos.z);
-  if (slow && dMosque < 9) {
+  if (slow && mode === 'walk' && dVehicle < 4.6) {
+    if (actionFn !== enterVehicle) setAction('اركب ' + (activeVehicle === 'car' ? 'العربية' : 'الموتوسيكل'), enterVehicle);
+  } else if (slow && dMosque < 9) {
     if (actionFn !== enterMosque) setAction(prayerDue ? 'ادخل الجامع وصلّي' : 'ادخل الجامع', enterMosque);
   } else if (slow && mode === 'drive' && dStation < 10) {
     if (actionFn !== swapVehicle) setAction(activeVehicle === 'car' ? 'بدّل: اركب الموتوسيكل' : 'بدّل: اركب العربية', swapVehicle);
-  } else if (slow && dHome < 8.5) {
+  } else if (slow && dHome < 7) {
     if (actionFn !== enterHome) setAction('ادخل البيت', enterHome);
-  } else if (slow && mode === 'walk' && dVehicle < 4.5) {
-    if (actionFn !== enterVehicle) setAction('اركب ' + (activeVehicle === 'car' ? 'العربية' : 'الموتوسيكل'), enterVehicle);
   } else if (actionFn === enterHome || actionFn === enterMosque || actionFn === swapVehicle || actionFn === enterVehicle) {
     setAction(null);
   }
@@ -1336,6 +1564,7 @@ function syncControls() {
   el.walkPad.classList.toggle('hidden', !walking);
   el.exitBtn.classList.toggle('hidden', !driving);
   el.mountBtn.classList.toggle('hidden', !(driving || walking));
+  el.hornBtn.classList.toggle('hidden', !driving);
   document.body.classList.toggle('walking', walking);
   if (driving || walking) el.mountBtn.textContent = driving ? 'انزل' : 'اركب';
 }
@@ -1345,6 +1574,7 @@ function frameBody() {
 
   syncControls();
   updatePeds(dt);
+  updateSmoke(dt);
   updatePrayerClock(dt);
   if (Math.random() < 0.05) placeSun();
   if (mode === 'drive') updateDrive(dt);
