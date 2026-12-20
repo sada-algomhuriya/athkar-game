@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=14.4';
+import * as THREE from './vendor/three.module.min.js?v=15.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -417,7 +417,7 @@ for (let i = 0; i < ROADS.length - 1; i++) {
     BLOCKS.push([(ROADS[i] + ROADS[i + 1]) / 2, (ROADS[j] + ROADS[j + 1]) / 2]);
   }
 }
-const SHOP_BLOCKS = [[15, -15], [45, -15], [15, 45], [-45, 15], [-45, -15], [45, 15], [-45, 45], [45, -45], [-15, -45], [15, -45], [-75, -15], [75, -15], [-45, -75], [45, 75]];
+const SHOP_BLOCKS = [[15, -15], [45, -15], [15, 45], [-45, 15], [-45, -15], [45, 15], [-45, 45], [45, -45], [-15, -45], [15, -45], [-75, -15], [75, -15], [-45, -75], [45, 75], [-15, 45], [75, 15]];
 let hi = 0;
 BLOCKS.forEach(([cx, cz]) => {
   if (cx === -15 && cz === -15) return;          /* بيت اللاعب */
@@ -562,6 +562,10 @@ const SERVICES = [
     items: [{ label: 'اركب اللعبة', cost: 4 }, { label: 'ايس كريم', cost: 2 }] },
   { id: 'gym', name: 'النادي الرياضي', x: -45, z: -75, wall: 0xeef4f8, roof: 0x2f6f8f, sign: 0x4f9ecb,
     items: [{ label: 'اتمرن شوية', cost: 0 }, { label: 'كورة مع الشباب', cost: 2 }] },
+  { id: 'myshop', name: 'محل فاضي للإيجار', x: 75, z: 15, wall: 0xf7f0e2, roof: 0xc9a227, sign: 0xe0c05a,
+    items: [{ label: 'افتح محل بقالة', cost: 60 }, { label: 'اعرف دخل المحل', cost: 0 }] },
+  { id: 'company', name: 'مكتب التوظيف', x: -15, z: 45, wall: 0xeef2f8, roof: 0x3f5f8f, sign: 0x5b8fd0,
+    items: [{ label: 'خد شغلانة توصيل', cost: 0 }, { label: 'اسأل عن شغل', cost: 0 }] },
   { id: 'estate', name: 'مكتب العقارات', x: 45, z: 75, wall: 0xf2ead9, roof: 0x6f5a3b, sign: 0xa89a6a,
     items: [{ label: 'اسأل عن شقة', cost: 0 }, { label: 'اسأل عن محل', cost: 0 }] },
 ];
@@ -651,6 +655,17 @@ function svcDo(s, it) {
   if (s.id === 'gym' || s.id === 'library') { points += 1; say(it.label + ' — +١ نقطة', true); return; }
   if (s.id === 'hospital') { say(it.label.indexOf('اطمن') === 0 ? 'الحمد لله، كل حاجة تمام' : 'الدكتور بيطمن على الناس'); return; }
   if (s.id === 'fun') { say('اتونست في الملاهي', true); return; }
+  if (s.id === 'myshop') {
+    if (it.label.indexOf('افتح') === 0) { openMyShop(); return; }
+    if (!myshop.owned) { say('المحل لسه فاضي — افتحه بـ' + ar(myshop.price) + ' نقطة'); return; }
+    say('محلك شغال — كسبت منه ' + ar(myshop.earned) + ' نقطة لحد دلوقتي');
+    return;
+  }
+  if (s.id === 'company') {
+    if (it.label.indexOf('خد') === 0) { startJob(); return; }
+    say('في شغل توصيل وسواقة — خد الشغلانة وابدأ');
+    return;
+  }
   if (s.id === 'estate') { say('الشقة غرفتين ومطبخ — كلم صاحب المكتب'); return; }
   say('اشتريت ' + it.label + ' — بالهنا', true);
 }
@@ -661,6 +676,97 @@ function openService(s) {
     fn: () => svcDo(s, it),
   }));
   openPanel(s.name, rows);
+}
+
+/* ---------- محل بتملكه ---------- */
+const myshop = { owned: false, earned: 0, lastHour: -1, price: 60 };
+function updateMyShop() {
+  if (!myshop.owned) return;
+  const hour = Math.floor(clockMin / 60);
+  if (hour === myshop.lastHour) return;
+  myshop.lastHour = hour;
+  points += 2;
+  myshop.earned += 2;
+  updateHud();
+}
+function openMyShop() {
+  if (myshop.owned) return;
+  if (points < myshop.price) { toast('محتاج ' + ar(myshop.price) + ' نقطة عشان تفتح المحل', 2200); return; }
+  points -= myshop.price;
+  myshop.owned = true;
+  myshop.lastHour = Math.floor(clockMin / 60);
+  updateHud();
+  toast('مبروك! المحل بقى بتاعك — بيكسبك نقطتين كل ساعة', 2800);
+  beep(880, 0.12, 'sine', 0.1);
+  beep(1170, 0.16, 'sine', 0.09, 0.12);
+}
+
+/* ---------- شغل التوصيل (زي أوبر) ---------- */
+const JOB_SPOTS = [
+  { x: 15, z: -8.8 }, { x: 45, z: -8.8 }, { x: -45, z: -8.8 }, { x: 15, z: 51.2 },
+  { x: -45, z: 21.2 }, { x: -15, z: -38.8 }, { x: 45, z: 68.8 }, { x: -15, z: 51.2 },
+];
+const job = { active: false, target: null, done: 0, need: 3, marker: null };
+function jobMarkerMesh() {
+  if (job.marker) return job.marker;
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.16, 8, 26),
+    new THREE.MeshStandardMaterial({ color: 0xf2d472, emissive: 0xc9a227, emissiveIntensity: 1.2 }));
+  ring.rotation.x = -Math.PI / 2;
+  g.add(ring);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 14, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xf2d472, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+  beam.position.y = 7;
+  g.add(beam);
+  world.add(g);
+  job.marker = g;
+  return g;
+}
+function nextJobTarget() {
+  const cur = job.target;
+  let pick = JOB_SPOTS[Math.floor(Math.random() * JOB_SPOTS.length)];
+  let guard = 0;
+  while (cur && pick.x === cur.x && pick.z === cur.z && guard++ < 8) {
+    pick = JOB_SPOTS[Math.floor(Math.random() * JOB_SPOTS.length)];
+  }
+  job.target = { x: pick.x, z: pick.z };
+  const m = jobMarkerMesh();
+  m.position.set(pick.x, 0.12, pick.z);
+  m.visible = true;
+}
+function startJob() {
+  if (job.active) { toast('انت شغال أصلاً — ' + ar(job.need - job.done) + ' مشاوير فاضلة', 2200); return; }
+  job.active = true;
+  job.done = 0;
+  job.need = 3;
+  nextJobTarget();
+  closePanel();
+  toast('خدت شغلانة توصيل — ' + ar(job.need) + ' مشاوير. العلامة الذهبية على الخريطة', 3000);
+  beep(760, 0.1, 'triangle', 0.09);
+}
+function finishJob() {
+  job.active = false;
+  job.target = null;
+  if (job.marker) job.marker.visible = false;
+  points += 15;
+  updateHud();
+  toast('خلصت الشغلانة كلها — ' + ar(15) + ' نقطة زيادة', 2600);
+  beep(880, 0.12, 'sine', 0.1);
+  beep(1170, 0.14, 'sine', 0.09, 0.12);
+}
+function updateJob() {
+  if (!job.active || !job.target) return;
+  const px = mode === 'walk' ? walkState.pos.x : carState.pos.x;
+  const pz = mode === 'walk' ? walkState.pos.z : carState.pos.z;
+  if (Math.hypot(px - job.target.x, pz - job.target.z) < 6) {
+    job.done++;
+    points += 10;
+    updateHud();
+    missionEvent('deliver');
+    beep(900, 0.1, 'sine', 0.09);
+    if (job.done >= job.need) finishJob();
+    else { toast('توصيلة ' + ar(job.done) + ' من ' + ar(job.need) + ' — +١٠ نقط', 2200); nextJobTarget(); }
+  }
 }
 
 /* بنزين حقيقي */
@@ -3299,6 +3405,8 @@ function frameBody() {
   if (Math.random() < 0.05) placeSun();
   updateDoor(dt);
   updateCleaners(dt);
+  try { updateJob(); } catch (e) { console.warn('job', e && e.message); }
+  try { updateMyShop(); } catch (e) { console.warn('myshop', e && e.message); }
   if (accident.on) updateAccident(dt);
   if (mode === 'drive' && !accident.on) updateDrive(dt);
   else if (mode === 'walk') updateWalk(dt);
@@ -3442,6 +3550,10 @@ window.__game = {
   openDoor: () => openCarDoor(),
   peds: () => peds.length,
   bumps: () => bumpCount,
+  job: () => ({ active: job.active, done: job.done, need: job.need, target: job.target }),
+  shop: () => ({ ...myshop }),
+  openShop: () => { openMyShop(); return { ...myshop }; },
+  startJob: () => { startJob(); return job.target; },
   setSpeed: (v) => { carState.speed = v; return carState.speed; },
   carY: () => { const v = activeMesh(); return v ? +v.position.y.toFixed(3) : null; },
   bumpList: () => BUMPS.map((b) => ({ x: b.x, z: b.z, axis: b.axis })),
