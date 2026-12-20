@@ -277,6 +277,8 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 #hospital b{font-size:26px;color:#f7e9b8;font-weight:800}
 #hospital span{font-size:16px;color:#a9bcd4;max-width:300px;line-height:1.5}
 body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 214px)}
+body.panelOn #shopPanel .mpCard{margin-top:auto;margin-bottom:6px;max-height:64vh}
+body.panelOn #toast{z-index:96}
 
 #missionBtn{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:24;
   display:flex;align-items:center;gap:6px;border:1px solid rgba(201,162,39,.6);border-radius:999px;
@@ -320,6 +322,12 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 214px)}
 #homeActs button{border:none;border-radius:14px;padding:12px 16px;font-family:inherit;font-size:14.5px;font-weight:800;
   background:linear-gradient(180deg,#eef2f7,#c7d0dc);color:#141c27;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 #homeActs button:active{transform:scale(.97)}
+
+#heliPad{position:fixed;bottom:118px;left:14px;display:flex;flex-direction:column;gap:8px;z-index:22}
+#heliPad.hidden{display:none}
+#heliPad .btn{width:78px;height:44px;border-radius:14px;font-size:15px}
+.btn.heliUp{background:linear-gradient(180deg,#3fb36b,#2b8a51)}
+.btn.heliDown{background:linear-gradient(180deg,#4b8fd8,#2f6bd8)}
 </style>
 </head>
 <body>
@@ -371,6 +379,10 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 214px)}
   <div class="pad">
     <button class="btn brake" data-k="brake">فرامل</button>
     <button class="btn gas" data-k="gas">بنزين</button>
+  </div>
+  <div id="heliPad" class="hidden">
+    <button class="btn heliUp" data-k="up">طلع ▲</button>
+    <button class="btn heliDown" data-k="down">نزل ▼</button>
   </div>
 </div>
 
@@ -560,6 +572,6 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 214px)}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=16.6.1"></script>
+<script type="module" src="game.js?v=16.6.2"></script>
 </body>
 </html>

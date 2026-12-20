@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.6.1';
+import * as THREE from './vendor/three.module.min.js?v=16.6.2';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -10,7 +10,7 @@ const el = {
   moneyVal: $('moneyVal'), moneyPill: $('moneyPill'),
   ramadanBtn: $('ramadanBtn'), ramadanNow: $('ramadanNow'), fastPill: $('fastPill'),
   homeLabel: $('homeLabel'), actionBtn: $('actionBtn'), controls: $('controls'), toast: $('toast'),
-  roomNav: $('roomNav'), hospital: $('hospital'),
+  roomNav: $('roomNav'), hospital: $('hospital'), heliPad: $('heliPad'),
   missionList: $('missionList'), stageNum: $('stageNum'), stageProg: $('stageProg'),
   missionsPanel: $('missionsPanel'), stagesScreen: $('stagesScreen'), stageGrid: $('stageGrid'),
   missionBtn: $('missionBtn'), mpClose: $('mpClose'), mpStages: $('mpStages'), stClose: $('stClose'),
@@ -46,6 +46,24 @@ const arDigits = (s) => (typeof s === 'string' ? s.replace(/[0-9]/g, (c) => AR_D
 /* الأرقام الصغيرة في الرسايل بتتكتب بالكلمات — أوضح للطفل */
 const AR_WORDS = ['صفر', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة', 'عشرة',
   'حداشر', 'اتناشر', 'تلاتاشر', 'أربعتاشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'تمانية عشر', 'تسعة عشر', 'عشرين'];
+const AR_FUSHA = ['صفر', 'واحد', 'اثنين', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة',
+  'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر', 'عشرين'];
+const AR_TENS = { 30: 'ثلاثين', 40: 'أربعين', 50: 'خمسين', 60: 'ستين', 70: 'سبعين', 80: 'ثمانين', 90: 'تسعين' };
+function starWord(n) {
+  if (n === 1) return 'نجمة واحدة';
+  if (n === 2) return 'نجمتين';
+  return wordsFusha(ar(n)) + ' نجوم';
+}
+function wordsFusha(str) {
+  if (typeof str !== 'string') return str;
+  return str.replace(/[٠-٩]+/g, (m) => {
+    let n = 0;
+    for (const c of m) n = n * 10 + AR_IND.indexOf(c);
+    if (n >= 0 && n <= 20) return AR_FUSHA[n];
+    if (AR_TENS[n]) return AR_TENS[n];
+    return m;
+  });
+}
 const AR_IND = '٠١٢٣٤٥٦٧٨٩';
 function wordsSmall(str) {
   if (typeof str !== 'string') return str;
@@ -654,10 +672,11 @@ function openPanel(title, rows) {
     el.shopList.appendChild(b);
   });
   el.shopPanel.classList.remove('hidden');
+  document.body.classList.add('panelOn');
   window.__shopOpenedAt = performance.now();
   beep(700, 0.08, 'sine', 0.08);
 }
-function closePanel() { el.shopPanel.classList.add('hidden'); }
+function closePanel() { el.shopPanel.classList.add('hidden'); document.body.classList.remove('panelOn'); }
 if (el.shopClose) el.shopClose.addEventListener('click', () => { initAudio(); closePanel(); });
 
 function svcDo(s, it) {
@@ -675,10 +694,12 @@ function svcDo(s, it) {
     beep(880, 0.1, 'sine', 0.09);
     if (extra) beep(1170, 0.12, 'sine', 0.08, 0.1);
   };
+  if (s.id === 'bank' && it.label.indexOf('ادفع') === 0) { payBills(); return; }
+  if (s.id === 'bank' && it.label.indexOf('زكاة') > -1) { payZakat(); return; }
   if (s.id === 'bank') {
     if (it.label.indexOf('حوّش') === 0) {
       savings += 10;
-      score(5, 'الأمانة', 'اتحوّش ١٠ نقط في البنك — الأمانة +٥ · رصيدك ' + ar(savings));
+      score(5, 'الأمانة', 'اتحوّش ١٠ نقط في البنك — الأمانة ٥ حسنات · رصيدك ' + ar(savings));
       if (el.shopPoints) el.shopPoints.textContent = ar(points) + ' نقطة';
       return;
     }
@@ -700,8 +721,6 @@ function svcDo(s, it) {
     say('اتفرجت على فيلم — وقت حلو', true);
     return;
   }
-  if (s.id === 'bank' && it.label.indexOf('ادفع') === 0) { payBills(); return; }
-  if (s.id === 'bank' && it.label.indexOf('زكاة') > -1) { payZakat(); return; }
   if (s.id === 'post' && it.label.indexOf('ابعت') === 0) {
     missionEvent('deliver');
     say('بعتّ الطرد — وصل بالسلامة', true);
@@ -736,7 +755,7 @@ function queueAct(good) {
   if (Math.abs(clockMin - lastQueueAt) < 25) { toast('الدور عدّى خلاص — استنى اللي بعده', 1800); return; }
   lastQueueAt = clockMin;
   if (good) score(5, 'احترام النظام', 'استنيت دورك زي الناس — احترام النظام +٥');
-  else score(-5, 'احترام النظام', 'خدت دور حد — احترام النظام −٥');
+  else score(-5, 'احترام النظام', 'خدت دور حد — خصم خمسة من احترام النظام');
 }
 function openService(s) {
   const rows = s.items.map((it) => ({
@@ -838,7 +857,7 @@ function updateJob() {
     job.done++;
     missionEvent('deliver');
     addMoney(5);
-    score(10, 'الأمانة', 'وصّلت الطرد في وقته — الأمانة +' + ar(10) + ' و' + ar(5) + ' جنيه');
+    score(10, 'الأمانة', 'وصّلت الطرد في وقته — الأمانة ' + ar(10) + ' حسنات و' + ar(5) + ' جنيه');
     beep(900, 0.1, 'sine', 0.09);
     if (job.done >= job.need) finishJob();
     else { toast('توصيلة ' + ar(job.done) + ' من ' + ar(job.need) + ' — عشرة نقط زيادة', 2200); nextJobTarget(); }
@@ -1402,6 +1421,49 @@ function buildVan() {
   g.userData.body = body;
   return g;
 }
+function buildHeli() {
+  const g = new THREE.Group();
+  const bodyMat = mat(0x2f6bd8, { roughness: 0.45, metalness: 0.35 });
+  const darkMat = mat(0x1d2024, { roughness: 0.85 });
+  const glassMat = mat(0x9fd8ff, { roughness: 0.15, metalness: 0.2 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.7, 3.1), bodyMat);
+  body.position.set(0, 1.55, 0); body.castShadow = true; g.add(body);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 10), glassMat);
+  nose.scale.set(1, 0.85, 1.05); nose.position.set(0, 1.62, 1.45); g.add(nose);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.95, 0.7), glassMat);
+  cabin.position.set(0, 2.02, 1.1); g.add(cabin);
+  const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 3.4, 8), bodyMat);
+  boom.rotation.x = Math.PI / 2; boom.position.set(0, 1.8, -2.9); g.add(boom);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.0, 0.7), bodyMat);
+  fin.position.set(0, 2.3, -4.35); g.add(fin);
+  const tail = new THREE.Group(); tail.position.set(0.18, 2.32, -4.35); g.add(tail);
+  for (let i = 0; i < 2; i++) {
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.15, 0.16), darkMat);
+    bl.rotation.z = (i * Math.PI) / 2; tail.add(bl);
+  }
+  const rotor = new THREE.Group(); rotor.position.set(0, 2.62, 0); g.add(rotor);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.32, 8), darkMat);
+  rotor.add(hub);
+  for (let i = 0; i < 2; i++) {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 6.2), darkMat);
+    blade.rotation.y = (i * Math.PI) / 2; blade.castShadow = true; rotor.add(blade);
+  }
+  for (const s of [-1, 1]) {
+    const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.0, 8), darkMat);
+    skid.rotation.x = Math.PI / 2; skid.position.set(s * 0.86, 0.55, 0.1); g.add(skid);
+    for (const z of [-0.9, 0.9]) {
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), darkMat);
+      strut.position.set(s * 0.7, 1.0, z); strut.rotation.z = s * 0.18; g.add(strut);
+    }
+  }
+  g.userData.rotor = rotor;
+  g.userData.tailRotor = tail;
+  return g;
+}
+const heli = buildHeli();
+heli.scale.setScalar(0.92);
+heli.visible = false;
+world.add(heli);
 const van = buildVan();
 van.scale.setScalar(0.78);
 van.visible = false;
@@ -1522,7 +1584,7 @@ function dropLitter() {
   m.position.set(walkState.pos.x + Math.sin(walkState.yaw) * 0.7, 0.09, walkState.pos.z + Math.cos(walkState.yaw) * 0.7);
   world.add(m);
   litters.push({ mesh: m, x: m.position.x, z: m.position.z });
-  score(-5, 'النظافة', 'رميت زبالة على الأرض — النظافة −٥ · لمّها وارميها في السلة');
+  score(-5, 'النظافة', 'رميت زبالة على الأرض — خصم خمسة من النظافة · لمّها وارميها في السلة');
   beep(300, 0.14, 'sine', 0.05);
 }
 function nearestLitter(p) {
@@ -2083,7 +2145,7 @@ const FEM_PAIRS = [
   ['شوف', 'شوفي'], ['جرّب', 'جرّبي'], ['كمّل', 'كمّلي'], ['متنساش', 'متتنسيش'],
   ['فوّل', 'فوّلي'], ['وفوّل', 'وفوّلي'], ['نام', 'نامي'], ['اقرا', 'اقري'], ['اقرأ', 'اقري'],
   ['واقرأ', 'واقري'], ['اسمع', 'اسمعي'], ['قول', 'قولي'], ['ذاكر', 'ذاكري'],
-  ['جعان', 'جعانة'], ['تعبان', 'تعبانة'], ['افتح', 'افتحي'], ['اقفل', 'اقفلي'],
+  ['جعان', 'جعانة'], ['تعبان', 'تعبانة'], ['محتاج', 'محتاجة'], ['تتصدّق', 'تتصدّقي'], ['افتح', 'افتحي'], ['اقفل', 'اقفلي'],
   ['اسال', 'اسالي'], ['انزل', 'انزلي'], ['ارمي', 'ارمي'], ['يلا بينا', 'يلا بينا'],
 ];
 const FEM_RE = FEM_PAIRS.map(([a, b]) => [
@@ -2131,7 +2193,7 @@ function payBills() {
   billsDue = 0;
   updateMoneyHud();
   saveMoney();
-  score(5, 'الأمانة', 'دفعت فاتورة ' + ar(paid) + ' جنيه في وقتها — الأمانة +' + ar(5));
+  score(5, 'الأمانة', 'دفعت فاتورة ' + ar(paid) + ' جنيه في وقتها — الأمانة ' + ar(5) + ' حسنات');
 }
 /* الزكاة: ٢.٥٪ من الفلوس لو وصلت النصاب (١٠٠ جنيه في اللعبة) */
 const NISAB = 100;
@@ -2206,7 +2268,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.6.1', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.6.2', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2222,7 +2284,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.6.1', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.6.2', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2349,10 +2411,11 @@ const VEH = {
   car: { radius: 1.35, maxFwd: 12.5, maxRev: 4.5, accel: 9.5, brake: 17, steer: 2.0, dist: 12, height: 4.9 },
   moto: { radius: 0.95, maxFwd: 16.5, maxRev: 3.5, accel: 13, brake: 17, steer: 3.1, dist: 7.8, height: 4.0 },
   van: { radius: 1.3, maxFwd: 10.5, maxRev: 3.2, accel: 6.2, brake: 15, steer: 1.7, dist: 13.5, height: 5.2 },
+  heli: { radius: 1.75, maxFwd: 24, maxRev: 6, accel: 13, brake: 11, steer: 2.3, dist: 17.5, height: 8.2, fly: true },
 };
 const VEH_ORDER = ['car', 'moto', 'van'];
-const VEH_NAME = { car: 'العربية', moto: 'الموتوسيكل', van: 'الفان' };
-const activeMesh = () => (activeVehicle === 'car' ? car : activeVehicle === 'moto' ? moto : van);
+const VEH_NAME = { car: 'العربية', moto: 'الموتوسيكل', van: 'الفان', heli: 'الهليكوبتر' };
+const activeMesh = () => (activeVehicle === 'car' ? car : activeVehicle === 'moto' ? moto : activeVehicle === 'van' ? van : heli);
 /* مواقيت الصلاة: حساب فلكي أوفلاين للقاهرة (الهيئة المصرية العامة للمساحة) */
 function calcPrayerTimes(lat, lon, tzHours, date) {
   const rad = Math.PI / 180;
@@ -2423,8 +2486,8 @@ let prayedCount = 0;
 const GAME_SEC_PER_REAL = 100;   /* يوم اللعبة الكامل ≈ ١٤ دقيقة */
 let cardOpen = false;
 let actionFn = null;
-const keys = { gas: false, brake: false, left: false, right: false };
-const carState = { pos: new THREE.Vector3(HOME.x, 0, HOME.z + 9.5), yaw: 0, speed: 0 };
+const keys = { gas: false, brake: false, left: false, right: false, up: false, down: false };
+const carState = { pos: new THREE.Vector3(HOME.x, 0, HOME.z + 9.5), yaw: 0, speed: 0, alt: 0 };
 const walkState = { pos: new THREE.Vector3(HOME.x + 2.7, 0, HOME.z + 9.5), yaw: -0.7 };
 const CAR_RADIUS = 1.35;
 const MAX_FWD = 12, MAX_REV = 4.5, ACCEL = 9.5, BRAKE = 17, FRICTION = 4.2;
@@ -3101,6 +3164,7 @@ function swapVehicle() {
     nm.position.copy(carState.pos);
     nm.rotation.y = carState.yaw;
     carState.speed = 0;
+    carState.alt = 0;
     beep(520, 0.1, 'triangle', 0.1);
     beep(780, 0.12, 'triangle', 0.09, 0.1);
     toast('ركبت ' + (VEH_NAME[other] || 'مركبة'), 1600);
@@ -3123,16 +3187,18 @@ function enterVehicle() {
   carState.pos.copy(car.position);
   if (activeVehicle === 'car' && !learned.has('ride')) showCard('ride', { label: 'يلا بينا' });
   else if (activeVehicle === 'car') toast('متنساش: سبحان الذي سخر لنا هذا…', 2200);
+  else if (activeVehicle === 'heli') toast('الهليكوبتر — دوس طلع فوق عشان تطير', 2400);
   else toast('خد بالك في السواقة', 1800);
 }
 
 function dismount() {
   if (mode !== 'drive') return;
   carState.speed = 0;
+  carState.alt = 0;
   mode = 'walk';
   avatar.visible = true;
   placeAvatar();
-  setAction('اركب ' + (activeVehicle === 'car' ? 'العربية' : 'الموتوسيكل'), enterVehicle);
+  setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle);
   el.controls.classList.add('hidden');
   el.walkPad.classList.remove('hidden');
   el.exitBtn.classList.add('hidden');
@@ -3250,7 +3316,7 @@ function completePrayer(place) {
     setAction(null);
     el.prayerBar.classList.add('hidden');
     document.body.classList.remove('prayerOn');
-    if (el.prayerGive) { el.prayerGive.textContent = 'اتصدّق ٥ نقط'; el.prayerGive.disabled = false; }
+    if (el.prayerGive) { el.prayerGive.textContent = fem('اتصدّق ٥ نقط'); el.prayerGive.disabled = false; }
     const name = prayerDue ? prayerDue.name : 'السنة';
     el.prayerDoneTitle.textContent = prayerDue ? `صليت ${name}` : (place === 'home' ? 'صليت في أوضتك' : 'صليت في الجامع');
     const reward = prayerDue ? (prayerDue.jumu ? 30 : 20) : 8;
@@ -3267,7 +3333,7 @@ function completePrayer(place) {
     }
     updateHud();
     updateHudClock();
-    el.prayerDoneText.innerHTML = `تقبل الله<br>${wordsSmall(ar(starReward))} نجوم و ${wordsSmall(ar(reward))} نقطة`;
+    el.prayerDoneText.innerHTML = `تقبل الله<br>${starWord(starReward)} و${wordsFusha(ar(reward))} نقطة`;
     el.prayerDone.classList.remove('hidden');
     window.__prayerDoneAt = performance.now();
     if (!muted) { try { const full = new Audio('audio/game-adhan-full.mp3'); full.volume = 0.9; full.play().catch(() => {}); } catch (e) {} }
@@ -3678,7 +3744,7 @@ function updateDrive(dt) {
       carState.speed = Math.abs(carState.speed) <= f ? 0 : carState.speed - Math.sign(carState.speed) * f;
     }
     if (Math.abs(carState.speed) > 0.35) {
-      fuel = Math.max(0, fuel - dt * 0.32);
+      fuel = Math.max(0, fuel - dt * (V.fly ? 0.5 : 0.32));
       updateFuelHud();
     }
     if (fuel <= 0) {
@@ -3694,8 +3760,15 @@ function updateDrive(dt) {
     }
     carState.pos.x += Math.sin(carState.yaw) * carState.speed * dt;
     carState.pos.z += Math.cos(carState.yaw) * carState.speed * dt;
-    resolveCollisions(carState.pos, V.radius);
+    if (V.fly) {
+      const lift = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+      if (lift !== 0) carState.alt = clamp(carState.alt + lift * 9 * dt, 0, 42);
+      else if (carState.alt > 0.02) carState.alt = Math.max(0, carState.alt - 1.4 * dt);
+    }
+    const airborne = V.fly && carState.alt > 2.2;
+    if (!airborne) resolveCollisions(carState.pos, V.radius);
     for (const b of BUMPS) {
+      if (airborne) break;
       if (b.cool > 0) b.cool -= dt;
       const dx = Math.abs(carState.pos.x - b.x), dz = Math.abs(carState.pos.z - b.z);
       const onIt = b.axis === 'z' ? (dx < ROAD_HALF - 0.4 && dz < 1.25) : (dz < ROAD_HALF - 0.4 && dx < 1.25);
@@ -3717,6 +3790,11 @@ function updateDrive(dt) {
 
   const vm = activeMesh();
   vm.position.copy(carState.pos);
+  if (carState.alt > 0) vm.position.y = carState.alt;
+  if (vm.userData.rotor) {
+    vm.userData.rotor.rotation.y += dt * (7 + Math.abs(carState.speed) * 1.3);
+    if (vm.userData.tailRotor) vm.userData.tailRotor.rotation.x += dt * 24;
+  }
   if (carBounce > 0.002) { vm.position.y = carState.pos.y + carBounce; carBounce = Math.max(0, carBounce - dt * 1.4); }
   else carBounce = 0;
   vm.rotation.y = carState.yaw;
@@ -3731,11 +3809,11 @@ function updateDrive(dt) {
   }
   (vm.userData.wheels || []).forEach((w) => { w.rotation.x -= carState.speed * dt * 1.6; });
 
-  const dist = V.dist, height = V.height;
+  const dist = Math.min(V.dist + carState.alt * 0.42, 34), height = V.height + carState.alt * 0.8;
   const bx = carState.pos.x - Math.sin(carState.yaw) * dist;
   const bz = carState.pos.z - Math.cos(carState.yaw) * dist;
   let cx2 = bx, cy2 = height, cz2 = bz;
-  const clearT = camClearT(carState.pos.x, carState.pos.z, bx, bz);
+  const clearT = V.fly && carState.alt > 3 ? 1 : camClearT(carState.pos.x, carState.pos.z, bx, bz);
   if (clearT < 1) {
     cy2 = height + 2.6;
     if (camClearT(carState.pos.x, carState.pos.z, bx, bz) < 1) {
@@ -3761,7 +3839,7 @@ function updateDrive(dt) {
     lastPuff = nowP;
     puff(carState.pos.x - Math.sin(carState.yaw) * 2.1, 0.55, carState.pos.z - Math.cos(carState.yaw) * 2.1);
   }
-  camTarget.set(carState.pos.x + Math.sin(carState.yaw) * 2.2, 1.5, carState.pos.z + Math.cos(carState.yaw) * 2.2);
+  camTarget.set(carState.pos.x + Math.sin(carState.yaw) * 2.2, 1.5 + carState.alt * 0.95, carState.pos.z + Math.cos(carState.yaw) * 2.2);
   cam.lookAt(camTarget);
 
   if (engineGain && !muted) {
@@ -4155,9 +4233,9 @@ function roadSafety() {
       score(5, 'سلامتك', 'عديت من الخطوط — سلامتك +٥');
     }
   } else if (mode === 'drive') {
-    if (offRoad(carState.pos) && Math.abs(carState.speed) > 2.2 && now - lastPaveAt > 10000) {
+    if (!(VEH[activeVehicle].fly && carState.alt > 2) && offRoad(carState.pos) && Math.abs(carState.speed) > 2.2 && now - lastPaveAt > 10000) {
       lastPaveAt = now;
-      score(-5, 'سلامة الطريق', 'سواقة على الرصيف — سلامة الطريق −٥ · ارجع للشارع');
+      score(-5, 'سلامة الطريق', 'سواقة على الرصيف — خصم خمسة من سلامة الطريق · ارجع للشارع');
     }
   }
 }
@@ -4215,7 +4293,7 @@ function greetGranny() {
   if (lastRahmDay === dayNum) { toast('سلّمت على ست الكل النهاردة — تاني بكرة', 2000); return; }
   lastRahmDay = dayNum;
   save.rahmDay = dayNum;
-  score(10, 'صلة الرحم', 'وصلت ست الكل وسلّمت عليها — صلة الرحم +' + ar(10));
+  score(10, 'صلة الرحم', 'وصلت ست الكل وسلّمت عليها — صلة الرحم ' + ar(10) + ' حسنات');
   try { beep(560, 0.1, 'sine', 0.07); beep(840, 0.12, 'sine', 0.07, 0.1); } catch (e) {}
 }
 
@@ -4253,7 +4331,7 @@ function eatFood(amount, label) {
   hunger = Math.min(100, hunger + amount);
   energy = Math.min(100, energy + Math.round(amount * 0.25));
   lifeBars();
-  toast(label + ' — الأكل +' + ar(amount), 2200);
+  toast(label + ' — الأكل ' + ar(amount) + ' طاقة زيادة', 2200);
 }
 /* ---------- المدرسة والحصص والدرجات ---------- */
 const SCHOOL = { x: 75, z: 41, doorZ: 47.6 };
@@ -4332,7 +4410,7 @@ function schoolFinish(correct) {
   persist();
   const mark = correct === 3 ? 'ممتاز' : correct === 2 ? 'جيد جداً' : correct === 1 ? 'مقبول' : 'محتاج تراجع';
   closePanel();
-  if (correct > 0) score(correct * 5, 'العلم', 'خلصت الحصة: ' + ar(correct) + ' من ٣ (' + mark + ') — العلم +' + ar(correct * 5));
+  if (correct > 0) score(correct * 5, 'العلم', 'خلصت الحصة: ' + ar(correct) + ' من ٣ (' + mark + ') — العلم ' + ar(correct * 5) + ' نقط');
   else toast('خلصت الحصة: ٠ من ٣ — ' + mark + '. متزعلش، ذاكر وشوفك بكرة', 3000);
   toast('خدت واجب — اعمله في أوضتك', 2600);
 }
@@ -4420,7 +4498,7 @@ function parentAnswer(kind) {
       parentState.nudgeT = setTimeout(() => {
         if (!parentState.pending) return;
         parentState.pending = null;
-        score(-2, 'بر الوالدين', 'قلت حاضر ونسيت — بر الوالدين −٢ · ' + l.who + ' زعلانة شوية');
+        score(-2, 'بر الوالدين', 'قلت حاضر ونسيت — خصم اثنين من بر الوالدين · ' + l.who + ' زعلانة شوية');
       }, 25000);
     }, 45000);
   } else if (kind === 'later') {
@@ -4429,7 +4507,7 @@ function parentAnswer(kind) {
   } else {
     const word = l.who === 'ماما' ? 'أمك' : 'باباك';
     const feel = l.who === 'ماما' ? 'يفرّحها' : 'يفرّحه';
-    score(-10, 'بر الوالدين', 'زعقت ل' + word + ' — بر الوالدين −١٠ · الكلام الحلو مع ' + l.who + ' هو اللي ' + feel);
+    score(-10, 'بر الوالدين', 'زعقت ل' + word + ' — خصم عشرة من بر الوالدين · الكلام الحلو مع ' + l.who + ' هو اللي ' + feel);
     parentState.rudeUntil = now + 40000;
     parentState.cooldown = now + 40000;
     /* باب الإصلاح: يعتذر ويعمل اللي اتطلب */
@@ -4493,6 +4571,7 @@ function syncControls() {
   el.mountBtn.classList.toggle('hidden', !(driving || walking));
   if (el.litterBtn) el.litterBtn.classList.toggle('hidden', !walking);
   el.hornBtn.classList.toggle('hidden', !driving);
+  if (el.heliPad) el.heliPad.classList.toggle('hidden', !(driving && activeVehicle === 'heli'));
   document.body.classList.toggle('walking', walking);
   if (el.missionBtn) {
     el.missionBtn.classList.toggle('hidden', !(mode === 'drive' || mode === 'walk' || mode === 'room'));
@@ -4660,6 +4739,11 @@ window.__game = {
   get cardOpen() { return cardOpen; },
   get fps() { return lastFps; },
   carPos: () => ({ x: carState.pos.x, z: carState.pos.z, yaw: carState.yaw, speed: carState.speed }),
+  vehicle: () => activeVehicle,
+  alt: () => carState.alt,
+  swap: () => swapVehicle(),
+  enter: () => enterVehicle(),
+  dismount: () => dismount(),
   press: (k, v) => { keys[k] = v; },
   tapAction: () => { if (actionFn) actionFn(); },
   teleport: (x, z, yaw) => { carState.pos.set(x, 0, z); carState.speed = 0; if (typeof yaw === 'number') carState.yaw = yaw; },
@@ -4695,6 +4779,7 @@ window.__game = {
   uiState: () => ({ mode, ctrl: !el.controls.classList.contains('hidden'), walk: !el.walkPad.classList.contains('hidden'), exit: !el.exitBtn.classList.contains('hidden'), fade: el.fade.classList.contains('on'), stop: !el.prayerStop.classList.contains('hidden'), done: !el.prayerDone.classList.contains('hidden') }),
   fadeOn: () => el.fade.classList.contains('on'),
   shopOpen2: () => !el.shopPanel.classList.contains('hidden'),
+  openSvc: (id) => { const sv = SERVICES.find((x) => x.id === id); if (sv) openService(sv); return !!sv; },
   vehicle: () => activeVehicle,
   forcePrayer: () => { nextPrayerIdx = 3; clockMin = PRAYERS[3].at - 0.5; },
   forceDhuhr: () => { nextPrayerIdx = 1; clockMin = PRAYERS[1].at - 0.5; updateHudClock(); return PRAYERS[1].name; },
