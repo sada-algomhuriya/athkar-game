@@ -1,12 +1,13 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=15.8';
+import * as THREE from './vendor/three.module.min.js?v=15.9';
 
 const $ = (id) => document.getElementById(id);
 const el = {
   canvas: $('scene'), hud: $('hud'), starCount: $('starCount'), pointCount: $('pointCount'),
   dhikrCount: $('dhikrCount'), muteBtn: $('muteBtn'), muteIco: $('muteIco'), homeBtn: $('homeBtn'),
+  moneyVal: $('moneyVal'), moneyPill: $('moneyPill'),
   homeLabel: $('homeLabel'), actionBtn: $('actionBtn'), controls: $('controls'), toast: $('toast'),
   roomNav: $('roomNav'), hospital: $('hospital'),
   missionList: $('missionList'), stageNum: $('stageNum'), stageProg: $('stageProg'),
@@ -578,7 +579,7 @@ const SERVICES = [
   { id: 'hospital', name: 'المستشفى', x: 45, z: 15, wall: 0xf7f2f2, roof: 0xb44a4a, sign: 0xd86f6f,
     items: [{ label: 'اطمن على نفسك', cost: 0 }, { label: 'اسأل على حد', cost: 0 }] },
   { id: 'bank', name: 'البنك', x: -45, z: 45, wall: 0xf2f4f8, roof: 0x3f5f8f, sign: 0x6f8fc0,
-    items: [{ label: 'حوّش ١٠ نقط', cost: 10 }, { label: 'اسحب ١٠ نقط', cost: 0 }, { label: 'اعرف رصيدك', cost: 0 }] },
+    items: [{ label: 'ادفع فاتورة الكهربا والماية', cost: 0 }, { label: 'حوّش ١٠ نقط', cost: 10 }, { label: 'اعرف رصيدك', cost: 0 }] },
   { id: 'post', name: 'البريد', x: 45, z: -45, wall: 0xf5efd9, roof: 0xc9a227, sign: 0xe0bb4a,
     items: [{ label: 'ابعت طرد', cost: 3 }, { label: 'اسأل على جواب', cost: 0 }] },
   { id: 'library', name: 'المكتبة', x: -15, z: -45, wall: 0xefe6d6, roof: 0x7a5a3b, sign: 0xa8825a,
@@ -681,6 +682,7 @@ function svcDo(s, it) {
     say('اتفرجت على فيلم — وقت حلو', true);
     return;
   }
+  if (s.id === 'bank' && it.label.indexOf('ادفع') === 0) { payBills(); return; }
   if (s.id === 'post' && it.label.indexOf('ابعت') === 0) {
     missionEvent('deliver');
     say('بعتّ الطرد — وصل بالسلامة', true);
@@ -801,8 +803,11 @@ function finishJob() {
   job.target = null;
   if (job.marker) job.marker.visible = false;
   points += 15;
+  wallet += 25;
+  updateMoneyHud();
+  saveMoney();
   updateHud();
-  toast('خلصت الشغلانة كلها — ' + ar(15) + ' نقطة زيادة', 2600);
+  toast('خلصت الشغلانة — ' + ar(15) + ' نقطة و' + ar(25) + ' جنيه', 3000);
   beep(880, 0.12, 'sine', 0.1);
   beep(1170, 0.14, 'sine', 0.09, 0.12);
 }
@@ -813,7 +818,8 @@ function updateJob() {
   if (Math.hypot(px - job.target.x, pz - job.target.z) < 6) {
     job.done++;
     missionEvent('deliver');
-    score(10, 'الأمانة', 'وصّلت الطرد في وقته — الأمانة +' + ar(10));
+    addMoney(5);
+    score(10, 'الأمانة', 'وصّلت الطرد في وقته — الأمانة +' + ar(10) + ' و' + ar(5) + ' جنيه');
     beep(900, 0.1, 'sine', 0.09);
     if (job.done >= job.need) finishJob();
     else { toast('توصيلة ' + ar(job.done) + ' من ' + ar(job.need) + ' — +١٠ نقط', 2200); nextJobTarget(); }
@@ -1933,6 +1939,38 @@ let points = 0;
 /* ---------- حسناتك: نظام القيم (خير وشر) ---------- */
 let hasanat = (save && typeof save.hasanat === 'number') ? save.hasanat : 0;
 let dayNum = (save && typeof save.dayNum === 'number') ? save.dayNum : 0;
+/* الفلوس: محفظة + فواتير */
+let wallet = (save && typeof save.wallet === 'number') ? save.wallet : 40;
+let billsDue = (save && typeof save.billsDue === 'number') ? save.billsDue : 0;
+function saveMoney() { save.wallet = wallet; save.billsDue = billsDue; persist(); }
+function updateMoneyHud() {
+  if (el.moneyVal) el.moneyVal.textContent = ar(wallet);
+  if (el.moneyPill) el.moneyPill.classList.toggle('due', billsDue > 0);
+}
+function addMoney(n, msg) {
+  wallet = Math.max(0, wallet + n);
+  updateMoneyHud();
+  saveMoney();
+  if (msg) toast(msg, 2400);
+}
+function payBills() {
+  if (billsDue <= 0) { toast('مفيش فواتير عليك دلوقتي — تمام', 2200); return; }
+  if (wallet < billsDue) { toast('محتاج ' + ar(billsDue) + ' جنيه للفاتورة — معاك ' + ar(wallet), 3000); return; }
+  wallet -= billsDue;
+  const paid = billsDue;
+  billsDue = 0;
+  updateMoneyHud();
+  saveMoney();
+  score(5, 'الأمانة', 'دفعت فاتورة ' + ar(paid) + ' جنيه في وقتها — الأمانة +' + ar(5));
+}
+function rollDay() {
+  dayNum++;
+  if (billsDue > 0) score(-5, 'المسؤولية', 'فاتورة اليوم اللي فات لسه متدفعتش — خصم ' + ar(5));
+  billsDue = 20;
+  updateMoneyHud();
+  saveMoney();
+  toast('فاتورة جديدة ' + ar(20) + ' جنيه — ادفعها من البنك', 3200);
+}
 function saveScore() {
   save.hasanat = hasanat;
   save.dayNum = dayNum;
@@ -1970,7 +2008,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=15.8', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=15.9', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1986,7 +2024,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=15.8', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=15.9', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2266,6 +2304,7 @@ function updateHud() {
   el.starCount.textContent = ar(starsCollected);
   el.pointCount.textContent = ar(points);
   if (el.hasanatVal) el.hasanatVal.textContent = ar(hasanat);
+  updateMoneyHud();
   el.dhikrCount.textContent = `${ar(learned.size)}/${ar(ADHKAR.adhkar.length)}`;
 }
 
@@ -2521,7 +2560,7 @@ function doSleepOnBed() {
   el.fade.classList.add('on');
   setTimeout(() => {
     clockMin = (clockMin + 480) % 1440;
-    if (clockMin < 480) dayNum++;
+    if (clockMin < 480) rollDay();
     updateHudClock();
     updateDayNight();
     points += 6;
@@ -3161,7 +3200,7 @@ function updateDayNight() {
 function updatePrayerClock(dt) {
   if (mode !== 'drive' && mode !== 'walk') return;
   clockMin += (dt * GAME_SEC_PER_REAL) / 60;
-  if (clockMin >= 1440) { clockMin -= 1440; dayNum++; saveScore(); }
+  if (clockMin >= 1440) { clockMin -= 1440; rollDay(); saveScore(); }
   if (!prayerDue && nextPrayerIdx >= 0) {
     const p = PRAYERS[nextPrayerIdx];
     if (clockMin >= p.at) firePrayer();
@@ -4368,6 +4407,10 @@ window.__game = {
   parentAsk: () => { parentAsk(true); return parentState.cur ? parentState.cur.line : null; },
   school: () => ({ open: schoolOpenTime(), report: reportText(), homework: save.homework === dayNum, clock: Math.round(clockMin) }),
   life: () => ({ hunger: Math.round(hunger), energy: Math.round(energy) }),
+  money: () => ({ wallet, bills: billsDue, points, hasanat }),
+  payBills: () => { payBills(); return { wallet, bills: billsDue, points, hasanat }; },
+  addMoney: (n) => { addMoney(n || 10); return wallet; },
+  newDay: () => { rollDay(); return { day: dayNum, bills: billsDue, hasanat }; },
   setLife: (h, e) => { if (typeof h === 'number') hunger = h; if (typeof e === 'number') energy = e; lifeBars(); return { hunger, energy }; },
   eat: (n) => { eatFood(n || 30, 'أكلت'); return { hunger: Math.round(hunger), energy: Math.round(energy) }; },
   card: (id) => { showCard(id); return cardOpen; },
