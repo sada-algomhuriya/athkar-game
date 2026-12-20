@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=14.3';
+import * as THREE from './vendor/three.module.min.js?v=14.4';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -320,6 +320,37 @@ let carBounce = 0;
   });
 })();
 
+
+/* ---------- عربيات واقفة على الأرصفة ---------- */
+(function buildParkedCars() {
+  const colors = [0x3f6f8f, 0xb4553f, 0x4f7a4a, 0xd8c27a, 0x8a5a3b, 0x5b5f6a, 0xc9a227, 0x7a3f4a];
+  const spots = [
+    [8.6, -6, 0], [-8.6, 8, 0], [22, -8.6, Math.PI / 2], [-22, 8.6, Math.PI / 2],
+    [8.6, 26, 0], [-8.6, -26, 0], [38, -8.6, Math.PI / 2], [-38, 8.6, Math.PI / 2],
+    [8.6, 44, 0], [-8.6, -44, 0],
+  ];
+  spots.forEach(([x, z, rot], i) => {
+    const g = new THREE.Group();
+    const col = colors[i % colors.length];
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.75, 4.2), mat(col));
+    body.position.y = 0.72; body.castShadow = true; g.add(body);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.7, 2.1), mat(0xdfe9f2));
+    cab.position.set(0, 1.38, -0.15); g.add(cab);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.12, 2.16), mat(col));
+    roof.position.set(0, 1.76, -0.15); g.add(roof);
+    [[-0.95, 1.35], [0.95, 1.35], [-0.95, -1.35], [0.95, -1.35]].forEach(([wx, wz]) => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 10), mat(0x22262b));
+      w.rotation.z = Math.PI / 2;
+      w.position.set(wx, 0.34, wz);
+      g.add(w);
+    });
+    g.position.set(x, 0, z);
+    g.rotation.y = rot;
+    world.add(g);
+    const swap = Math.abs(Math.sin(rot)) > 0.5;
+    addCollider(x, z, swap ? 4.4 : 2.3, swap ? 2.3 : 4.4);
+  });
+})();
 
 /* ---------- بيوت ومباني ---------- */
 const HOME = { x: -15.5, z: -18, doorZ: -15 };
