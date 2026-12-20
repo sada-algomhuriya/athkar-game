@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=15.1';
+import * as THREE from './vendor/three.module.min.js?v=15.3';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -790,7 +790,7 @@ function refuel() {
 function openStation() {
   openPanel('محطة البنزين', [
     { label: 'فوّل بنزين', cost: 20, fn: refuel },
-    { label: activeVehicle === 'car' ? 'بدّل: اركب الموتوسيكل' : 'بدّل: اركب العربية', fn: () => { swapVehicle(); closePanel(); } },
+    { label: 'بدّل المركبة', fn: () => { swapVehicle(); closePanel(); } },
   ]);
 }
 (function buildStation() {
@@ -1233,6 +1233,41 @@ function buildMoto() {
   return g;
 }
 const moto = buildMoto();
+
+/* فان نقل (عربية تالتة) */
+function buildVan() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.5, 5.1), mat(0xe8eef4, { roughness: 0.55, metalness: 0.15 }));
+  body.position.y = 1.35; body.castShadow = true; g.add(body);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.28, 5.14), mat(0x3f6f8f));
+  stripe.position.y = 1.1; g.add(stripe);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 1.5), mat(0xf4f7fa));
+  cab.position.set(0, 2.25, 1.7); g.add(cab);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.42, 1.2), mat(0x27405c, { roughness: 0.15, metalness: 0.5 }));
+  glass.position.set(0, 2.3, 1.8); g.add(glass);
+  const wheelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.36, 10);
+  const wheelMat = mat(0x1d2024, { roughness: 0.9 });
+  const wheels = [];
+  [[-1.05, 1.7], [1.05, 1.7], [-1.05, -1.6], [1.05, -1.6]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.rotation.z = Math.PI / 2; w.position.set(x, 0.5, z); w.castShadow = true;
+    g.add(w); wheels.push(w);
+  });
+  const lightMat = new THREE.MeshStandardMaterial({ color: 0xfff6cc, emissive: 0xffe680, emissiveIntensity: 1 });
+  [-0.75, 0.75].forEach((x) => {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.24, 0.1), lightMat);
+    l.position.set(x, 1.0, 2.56); g.add(l);
+  });
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(2.3, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.02; g.add(blob);
+  g.userData.wheels = wheels;
+  g.userData.body = body;
+  return g;
+}
+const van = buildVan();
+van.scale.setScalar(0.78);
+van.visible = false;
+world.add(van);
 moto.scale.setScalar(1.14);
 moto.visible = false;
 world.add(moto);
@@ -1826,7 +1861,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=14.1', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=15.3', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1842,7 +1877,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=14.1', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=15.3', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1968,8 +2003,11 @@ let activeVehicle = 'car';
 const VEH = {
   car: { radius: 1.35, maxFwd: 12.5, maxRev: 4.5, accel: 9.5, brake: 17, steer: 2.0, dist: 12, height: 4.9 },
   moto: { radius: 0.95, maxFwd: 16.5, maxRev: 3.5, accel: 13, brake: 17, steer: 3.1, dist: 7.8, height: 4.0 },
+  van: { radius: 1.3, maxFwd: 10.5, maxRev: 3.2, accel: 6.2, brake: 15, steer: 1.7, dist: 11.5, height: 4.9 },
 };
-const activeMesh = () => (activeVehicle === 'car' ? car : moto);
+const VEH_ORDER = ['car', 'moto']; /* الفان جاهز في الكود بس مش داخل النسخة دي — v15.4 */
+const VEH_NAME = { car: 'العربية', moto: 'الموتوسيكل', van: 'الفان' };
+const activeMesh = () => (activeVehicle === 'car' ? car : activeVehicle === 'moto' ? moto : van);
 /* مواقيت الصلاة: حساب فلكي أوفلاين للقاهرة (الهيئة المصرية العامة للمساحة) */
 function calcPrayerTimes(lat, lon, tzHours, date) {
   const rad = Math.PI / 180;
@@ -2047,6 +2085,35 @@ const CAR_RADIUS = 1.35;
 const MAX_FWD = 12, MAX_REV = 4.5, ACCEL = 9.5, BRAKE = 17, FRICTION = 4.2;
 
 car.position.copy(carState.pos);
+function snapWalkCam() {
+  try {
+    const dist = 5.8, height = 3.3;
+    const bx = walkState.pos.x - Math.sin(walkState.yaw) * dist;
+    const bz = walkState.pos.z - Math.cos(walkState.yaw) * dist;
+    const ct = Math.max(3.2 / dist, camClearT(walkState.pos.x, walkState.pos.z, bx, bz) - 0.08);
+    cam.position.set(
+      walkState.pos.x + (bx - walkState.pos.x) * ct,
+      height + (1 - ct) * 2.2,
+      walkState.pos.z + (bz - walkState.pos.z) * ct
+    );
+    cam.lookAt(walkState.pos.x, 1.25, walkState.pos.z);
+  } catch (e) { console.warn('snapWalkCam', e && e.message); }
+}
+function snapDriveCam() {
+  try {
+    const V = VEH[activeVehicle] || VEH.car;
+    const bx = carState.pos.x - Math.sin(carState.yaw) * V.dist;
+    const bz = carState.pos.z - Math.cos(carState.yaw) * V.dist;
+    const minDist = V.radius + 3.6;
+    const ct = Math.max(minDist / V.dist, camClearT(carState.pos.x, carState.pos.z, bx, bz) - 0.08);
+    cam.position.set(
+      carState.pos.x + (bx - carState.pos.x) * ct,
+      Math.min(V.height + (1 - ct) * 2.4, V.height + 2.8),
+      carState.pos.z + (bz - carState.pos.z) * ct
+    );
+    cam.lookAt(carState.pos.x, 1.6, carState.pos.z);
+  } catch (e) { console.warn('snapDriveCam', e && e.message); }
+}
 function placeAvatar() {
   walkState.pos.set(car.position.x + 2.7, 0, car.position.z + 1.5);
   walkState.yaw = -0.7;
@@ -2286,8 +2353,8 @@ function startFree() {
   car.rotation.y = 0;
   avatar.visible = true;
   placeAvatar();
-  setAction('اركب ' + (activeVehicle === 'car' ? 'العربية' : 'الموتوسيكل'), enterVehicle);
-  toast('دوس «اركب العربية» واقرأ الدعاء', 2400);
+  setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle);
+  toast('دوس «اركب» واقرأ دعاء الركوب', 2400);
 }
 
 function enterHome() {
@@ -2477,13 +2544,13 @@ function changeClothes() {
 function leaveHome() {
   doorSound();
   showCard('leave-home', {
-    label: 'اركب العربية',
+    label: `اركب ${VEH_NAME[activeVehicle]}`,
     after: () => {
       fade(() => {
         mode = 'walk';
         avatar.visible = true;
         placeAvatar();
-        setAction('اركب ' + (activeVehicle === 'car' ? 'العربية' : 'الموتوسيكل'), enterVehicle);
+        setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle);
       });
     },
   });
@@ -2643,12 +2710,12 @@ function updateDoor(dt) {
 }
 function openCarDoor() {
   animateDoor(true);
-  setAction('اركب العربية', enterVehicle);
+  setAction(`اركب ${VEH_NAME[activeVehicle]}`, enterVehicle);
   toast('الباب اتفتح — اركب', 1600);
 }
 
 function swapVehicle() {
-  const other = activeVehicle === 'car' ? 'moto' : 'car';
+  const other = VEH_ORDER[(VEH_ORDER.indexOf(activeVehicle) + 1) % VEH_ORDER.length];
   fade(() => {
     activeMesh().visible = false;
     activeVehicle = other;
@@ -2659,7 +2726,7 @@ function swapVehicle() {
     carState.speed = 0;
     beep(520, 0.1, 'triangle', 0.1);
     beep(780, 0.12, 'triangle', 0.09, 0.1);
-    toast(other === 'moto' ? 'ركبت الموتوسيكل' : 'ركبت العربية', 1600);
+    toast('ركبت ' + (VEH_NAME[other] || 'مركبة'), 1600);
   });
 }
 
@@ -2674,6 +2741,7 @@ function enterVehicle() {
   el.hornBtn.classList.remove('hidden');
   if (el.litterBtn) el.litterBtn.classList.add('hidden');
   document.body.classList.remove('walking');
+  snapDriveCam();
   setAction(null);
   carState.pos.copy(car.position);
   if (activeVehicle === 'car' && !learned.has('ride')) showCard('ride', { label: 'يلا بينا' });
@@ -2818,21 +2886,26 @@ function prayerTimeUp() {
   } catch (e) { console.warn('prayerTimeUp', e && e.message); }
 }
 
+let mosquePriorityUntil = 0;
 function goPrayNow() {
   try {
     const wasWalk = mode === 'walk';
+    mosquePriorityUntil = performance.now() + 12000;
     el.prayerStop.classList.add('hidden');
-    carState.pos.set(MOSQUE.x, 0, MOSQUE.doorZ + 2.2);
-    carState.yaw = Math.PI;
+    /* نوقف العربية بعيد عن باب الجامع شوية عشان زرار الجامع يبان على طول */
+    carState.pos.set(MOSQUE.x - 10, 0, MOSQUE.doorZ - 7);
+    carState.yaw = 0;
     carState.speed = 0;
     const vm = activeMesh();
     if (vm) { vm.position.copy(carState.pos); vm.rotation.y = carState.yaw; }
     mode = wasWalk ? 'walk' : 'drive';
     if (wasWalk) {
-      walkState.pos.set(MOSQUE.x, 0, MOSQUE.doorZ + 2.6);
-      walkState.yaw = Math.PI;
       avatar.visible = true;
       placeAvatar();
+      walkState.pos.set(MOSQUE.x, 0, MOSQUE.doorZ - 9.5);
+      walkState.yaw = 0;
+      avatar.position.copy(walkState.pos);
+      avatar.rotation.y = walkState.yaw;
       el.controls.classList.add('hidden');
       el.walkPad.classList.remove('hidden');
       el.exitBtn.classList.add('hidden');
@@ -2844,6 +2917,12 @@ function goPrayNow() {
       el.exitBtn.classList.remove('hidden');
       document.body.classList.remove('walking');
     }
+    if (wasWalk) {
+      snapWalkCam();
+      /* كاميرا وصول أوسع شوية عشان الجامع واللاعب يبانوا مع بعض */
+      cam.position.set(walkState.pos.x, 5.0, walkState.pos.z - 8.2);
+      cam.lookAt(walkState.pos.x, 3.4, walkState.pos.z + 10);
+    } else snapDriveCam();
     setAction('ادخل الجامع وصلّي', enterMosque);
     toast('وصلت الجامع — دوس «ادخل الجامع وصلّي»', 2200);
   } catch (e) {
@@ -3198,12 +3277,14 @@ function updateDrive(dt) {
   let cx2 = bx, cy2 = height, cz2 = bz;
   const clearT = camClearT(carState.pos.x, carState.pos.z, bx, bz);
   if (clearT < 1) {
-    cy2 = height + 3.5;
+    cy2 = height + 2.6;
     if (camClearT(carState.pos.x, carState.pos.z, bx, bz) < 1) {
-      const ct = Math.max(0.52, clearT - 0.08);
+      /* أدنى مسافة مسموحة خلف العربية عشان الكاميرا ما تدخلش جوه الهيكل */
+      const minDist = V.radius + 3.6;
+      const ct = Math.max(minDist / dist, clearT - 0.08);
       cx2 = carState.pos.x + (bx - carState.pos.x) * ct;
       cz2 = carState.pos.z + (bz - carState.pos.z) * ct;
-      cy2 = height + (1 - ct) * 5.5;
+      cy2 = Math.min(height + (1 - ct) * 2.4, height + 2.8);
     }
   }
   tmpV.set(cx2, cy2, cz2);
@@ -3292,8 +3373,8 @@ function updateWalk(dt) {
   const dist = 5.8, height = 3.3;
   const bx = walkState.pos.x - Math.sin(walkState.yaw) * dist;
   const bz = walkState.pos.z - Math.cos(walkState.yaw) * dist;
-  const ct = Math.max(0.38, camClearT(walkState.pos.x, walkState.pos.z, bx, bz) - 0.08);
-  cam.position.lerp(tmpV.set(walkState.pos.x + (bx - walkState.pos.x) * ct, height + (1 - ct) * 2.2, walkState.pos.z + (bz - walkState.pos.z) * ct), 1 - Math.pow(0.0008, dt));
+  const ctW = Math.max(3.2 / dist, camClearT(walkState.pos.x, walkState.pos.z, bx, bz) - 0.08);
+  cam.position.lerp(tmpV.set(walkState.pos.x + (bx - walkState.pos.x) * ctW, height + (1 - ctW) * 3.2, walkState.pos.z + (bz - walkState.pos.z) * ctW), 1 - Math.pow(0.0008, dt));
   cam.lookAt(walkState.pos.x, 1.25, walkState.pos.z);
   if (engineGain) engineGain.gain.value = 0;
   updatePrompts(walkState.pos, true);
@@ -3314,15 +3395,19 @@ function updatePrompts(p, slow) {
   const dMosque = Math.hypot(p.x - MOSQUE.x, p.z - (MOSQUE.doorZ - 1.4));
   const dStation = Math.hypot(p.x - STATION.x, p.z - (STATION.z + 2));
   const dVehicle = Math.hypot(p.x - carState.pos.x, p.z - carState.pos.z);
+  if (slow && dMosque < 15 && performance.now() < mosquePriorityUntil) {
+    if (actionFn !== enterMosque) setAction(prayerDue ? 'ادخل الجامع وصلّي' : 'ادخل الجامع', enterMosque);
+    return;
+  }
   if (slow && mode === 'walk' && dVehicle < 4.6) {
     if (activeVehicle === 'car') {
       if (!doorTarget) {
         if (actionFn !== openCarDoor) setAction('افتح الباب', openCarDoor);
       } else if (actionFn !== enterVehicle) {
-        setAction('اركب العربية', enterVehicle);
+        setAction(`اركب ${VEH_NAME[activeVehicle]}`, enterVehicle);
       }
     } else if (actionFn !== enterVehicle) {
-      setAction('اركب الموتوسيكل', enterVehicle);
+      setAction(`اركب ${VEH_NAME[activeVehicle]}`, enterVehicle);
     }
   } else if (slow && dMosque < 9) {
     if (actionFn !== enterMosque) setAction(prayerDue ? 'ادخل الجامع وصلّي' : 'ادخل الجامع', enterMosque);
@@ -3513,6 +3598,7 @@ window.__game = {
   teleport: (x, z, yaw) => { carState.pos.set(x, 0, z); carState.speed = 0; if (typeof yaw === 'number') carState.yaw = yaw; },
   walkTo: (x, z, yaw) => { walkState.pos.set(x, 0, z); if (typeof yaw === 'number') walkState.yaw = yaw; },
   walkPos: () => ({ x: walkState.pos.x, z: walkState.pos.z, yaw: walkState.yaw }),
+  camPos: () => ({ x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) }),
   keysNow: () => ({ ...keys }),
   ui: () => ({
     controls: !el.controls.classList.contains('hidden'),
