@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=14.1';
+import * as THREE from './vendor/three.module.min.js?v=14.2';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -38,6 +38,15 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const HQ = /[?&]hq=1/.test(location.search);
 window.__bootStart = performance.now();
+async function fetchT(url, opts, ms) {
+  if (/[?&]nofetch=1/.test(location.search)) throw new Error('offline-sim');
+  const ac = new AbortController();
+  const t = setTimeout(() => { try { ac.abort(); } catch (e) {} }, ms || 6000);
+  try {
+    const o = Object.assign({}, opts || {}, { signal: ac.signal });
+    return await fetch(url, o);
+  } finally { clearTimeout(t); }
+}
 function showFatal(msg) {
   try {
     const boot = document.getElementById('boot');
@@ -52,6 +61,12 @@ function showFatal(msg) {
     if (t) t.style.display = 'none';
   } catch (e) {}
 }
+(function bootWatchdog() {
+  setTimeout(() => {
+    if (window.__gameReady) return;
+    showFatal('اللعبة بتاخد وقت أطول من المتوقع على الشبكة أو الجهاز ده. جرّب تحاول تاني — أو اتأكد إن النت شغال.');
+  }, 16000);
+})();
 (function bootGuards() {
   window.addEventListener('error', (e) => {
     if (window.__gameReady) return;
@@ -513,6 +528,7 @@ function openPanel(title, rows) {
     el.shopList.appendChild(b);
   });
   el.shopPanel.classList.remove('hidden');
+  window.__shopOpenedAt = performance.now();
   beep(700, 0.08, 'sine', 0.08);
 }
 function closePanel() { el.shopPanel.classList.add('hidden'); }
@@ -1630,7 +1646,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=14.1', { cache: 'no-cache' });
+    const res = await fetchT('adhkar.json?v=14.1', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1641,12 +1657,12 @@ async function loadAdhkar() {
   ADHKAR.adhkar.forEach(async (d) => {
     try {
       if (!d.audio) { audioReady[d.id] = false; return; }
-      const r = await fetch(d.audio, { method: 'HEAD' });
+      const r = await fetchT(d.audio, { method: 'HEAD' }, 4000);
       audioReady[d.id] = r.ok;
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=14.1', { cache: 'no-cache' })).json();
+    const cfg = await (await fetchT('config.json?v=14.1', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1664,6 +1680,8 @@ let muted = false;
 let actx = null, engineOsc = null, engineGain = null, engineFilter = null;
 
 function initAudio() {
+  try { initAudioInner(); } catch (e) { console.warn('audio init', e && e.message); } }
+function initAudioInner() {
   if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
@@ -1772,15 +1790,70 @@ const VEH = {
   moto: { radius: 0.95, maxFwd: 16.5, maxRev: 3.5, accel: 13, brake: 17, steer: 3.1, dist: 7.8, height: 4.0 },
 };
 const activeMesh = () => (activeVehicle === 'car' ? car : moto);
-const PRAYERS = [
+/* مواقيت الصلاة: حساب فلكي أوفلاين للقاهرة (الهيئة المصرية العامة للمساحة) */
+function calcPrayerTimes(lat, lon, tzHours, date) {
+  const rad = Math.PI / 180;
+  const d = date || new Date();
+  const start = new Date(d.getFullYear(), 0, 0);
+  const doy = Math.floor((d - start) / 86400000);
+  const gamma = (2 * Math.PI / 365) * (doy - 1);
+  const eqtime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
+    - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+  const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma)
+    - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma)
+    - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+  const noon = 720 - 4 * lon - eqtime + tzHours * 60;
+  const ha = (angleDeg) => {
+    const c = (Math.sin(angleDeg * rad) - Math.sin(lat * rad) * Math.sin(decl)) / (Math.cos(lat * rad) * Math.cos(decl));
+    if (c > 1 || c < -1) return null;
+    return Math.acos(c) / rad;
+  };
+  const fajrH = ha(-19.5), ishaH = ha(-17.5), riseH = ha(-0.833);
+  const asrAngle = Math.atan(1 / (1 + Math.tan(Math.abs(lat * rad - decl)))) / rad;
+  const asrH = ha(asrAngle);
+  if (fajrH == null || ishaH == null || riseH == null || asrH == null) return null;
+  const wrap = (m) => ((Math.round(m) % 1440) + 1440) % 1440;
+  return {
+    fajr: wrap(noon - fajrH * 4),
+    sunrise: wrap(noon - riseH * 4),
+    dhuhr: wrap(noon + 1),
+    asr: wrap(noon + asrH * 4),
+    maghrib: wrap(noon + riseH * 4),
+    isha: wrap(noon + ishaH * 4),
+  };
+}
+const PRAYER_FALLBACK = [
   { name: 'الفجر', at: 5 * 60 + 10 },
   { name: 'الظهر', at: 12 * 60 + 20 },
   { name: 'العصر', at: 15 * 60 + 40 },
   { name: 'المغرب', at: 17 * 60 + 10 },
   { name: 'العشاء', at: 19 * 60 + 30 },
 ];
+let PRAYERS = PRAYER_FALLBACK.map((p) => ({ ...p }));
+let prayerTimesReal = null;
+(function initPrayerTimes() {
+  try {
+    const t = calcPrayerTimes(30.0444, 31.2357, 2);
+    if (!t) return;
+    prayerTimesReal = t;
+    PRAYERS = [
+      { name: 'الفجر', at: t.fajr },
+      { name: 'الظهر', at: t.dhuhr },
+      { name: 'العصر', at: t.asr },
+      { name: 'المغرب', at: t.maghrib },
+      { name: 'العشاء', at: t.isha },
+    ];
+    window.__prayerTimes = t;
+  } catch (e) {
+    console.warn('prayer times fallback', e && e.message);
+  }
+})();
 let clockMin = 16 * 60 + 25;
 let nextPrayerIdx = 3;
+(function fixNextPrayer() {
+  let idx = PRAYERS.findIndex((p) => p.at > clockMin);
+  nextPrayerIdx = idx < 0 ? 0 : idx;
+})();
 let prayerDue = null;
 let prayerGrace = 0;
 let prayedCount = 0;
@@ -2007,7 +2080,16 @@ function goMenu() {
 /* ------------------------------------------------------------------ */
 /* free mode                                                           */
 /* ------------------------------------------------------------------ */
+function forcePlayable() {
+  try {
+    el.prayerStop.classList.add('hidden');
+    el.prayerDone.classList.add('hidden');
+    document.body.classList.remove('prayerOn');
+  } catch (e) {}
+}
+
 function startFree() {
+  forcePlayable();
   renderMissions();
   placeMissionMarker();
   showScreen(null);
@@ -2227,11 +2309,16 @@ function leaveHome() {
   });
 }
 
+let fadeGuard = 0;
 function fade(fn) {
   el.fade.classList.add('on');
+  fadeGuard = performance.now();
   setTimeout(() => {
-    fn();
-    setTimeout(() => el.fade.classList.remove('on'), 120);
+    try { if (typeof fn === 'function') fn(); }
+    catch (e) { console.warn('fade callback error', e && e.message); }
+    finally {
+      setTimeout(() => { el.fade.classList.remove('on'); fadeGuard = 0; }, 120);
+    }
   }, 320);
 }
 
@@ -2457,7 +2544,11 @@ function firePrayerInner() {
   el.prayerText.textContent = `حان وقت صلاة ${p.name}`;
   el.prayerBar.classList.remove('hidden');
   document.body.classList.add('prayerOn');
-  playAdhan(p.name);
+  if (window.__prayerFadeT) clearTimeout(window.__prayerFadeT);
+  window.__prayerFadeT = setTimeout(() => {
+    try { el.prayerBar.classList.add('hidden'); document.body.classList.remove('prayerOn'); } catch (e) {}
+  }, 18000);
+  try { playAdhan(p.name); } catch (e) { console.warn('adhan error', e && e.message); }
   beep(660, 0.2, 'sine', 0.12);
   beep(990, 0.3, 'sine', 0.12, 0.22);
   updateHudClock();
@@ -2477,6 +2568,7 @@ function playAdhan(name) {
 }
 
 function enterMosque() {
+  window.__prayerPrevMode = (mode === 'walk' || mode === 'drive') ? mode : 'walk';
   fade(() => {
     mode = 'prayer';
     el.controls.classList.add('hidden');
@@ -2502,6 +2594,7 @@ function enterMosque() {
     updateHudClock();
     el.prayerDoneText.innerHTML = `تقبل الله 🤲<br>+${ar(starReward)} نجوم و +${ar(reward)} نقطة`;
     el.prayerDone.classList.remove('hidden');
+    window.__prayerDoneAt = performance.now();
     if (!muted) { try { const full = new Audio('audio/game-adhan-full.mp3'); full.volume = 0.9; full.play().catch(() => {}); } catch (e) {} }
     beep(660, 0.14, 'sine', 0.12);
     beep(880, 0.14, 'sine', 0.12, 0.14);
@@ -2510,38 +2603,73 @@ function enterMosque() {
 }
 
 function closePrayerDone() {
-  el.prayerDone.classList.add('hidden');
-  mode = 'drive';
-  el.controls.classList.remove('hidden');
-  el.exitBtn.classList.remove('hidden');
-  toast('يلا كمّل، ربنا يوفقك', 1800);
+  try {
+    el.prayerDone.classList.add('hidden');
+    window.__prayerDoneAt = 0;
+    if (mode !== 'walk' && mode !== 'drive') mode = window.__prayerPrevMode === 'drive' ? 'drive' : 'walk';
+    if (mode === 'drive') {
+      el.controls.classList.remove('hidden');
+      el.walkPad.classList.add('hidden');
+      el.exitBtn.classList.remove('hidden');
+      el.hornBtn.classList.remove('hidden');
+      document.body.classList.remove('walking');
+    } else {
+      el.controls.classList.add('hidden');
+      el.walkPad.classList.remove('hidden');
+      el.exitBtn.classList.add('hidden');
+      el.hornBtn.classList.add('hidden');
+      document.body.classList.add('walking');
+    }
+    if (typeof syncControls === 'function') syncControls();
+    toast('يلا كمّل، ربنا يوفقك', 1800);
+  } catch (e) { console.warn('closePrayerDone', e && e.message); }
 }
 
 function prayerTimeUp() {
-  mode = 'paused';
-  carState.speed = 0;
-  el.controls.classList.add('hidden');
-  el.exitBtn.classList.add('hidden');
-  setAction(null);
-  el.prayerBar.classList.add('hidden');
-  el.prayerStop.classList.remove('hidden');
-  stopNarration();
+  /* مفيش قفل ولا إيقاف: الوقت يعدّي واللعب مكمّل — بنفتكره بس برسالة لطيفة */
+  try {
+    const nm = prayerDue ? prayerDue.name : '';
+    prayerDue = null;
+    prayerGrace = 0;
+    el.prayerBar.classList.add('hidden');
+    document.body.classList.remove('prayerOn');
+    if (nm) toast('فوتت صلاة ' + nm + ' — تقدر تصليها في الجامع في أي وقت', 2600);
+    updateHudClock();
+  } catch (e) { console.warn('prayerTimeUp', e && e.message); }
 }
 
 function goPrayNow() {
-  el.prayerStop.classList.add('hidden');
-  fade(() => {
+  try {
+    const wasWalk = mode === 'walk';
+    el.prayerStop.classList.add('hidden');
     carState.pos.set(MOSQUE.x, 0, MOSQUE.doorZ + 2.2);
     carState.yaw = Math.PI;
     carState.speed = 0;
     const vm = activeMesh();
-    vm.position.copy(carState.pos);
-    vm.rotation.y = carState.yaw;
-    mode = 'drive';
-    el.controls.classList.remove('hidden');
-    el.exitBtn.classList.remove('hidden');
+    if (vm) { vm.position.copy(carState.pos); vm.rotation.y = carState.yaw; }
+    mode = wasWalk ? 'walk' : 'drive';
+    if (wasWalk) {
+      walkState.pos.set(MOSQUE.x, 0, MOSQUE.doorZ + 2.6);
+      walkState.yaw = Math.PI;
+      avatar.visible = true;
+      placeAvatar();
+      el.controls.classList.add('hidden');
+      el.walkPad.classList.remove('hidden');
+      el.exitBtn.classList.add('hidden');
+      el.hornBtn.classList.add('hidden');
+      document.body.classList.add('walking');
+    } else {
+      el.controls.classList.remove('hidden');
+      el.walkPad.classList.add('hidden');
+      el.exitBtn.classList.remove('hidden');
+      document.body.classList.remove('walking');
+    }
     setAction('ادخل الجامع وصلّي', enterMosque);
-  });
+    toast('وصلت الجامع — دوس «ادخل الجامع وصلّي»', 2200);
+  } catch (e) {
+    console.warn('goPrayNow', e && e.message);
+    try { mode = 'walk'; el.walkPad.classList.remove('hidden'); el.controls.classList.add('hidden'); } catch (e2) {}
+  }
 }
 
 /* ---------------- ليل ونهار ---------------- */
@@ -3106,6 +3234,31 @@ function frameBody() {
     renderer.render(world, cam);
   }
 
+  /* شبكة أمان: أي حالة عالقة ترجع للعب خلال ثانيتين */
+  if (window.__stuckSince === undefined) window.__stuckSince = 0;
+  const pausedStuck = (mode === 'paused' || mode === 'prayer') &&
+    el.prayerStop.classList.contains('hidden') && el.prayerDone.classList.contains('hidden');
+  if (pausedStuck) {
+    if (!window.__stuckSince) window.__stuckSince = performance.now();
+    else if (performance.now() - window.__stuckSince > 2000) {
+      window.__stuckSince = 0;
+      mode = avatar.visible ? 'walk' : 'drive';
+      if (mode === 'walk') { el.walkPad.classList.remove('hidden'); el.controls.classList.add('hidden'); }
+      else { el.controls.classList.remove('hidden'); el.walkPad.classList.add('hidden'); el.exitBtn.classList.remove('hidden'); }
+    }
+  } else window.__stuckSince = 0;
+  if (fadeGuard && performance.now() - fadeGuard > 2500) {
+    el.fade.classList.remove('on');
+    fadeGuard = 0;
+  }
+  if (window.__prayerDoneAt && performance.now() - window.__prayerDoneAt > 12000 && !el.prayerDone.classList.contains('hidden')) {
+    window.__prayerDoneAt = 0;
+    try { closePrayerDone(); } catch (e) {}
+  }
+  if (window.__shopOpenedAt && performance.now() - window.__shopOpenedAt > 90000 && el.shopPanel && !el.shopPanel.classList.contains('hidden')) {
+    window.__shopOpenedAt = 0;
+    try { closePanel(); } catch (e) {}
+  }
   if (!window.__gameReady) {
     window.__gameReady = true;
     window.__bootMs = Math.round(performance.now() - window.__bootStart);
@@ -3179,6 +3332,18 @@ window.__game = {
   nightFactor: () => 1 - clamp((Math.sin(((clockMin % 1440) / 1440) * Math.PI * 2 - Math.PI / 2) + 0.18) * 2.6, 0, 1),
   clock: () => clockMin,
   prayer: () => (prayerDue ? prayerDue.name : null),
+  prayerTimes: () => ({ ...(window.__prayerTimes || {}), list: PRAYERS.map((p) => p.name + '=' + p.at) }),
+  firePrayer: () => { try { firePrayer(); return true; } catch (e) { return 'ERR ' + e.message; } },
+  prayerBarShown: () => !el.prayerBar.classList.contains('hidden'),
+  prayerDoneShown: () => !el.prayerDone.classList.contains('hidden'),
+  timeUp: () => { prayerTimeUp(); return mode; },
+  goPrayNow: () => { goPrayNow(); return mode; },
+  closePrayerDone: () => { closePrayerDone(); return mode; },
+  prayerStopShown: () => !el.prayerStop.classList.contains('hidden'),
+  storage: () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = String(localStorage.getItem(k)).slice(0, 40); } return o; },
+  uiState: () => ({ mode, ctrl: !el.controls.classList.contains('hidden'), walk: !el.walkPad.classList.contains('hidden'), exit: !el.exitBtn.classList.contains('hidden'), fade: el.fade.classList.contains('on'), stop: !el.prayerStop.classList.contains('hidden'), done: !el.prayerDone.classList.contains('hidden') }),
+  fadeOn: () => el.fade.classList.contains('on'),
+  shopOpen2: () => !el.shopPanel.classList.contains('hidden'),
   vehicle: () => activeVehicle,
   forcePrayer: () => { nextPrayerIdx = 3; clockMin = PRAYERS[3].at - 0.5; },
   prayed: () => prayedCount,
