@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.0';
+import * as THREE from './vendor/three.module.min.js?v=16.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2081,7 +2081,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.0', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.1', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2097,7 +2097,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.0', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.1', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -3132,7 +3132,7 @@ function completePrayer(place) {
     }
     updateHud();
     updateHudClock();
-    el.prayerDoneText.innerHTML = `تقبل الله 🤲<br>+${ar(starReward)} نجوم و +${ar(reward)} نقطة`;
+    el.prayerDoneText.innerHTML = `تقبل الله<br>+${ar(starReward)} نجوم و +${ar(reward)} نقطة`;
     el.prayerDone.classList.remove('hidden');
     window.__prayerDoneAt = performance.now();
     if (!muted) { try { const full = new Audio('audio/game-adhan-full.mp3'); full.volume = 0.9; full.play().catch(() => {}); } catch (e) {} }
