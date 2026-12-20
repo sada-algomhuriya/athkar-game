@@ -1,13 +1,14 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.2';
+import * as THREE from './vendor/three.module.min.js?v=16.4';
 
 const $ = (id) => document.getElementById(id);
 const el = {
   canvas: $('scene'), hud: $('hud'), starCount: $('starCount'), pointCount: $('pointCount'),
   dhikrCount: $('dhikrCount'), muteBtn: $('muteBtn'), muteIco: $('muteIco'), homeBtn: $('homeBtn'),
   moneyVal: $('moneyVal'), moneyPill: $('moneyPill'),
+  ramadanBtn: $('ramadanBtn'), ramadanNow: $('ramadanNow'), fastPill: $('fastPill'),
   homeLabel: $('homeLabel'), actionBtn: $('actionBtn'), controls: $('controls'), toast: $('toast'),
   roomNav: $('roomNav'), hospital: $('hospital'),
   missionList: $('missionList'), stageNum: $('stageNum'), stageProg: $('stageProg'),
@@ -1999,9 +2000,65 @@ let dayNum = (save && typeof save.dayNum === 'number') ? save.dayNum : 0;
 let gender = (save && (save.gender === 'girl' || save.gender === 'boy')) ? save.gender : null;
 const isGirl = () => gender === 'girl';
 const t = (m, f) => (isGirl() ? f : m);
+/* أيام الأسبوع: يوم ٠ = الجمعة */
+const WEEK_AR = ['الجمعة', 'السبت', 'الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس'];
+const weekdayIdx = () => (((dayNum || 0) % 7) + 7) % 7;
+const isFriday = () => weekdayIdx() === 0;
+
+/* ---------- رمضان والعيد ---------- */
+let ramadan = !!(save && save.ramadan);
+let ramadanDay = (save && typeof save.ramadanDay === 'number' && save.ramadanDay > 0) ? save.ramadanDay : 1;
+let lastIftarDay = (save && typeof save.iftarDay === 'number') ? save.iftarDay : -1;
+function isFasting() {
+  if (!ramadan) return false;
+  const maghrib = (PRAYERS.find((p) => p.name === 'المغرب') || { at: 1019 }).at;
+  return clockMin >= 305 && clockMin < maghrib && lastIftarDay !== ramadanDay;
+}
+function updateFastHud() {
+  if (!el.fastPill) return;
+  el.fastPill.style.display = isFasting() ? '' : 'none';
+  if (el.ramadanNow) el.ramadanNow.textContent = ramadan ? 'يوم ' + ar(ramadanDay) : 'مقفول';
+}
+function setRamadan(on) {
+  ramadan = !!on;
+  save.ramadan = ramadan;
+  if (ramadan) { ramadanDay = 1; save.ramadanDay = 1; lastIftarDay = -1; save.iftarDay = -1; }
+  persist();
+  updateFastHud();
+  toast(ramadan ? 'رمضان كريم! الشهر بدأ — صيام وقيام' : 'رمضان اتقفل', 2600);
+}
+function iftarNow() {
+  if (!ramadan) { toast('مفيش صيام دلوقتي', 1800); return; }
+  const maghrib = (PRAYERS.find((p) => p.name === 'المغرب') || { at: 1019 }).at;
+  if (clockMin < maghrib) { toast('لسه بدرى على المغرب — استنى الأذان', 2400); return; }
+  if (lastIftarDay === ramadanDay) { toast('فطرت النهاردة خلاص — ربنا يتقبل', 2000); return; }
+  lastIftarDay = ramadanDay;
+  save.iftarDay = ramadanDay;
+  hunger = Math.min(100, hunger + 45);
+  energy = Math.min(100, energy + 25);
+  lifeBars();
+  points += 20;
+  hasanat += 5;
+  updateHud();
+  saveScore();
+  updateFastHud();
+  toast('أفطرت — تقبل الله! +' + ar(20) + ' نقطة', 3200);
+  try { showCard('iftar'); } catch (e) {}
+}
+function eidMorning() {
+  ramadan = false;
+  save.ramadan = false;
+  wallet += 50;
+  updateMoneyHud();
+  saveMoney();
+  persist();
+  toast('عيد مبارك! العيدية ' + ar(50) + ' جنيه — كل سنة وانت طيب', 4200);
+  updateFastHud();
+}
 /* صياغة مصرية للمؤنث: كلمات الأمر بتتغير للبنت بشكل طبيعي */
 const FEM_PAIRS = [
   ['خد بالك', 'خدي بالك'], ['انت شغال', 'انتي شغالة'], ['يا بطل', 'يا بطلة'],
+  ['ادخل', 'ادخلي'], ['سلّم', 'سلّمي'], ['اتصدّق', 'اتصدّقي'], ['ارمِ', 'ارمي'], ['اطمن', 'اطمني'], ['اتمرن', 'اتمرني'], ['احجز', 'احجزي'], ['اتفرج', 'اتفرجي'], ['استلف', 'استلفي'], ['اعرف', 'اعرفي'], ['حوّش', 'حوّشي'], ['اسحب', 'اسحبي'], ['ابعت', 'ابعتي'], ['شرب', 'اشربي'], ['اتعشى', 'اتعشي'], ['استحمى', 'استحمي'],
   ['روح', 'روحي'], ['كُل', 'كُلي'], ['خد', 'خدي'], ['اعمل', 'اعملي'], ['اتعلم', 'اتعلمي'],
   ['دوس', 'دوسي'], ['اخرج', 'اخرجي'], ['اقعد', 'اقعدي'], ['استنى', 'استني'],
   ['اجمع', 'اجمعي'], ['اركب', 'اركبي'], ['ارجع', 'ارجعي'], ['ساعد', 'ساعدي'],
@@ -2060,6 +2117,13 @@ function payBills() {
 }
 function rollDay() {
   dayNum++;
+  if (ramadan) {
+    ramadanDay++;
+    save.ramadanDay = ramadanDay;
+    if (ramadanDay > 30) { eidMorning(); }
+    else { toast('رمضان يوم ' + ar(ramadanDay), 2400); }
+    updateFastHud();
+  }
   if (billsDue > 0) score(-5, 'المسؤولية', 'فاتورة اليوم اللي فات لسه متدفعتش — خصم ' + ar(5));
   billsDue = 20;
   updateMoneyHud();
@@ -2103,7 +2167,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.2', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.4', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2119,7 +2183,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.2', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.4', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2376,6 +2440,8 @@ function toast(msg, ms = 1800, opts) {
   const now = performance.now();
   /* رسالة الخصم مالهاش حق يتغطى عليها — القفل بيحميها */
   if (!(opts && opts.force) && now < toastLockUntil) return;
+  /* الكارت مفتوح: مفيش رسالة تغطي على نصه */
+  if (cardOpen && !(opts && opts.force)) return;
   el.toast.textContent = fem(msg);
   el.toast.classList.add('show');
   clearTimeout(toastTimer);
@@ -2421,6 +2487,7 @@ function showCard(id, onClose) {
     return;
   }
   sessionSeen.add(id);
+  try { el.toast.classList.remove('show'); } catch (e) {}
   const isNew = !learned.has(id);
   learned.add(id);
   updateHud();
@@ -3086,7 +3153,8 @@ function firePrayerInner() {
     nextPrayerIdx = (nextPrayerIdx + 1) % PRAYERS.length;
     p = PRAYERS[nextPrayerIdx];
   }
-  prayerDue = p;
+  const jumu = !isGirl() && isFriday() && p.name === 'الظهر';
+  prayerDue = jumu ? Object.assign({}, p, { name: 'الجمعة', jumu: true }) : p;
   prayerGrace = 35;                      /* 35 دقيقة داخل اللعبة = ~١٠٥ ثانية */
   showPrayerBar();
   if (window.__prayerFadeT) clearTimeout(window.__prayerFadeT);
@@ -3098,7 +3166,7 @@ function firePrayerInner() {
   beep(660, 0.2, 'sine', 0.12);
   beep(990, 0.3, 'sine', 0.12, 0.22);
   updateHudClock();
-  toast(`حان وقت صلاة ${p.name} — روح الجامع`, 3000);
+  toast(jumu ? 'النهاردة الجمعة — روح الجامع للجمعة' : `حان وقت صلاة ${p.name} — روح الجامع`, 3000);
 }
 
 function playAdhan(name) {
@@ -3140,8 +3208,8 @@ function completePrayer(place) {
     if (el.prayerGive) { el.prayerGive.textContent = 'اتصدّق ٥ نقط'; el.prayerGive.disabled = false; }
     const name = prayerDue ? prayerDue.name : 'السنة';
     el.prayerDoneTitle.textContent = prayerDue ? `صليت ${name}` : (place === 'home' ? 'صليت في أوضتك' : 'صليت في الجامع');
-    const reward = prayerDue ? 20 : 8;
-    const starReward = prayerDue ? 3 : 1;
+    const reward = prayerDue ? (prayerDue.jumu ? 30 : 20) : 8;
+    const starReward = prayerDue ? (prayerDue.jumu ? 5 : 3) : 1;
     points += reward;
     starsCollected = Math.min(stars.length, starsCollected + starReward);
     if (prayerDue) {
@@ -3161,12 +3229,14 @@ function completePrayer(place) {
     beep(660, 0.14, 'sine', 0.12);
     beep(880, 0.14, 'sine', 0.12, 0.14);
     beep(1170, 0.24, 'sine', 0.12, 0.28);
+    window.__lastPrayerPlace = place;
   }
 }
 
 function closePrayerDone() {
   try {
     el.prayerDone.classList.add('hidden');
+    if (window.__lastPrayerPlace === 'mosque') { window.__lastPrayerPlace = null; setTimeout(() => { try { showCard('mosque-in'); } catch (e) {} }, 400); }
     window.__prayerDoneAt = 0;
     if (mode !== 'walk' && mode !== 'drive') mode = window.__prayerPrevMode === 'drive' ? 'drive' : 'walk';
     if (mode === 'drive') {
@@ -3745,6 +3815,14 @@ function updatePrompts(p, slow) {
     if (actionFn !== greetElder) setAction('سلّم على العم', greetElder);
     return;
   }
+  if (slow && Math.hypot(p.x - sadaqahGroup.position.x, p.z - sadaqahGroup.position.z) < 3.4) {
+    if (actionFn !== sadaqahGive) setAction('اتصدّق ' + ar(5) + ' نقط', sadaqahGive);
+    return;
+  }
+  if (slow && Math.hypot(p.x - granny.position.x, p.z - granny.position.z) < 3.6) {
+    if (actionFn !== greetGranny) setAction('سلّم على ست الكل', greetGranny);
+    return;
+  }
   if (slow && SCHOOL.door && Math.hypot(p.x - SCHOOL.door.x, p.z - SCHOOL.door.z) < 7.5) {
     if (actionFn !== schoolLesson) setAction(schoolOpenTime() ? 'ادخل المدرسة' : 'المدرسة مقفولة', schoolLesson);
     return;
@@ -4054,6 +4132,48 @@ function greetElder() {
   try { beep(520, 0.1, 'sine', 0.07); } catch (e) {}
 }
 
+/* ---------- صندوق الصدقة ---------- */
+const sadaqahGroup = new THREE.Group();
+{
+  const bodyM = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), mat(0x2f8f6f));
+  bodyM.position.y = 0.58; bodyM.castShadow = true; sadaqahGroup.add(bodyM);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.16, 1.25), mat(0xc9a227));
+  lid.position.y = 1.2; sadaqahGroup.add(lid);
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.14), mat(0x1b2a24));
+  slot.position.set(0, 1.2, 0.58); sadaqahGroup.add(slot);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.5),
+    new THREE.MeshBasicMaterial({ color: 0xf2d472 }));
+  sign.position.set(0, 1.85, 0); sadaqahGroup.add(sign);
+}
+sadaqahGroup.position.set(MOSQUE.x + 4.6, 0, MOSQUE.doorZ - 3.4);
+world.add(sadaqahGroup);
+addCollider(MOSQUE.x + 4.6, MOSQUE.doorZ - 3.4, 1.4, 1.4);
+let lastSadaqahDay = (save && typeof save.sadaqahDay === 'number') ? save.sadaqahDay : -1;
+function sadaqahGive() {
+  if (lastSadaqahDay === dayNum) { toast('تصدّقت النهاردة خلاص — ربنا يتقبل', 2000); return; }
+  if (points < 5) { toast('محتاج ' + ar(5) + ' نقط عشان تتصدّق — اجمع نقط الأول', 2400); return; }
+  lastSadaqahDay = dayNum;
+  save.sadaqahDay = dayNum;
+  giveValue(5, 8, 'تصدّقت النهاردة — الصدقة +' + ar(8));
+  saveScore();
+}
+
+/* ---------- صلة الرحم: ست الكل (الجدة) ---------- */
+const granny = new THREE.Mesh(personGeo('woman'), pedMat);
+granny.position.set(HOME.x + 6.2, 0, HOME.z + 6.4);
+granny.rotation.y = 2.4;
+granny.scale.setScalar(0.95);
+world.add(granny);
+addCollider(HOME.x + 6.2, HOME.z + 6.4, 1.0, 1.0);
+let lastRahmDay = (save && typeof save.rahmDay === 'number') ? save.rahmDay : -1;
+function greetGranny() {
+  if (lastRahmDay === dayNum) { toast('سلّمت على ست الكل النهاردة — تاني بكرة', 2000); return; }
+  lastRahmDay = dayNum;
+  save.rahmDay = dayNum;
+  score(10, 'صلة الرحم', 'وصلت ست الكل وسلّمت عليها — صلة الرحم +' + ar(10));
+  try { beep(560, 0.1, 'sine', 0.07); beep(840, 0.12, 'sine', 0.07, 0.1); } catch (e) {}
+}
+
 
 
 
@@ -4084,6 +4204,7 @@ function updateLife(dt) {
   lifeBars();
 }
 function eatFood(amount, label) {
+  if (isFasting()) { toast('انت صايم — الفطار بعد المغرب', 2400); return; }
   hunger = Math.min(100, hunger + amount);
   energy = Math.min(100, energy + Math.round(amount * 0.25));
   lifeBars();
@@ -4462,6 +4583,7 @@ loadAdhkar().then(() => {
   try {
     if (el.genderNow) el.genderNow.textContent = isGirl() ? 'بنت' : 'ولد';
     if (!gender) showScreen('gender');
+    updateFastHud();
   } catch (e) { console.warn('gender boot', e && e.message); }
   frame();
   console.log('game ready');
@@ -4475,6 +4597,7 @@ function pickGender(g) {
 }
 if (el.genderBoy) el.genderBoy.addEventListener('click', () => { initAudio(); beep(620, 0.08, 'triangle', 0.08); pickGender('boy'); });
 if (el.genderGirl) el.genderGirl.addEventListener('click', () => { initAudio(); beep(680, 0.08, 'triangle', 0.08); pickGender('girl'); });
+if (el.ramadanBtn) el.ramadanBtn.addEventListener('click', () => { initAudio(); setRamadan(!ramadan); });
 if (el.genderSwitch) el.genderSwitch.addEventListener('click', () => {
   initAudio();
   setGender(isGirl() ? 'boy' : 'girl');
@@ -4529,6 +4652,7 @@ window.__game = {
   shopOpen2: () => !el.shopPanel.classList.contains('hidden'),
   vehicle: () => activeVehicle,
   forcePrayer: () => { nextPrayerIdx = 3; clockMin = PRAYERS[3].at - 0.5; },
+  forceDhuhr: () => { nextPrayerIdx = 1; clockMin = PRAYERS[1].at - 0.5; updateHudClock(); return PRAYERS[1].name; },
   prayed: () => prayedCount,
   roomView: () => roomView,
   door: () => (car.userData.door ? car.userData.door.rotation.y : null),
@@ -4548,6 +4672,14 @@ window.__game = {
   pickGender: (g) => { pickGender(g); return gender; },
   prayHome: () => { prayAtHome(); return true; },
   prayerTitle: () => (el.prayerDoneTitle ? el.prayerDoneTitle.textContent : null),
+  day: () => ({ dayNum, weekday: WEEK_AR[weekdayIdx()], friday: isFriday(), sadaqah: lastSadaqahDay === dayNum, rahm: lastRahmDay === dayNum }),
+  sadaqah: () => { sadaqahGive(); return { points, hasanat, done: lastSadaqahDay === dayNum }; },
+  ramadan: () => ({ on: ramadan, day: ramadanDay, fasting: isFasting(), iftar: lastIftarDay === ramadanDay }),
+  setRamadan: (on) => { setRamadan(on); return { on: ramadan, day: ramadanDay }; },
+  setRamadanDay: (n) => { ramadanDay = n; save.ramadanDay = n; persist(); updateFastHud(); return ramadanDay; },
+  iftar: () => { iftarNow(); return { points, hasanat, fasting: isFasting() }; },
+  granny: () => { greetGranny(); return { points, hasanat, done: lastRahmDay === dayNum }; },
+  setDay: (n) => { dayNum = n; save.dayNum = n; saveScore(); return WEEK_AR[weekdayIdx()]; },
   money: () => ({ wallet, bills: billsDue, points, hasanat }),
   payBills: () => { payBills(); return { wallet, bills: billsDue, points, hasanat }; },
   addMoney: (n) => { addMoney(n || 10); return wallet; },

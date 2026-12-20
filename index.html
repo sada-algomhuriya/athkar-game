@@ -343,6 +343,7 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
     <div class="pill" id="dhikrPill"><span class="ico">📖</span><span class="num" id="dhikrCount">0/3</span></div>
     <div class="pill" id="hasanatPill"><span class="ico">♥</span><span class="num" id="hasanatVal">0</span></div>
     <div class="pill" id="moneyPill"><span class="ico">ج.م</span><span class="num" id="moneyVal">0</span></div>
+    <div class="pill" id="fastPill" style="display:none"><span class="ico">صايم</span></div>
     <div class="pill" id="prayerPill" style="display:none"><span class="ico">🕌</span><span class="num" id="prayerLeft">-</span></div>
   </div>
   <div class="hudSide">
@@ -508,6 +509,7 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
   <div id="playHint">اختر طور عشان تبدأ</div>
   <button id="qualityBtn">جودة الجرافيك: عالية</button>
   <button id="genderSwitch" class="ghostBtn">الشخصية: <b id="genderNow">ولد</b> — غيّرها</button>
+  <button id="ramadanBtn" class="ghostBtn">رمضان: <b id="ramadanNow">مقفول</b></button>
 </div>
 
 <!-- شاشة بداية قصيرة لكل طور -->
@@ -558,6 +560,6 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=16.2"></script>
+<script type="module" src="game.js?v=16.4"></script>
 </body>
 </html>
