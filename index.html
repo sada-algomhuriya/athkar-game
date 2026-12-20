@@ -143,6 +143,9 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 .screen h1{margin:0;font-size:clamp(28px,8.6vw,42px);font-weight:800;color:#fff}
 .screen h1 b{color:#f2d472}
 .screen p{margin:0;font-size:16px;line-height:1.85;color:#c3d2e6;max-width:430px}
+#credits{display:flex;flex-direction:column;align-items:center;gap:3px;margin:-2px 0 2px}
+#credits .ar{font-size:13.5px;font-weight:700;color:#e8dcb6;letter-spacing:.1px}
+#credits .en{font-size:11px;font-weight:600;color:#b9c6d8;direction:ltr;unicode-bidi:isolate}
 #modeList{display:flex;flex-direction:column;gap:10px;width:100%;max-width:430px;margin-top:6px}
 .modeBtn{display:flex;align-items:center;gap:12px;width:100%;text-align:right;
   background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.04));
@@ -354,6 +357,10 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 <!-- بداية اللعبة: اختيار الطور -->
 <div id="start" class="screen">
   <h1>سلام <b>سيتي</b></h1>
+  <div id="credits">
+    <span class="ar">تصميم وبرمجة: محمد حسن — صدى الجمهورية</span>
+    <span class="en">Designed &amp; developed by Mohamed Hassan — Sada Al-Gomhouriya</span>
+  </div>
   <p>سوّق في المدينة، اجمع النجوم، واتعلم الذكر في وقته — من غير أي عنف.</p>
   <div id="modeList">
     <button class="modeBtn" data-mode="free">
@@ -426,6 +433,6 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=13"></script>
+<script type="module" src="game.js?v=13.1"></script>
 </body>
 </html>
