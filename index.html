@@ -223,6 +223,16 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   border-radius:999px;padding:3px 9px}
 .modeBtn.soon{opacity:.55;cursor:default;border-color:rgba(255,255,255,.16)}
 .modeBtn.soon .badge{background:#8d98a8;color:#0d1f38}
+#genderList{display:flex;gap:14px;width:100%;max-width:520px;margin:6px 0 4px}
+.genderBtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 10px 16px;
+  border-radius:22px;border:1.6px solid rgba(255,255,255,.22);background:linear-gradient(180deg,rgba(24,34,54,.96),rgba(14,20,34,.96));
+  color:#eaf1fb;font-family:inherit;cursor:pointer;transition:transform .12s ease,border-color .12s ease}
+.genderBtn:active{transform:scale(.98)}
+.genderBtn.on{border-color:#f2d472;box-shadow:0 0 0 2px rgba(242,212,114,.35) inset}
+.genderBtn svg{width:82px;height:110px}
+.genderBtn b{font-size:19px;font-weight:800}
+.genderBtn span{font-size:12.5px;color:#a9bcd4}
+#genderSwitch{margin-top:8px;font-size:13px}
 #playHint{margin-top:2px;font-size:13.5px;color:#8fa3bd}
 .primary{border:none;border-radius:999px;padding:16px 40px;font-family:inherit;
   font-size:20px;font-weight:800;color:#221a02;cursor:pointer;
@@ -451,6 +461,22 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
   </div>
 </div>
 
+<!-- اختيار الشخصية: ولد ولا بنت (أول حاجة) -->
+<div id="gender" class="screen hidden">
+  <h1>انت <b>ولد</b> ولا <b>بنت</b>؟</h1>
+  <p>اختار عشان اللعبة تكلّمك صح والشخصية تبقى شبهك. تقدر تغيّرها بعدين من القائمة.</p>
+  <div id="genderList">
+    <button class="genderBtn" id="genderBoy" data-g="boy">
+      <svg viewBox="0 0 60 80" fill="none" stroke="#f2d472" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="30" cy="20" r="11" fill="#e0b48c" stroke="none"/><path d="M19 17a11 11 0 0 1 22 0c0 2-1 3-1 3H20s-1-1-1-3z" fill="#1f2a3a" stroke="none"/><rect x="20" y="33" width="20" height="22" rx="4" fill="#2f6bd8" stroke="none"/><rect x="23" y="55" width="6" height="19" rx="3" fill="#2b4a7a" stroke="none"/><rect x="31" y="55" width="6" height="19" rx="3" fill="#2b4a7a" stroke="none"/></svg>
+      <b>ولد</b><span>شخصية ولد</span>
+    </button>
+    <button class="genderBtn" id="genderGirl" data-g="girl">
+      <svg viewBox="0 0 60 80" fill="none"><path d="M13 40c0-13 7-22 17-22s17 9 17 22c0 6-1 9-1 12H14c0-3-1-6-1-12z" fill="#7a4fa0"/><path d="M12 50h36l4 26H8z" fill="#8a5fb0"/><ellipse cx="30" cy="24" rx="8.4" ry="9.6" fill="#e8bd93"/><path d="M21.5 17.5c2.5-4 6-5.6 8.5-5.6s6 1.6 8.5 5.6c-2.4-1.4-5.2-2.2-8.5-2.2s-6.1.8-8.5 2.2z" fill="#6b3f93"/><circle cx="26.4" cy="23.4" r="1.05" fill="#3a2b22"/><circle cx="33.6" cy="23.4" r="1.05" fill="#3a2b22"/><path d="M27.6 28.2c.8.7 1.6 1 2.4 1s1.6-.3 2.4-1" stroke="#b98a63" stroke-width="1.1" stroke-linecap="round"/></svg>
+      <b>بنت</b><span>بنت محجبة محتشمة</span>
+    </button>
+  </div>
+</div>
+
 <!-- بداية اللعبة: اختيار الطور -->
 <div id="start" class="screen">
   <h1>سلام <b>سيتي</b></h1>
@@ -481,6 +507,7 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
   </div>
   <div id="playHint">اختر طور عشان تبدأ</div>
   <button id="qualityBtn">جودة الجرافيك: عالية</button>
+  <button id="genderSwitch" class="ghostBtn">الشخصية: <b id="genderNow">ولد</b> — غيّرها</button>
 </div>
 
 <!-- شاشة بداية قصيرة لكل طور -->
@@ -531,6 +558,6 @@ body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 150px)}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=15.9"></script>
+<script type="module" src="game.js?v=16.0"></script>
 </body>
 </html>

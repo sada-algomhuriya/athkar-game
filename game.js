@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=15.9';
+import * as THREE from './vendor/three.module.min.js?v=16.0';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -30,6 +30,7 @@ const el = {
   prayerDone: $('prayerDone'), prayerDoneTitle: $('prayerDoneTitle'), prayerDoneText: $('prayerDoneText'),
   prayerDoneOk: $('prayerDoneOk'),
   start: $('start'), intro: $('intro'), introTitle: $('introTitle'), introList: $('introList'),
+  gender: $('gender'), genderNow: $('genderNow'), genderSwitch: $('genderSwitch'), genderBoy: $('genderBoy'), genderGirl: $('genderGirl'),
   introStart: $('introStart'), introBack: $('introBack'),
   quiz: $('quiz'), qProgress: $('qProgress'), qScore: $('qScore'), qBarFill: $('qBarFill'),
   qText: $('qText'), qOptions: $('qOptions'), quizExit: $('quizExit'),
@@ -1220,28 +1221,65 @@ function buildCar() {
   return g;
 }
 
-function buildAvatar() {
+/* نوع الشخصية متاح من أول لحظة (قبل ما الشخصية تتبني) */
+let AV_GENDER = (() => {
+  try {
+    const raw = localStorage.getItem('salamcity.save.v1');
+    const o = raw ? JSON.parse(raw) : null;
+    return o && (o.gender === 'girl' || o.gender === 'boy') ? o.gender : null;
+  } catch (e) { return null; }
+})();
+function buildAvatar(kind) {
   const g = new THREE.Group();
+  const girl = (kind || AV_GENDER || 'boy') === 'girl';
   const skin = mat(0xe0b48c);
-  const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.7, 8), mat(0x2b4a7a));
-  legs.position.y = 0.35; g.add(legs);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.4), mat(0x2f6bd8));
-  body.position.y = 1.06; body.castShadow = true; g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 12), skin);
-  head.position.y = 1.68; head.castShadow = true; g.add(head);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.345, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x1f2a3a));
-  cap.position.y = 1.72; g.add(cap);
-  [-0.42, 0.42].forEach((x) => {
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.6, 6), skin);
-    arm.position.set(x, 1.08, 0); arm.rotation.z = x > 0 ? 0.16 : -0.16; g.add(arm);
+  if (!girl) {
+    const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.7, 8), mat(0x2b4a7a));
+    legs.position.y = 0.35; g.add(legs);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.4), mat(0x2f6bd8));
+    body.position.y = 1.06; body.castShadow = true; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 12), skin);
+    head.position.y = 1.68; head.castShadow = true; g.add(head);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.345, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x1f2a3a));
+    cap.position.y = 1.72; g.add(cap);
+    [-0.42, 0.42].forEach((x) => {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.6, 6), skin);
+      arm.position.set(x, 1.08, 0); arm.rotation.z = x > 0 ? 0.16 : -0.16; g.add(arm);
+    });
+    g.userData.body = body;
+    g.userData.kind = 'boy';
+    return g;
+  }
+  /* بنت: عباية طويلة محتشمة + طرحة (حجاب) */
+  const dressCol = 0x8a5fb0, scarfCol = 0x7a4fa0;
+  const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.52, 1.24, 12), mat(dressCol));
+  dress.position.y = 0.63; dress.castShadow = true; g.add(dress);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.52, 0.36), mat(dressCol));
+  torso.position.y = 1.22; torso.castShadow = true; g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.30, 14, 12), skin);
+  head.position.y = 1.66; head.castShadow = true; g.add(head);
+  /* الطرحة: غطا الراس والرقبة، والوش ظاهر */
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.345, 16, 12), mat(scarfCol));
+  hood.position.set(0, 1.68, -0.075); hood.scale.set(1.02, 1.05, 1.0); g.add(hood);
+  const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.42, 0.52, 12), mat(scarfCol));
+  drape.position.set(0, 1.34, -0.03); g.add(drape);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 10), skin);
+  face.position.set(0, 1.65, 0.10); face.scale.set(1, 1.06, 0.72); g.add(face);
+  [-0.36, 0.36].forEach((x) => {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.62, 6), mat(dressCol));
+    arm.position.set(x, 1.06, 0); arm.rotation.z = x > 0 ? 0.14 : -0.14; g.add(arm);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), skin);
+    hand.position.set(x + (x > 0 ? 0.05 : -0.05), 0.76, 0); g.add(hand);
   });
-  g.userData.body = body;
+  g.userData.body = torso;
+  g.userData.dress = dress;
+  g.userData.kind = 'girl';
   return g;
 }
 
 const car = buildCar();
 world.add(car);
-const avatar = buildAvatar();
+let avatar = buildAvatar();
 world.add(avatar);
 
 /* motorcycle */
@@ -1663,10 +1701,28 @@ const roomTarget = { pos: new THREE.Vector3(...ROOM_VIEWS.living.pos), look: new
   bathLight.position.set(0, B + 2.3, -0.3);
   room.add(bathLight);
 })();
-const roomAvatar = buildAvatar();
+let roomAvatar = buildAvatar();
 roomAvatar.position.set(-7.6, 0, 0.4);
 roomAvatar.rotation.y = Math.PI - 0.2;
 room.add(roomAvatar);
+function rebuildAvatars() {
+  const swap = (old, parent) => {
+    const kind = (old && old.userData && old.userData.kind) || 'boy';
+    const next = buildAvatar(gender || kind);
+    next.position.copy(old.position);
+    next.rotation.copy(old.rotation);
+    next.visible = old.visible;
+    next.scale.copy(old.scale);
+    parent.remove(old);
+    parent.add(next);
+    try { old.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); } catch (e) {}
+    return next;
+  };
+  avatar = swap(avatar, world);
+  roomAvatar = swap(roomAvatar, room);
+  if (avatar.userData.dress) avatar.userData.dress.material = mat(0x8a5fb0);
+  if (roomAvatar.userData.dress) roomAvatar.userData.dress.material = mat(0x8a5fb0);
+}
 
 /* ------------------------------------------------------------------ */
 /* مراحل ومهمات (مولّدة تلقائيًا، بلا سقف)                            */
@@ -1939,6 +1995,23 @@ let points = 0;
 /* ---------- حسناتك: نظام القيم (خير وشر) ---------- */
 let hasanat = (save && typeof save.hasanat === 'number') ? save.hasanat : 0;
 let dayNum = (save && typeof save.dayNum === 'number') ? save.dayNum : 0;
+/* الشخصية: ولد ولا بنت */
+let gender = (save && (save.gender === 'girl' || save.gender === 'boy')) ? save.gender : null;
+const isGirl = () => gender === 'girl';
+const t = (m, f) => (isGirl() ? f : m);
+function setGender(g, quiet) {
+  if (g !== 'boy' && g !== 'girl') return gender;
+  const changed = gender !== g;
+  gender = g;
+  AV_GENDER = g;
+  save.gender = g;
+  persist();
+  try { rebuildAvatars(); } catch (e) { console.warn('rebuildAvatars', e && e.message); }
+  try { if (el.genderNow) el.genderNow.textContent = isGirl() ? 'بنت' : 'ولد'; } catch (e) {}
+  if (!quiet && changed) toast(isGirl() ? 'بقت بنت — بنت محجبة محتشمة' : 'بقى ولد — الشخصية القديمة', 2400);
+  return gender;
+}
+
 /* الفلوس: محفظة + فواتير */
 let wallet = (save && typeof save.wallet === 'number') ? save.wallet : 40;
 let billsDue = (save && typeof save.billsDue === 'number') ? save.billsDue : 0;
@@ -2008,7 +2081,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=15.9', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.0', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2024,7 +2097,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=15.9', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.0', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2422,7 +2495,7 @@ const INTRO = {
 };
 
 function showScreen(name) {
-  ['start', 'intro', 'quiz', 'result'].forEach((k) => el[k].classList.toggle('hidden', k !== name));
+  ['start', 'intro', 'quiz', 'result', 'gender'].forEach((k) => el[k] && el[k].classList.toggle('hidden', k !== name));
   if (name) el.hud.classList.remove('hidden');
 }
 
@@ -3021,7 +3094,21 @@ function playAdhan(name) {
 function enterMosque() {
   navMosque = false; navPoint = null; MM.key = '';
   window.__prayerPrevMode = (mode === 'walk' || mode === 'drive') ? mode : 'walk';
+  fade(() => completePrayer('mosque'));
+}
+
+/* صلاة البنت في أوضتها: نفس الثواب بالظبط */
+function prayAtHome() {
+  window.__prayerPrevMode = (mode === 'walk' || mode === 'drive') ? mode : 'walk';
+  el.prayerStop.classList.add('hidden');
   fade(() => {
+    try { setRoomView('bedroom'); } catch (e) {}
+    completePrayer('home');
+  });
+}
+
+function completePrayer(place) {
+  {
     mode = 'prayer';
     el.controls.classList.add('hidden');
     el.exitBtn.classList.add('hidden');
@@ -3030,7 +3117,7 @@ function enterMosque() {
     document.body.classList.remove('prayerOn');
     if (el.prayerGive) { el.prayerGive.textContent = 'اتصدّق ٥ نقط'; el.prayerGive.disabled = false; }
     const name = prayerDue ? prayerDue.name : 'السنة';
-    el.prayerDoneTitle.textContent = prayerDue ? `صليت ${name}` : 'صليت في الجامع';
+    el.prayerDoneTitle.textContent = prayerDue ? `صليت ${name}` : (place === 'home' ? 'صليت في أوضتك' : 'صليت في الجامع');
     const reward = prayerDue ? 20 : 8;
     const starReward = prayerDue ? 3 : 1;
     points += reward;
@@ -3052,7 +3139,7 @@ function enterMosque() {
     beep(660, 0.14, 'sine', 0.12);
     beep(880, 0.14, 'sine', 0.12, 0.14);
     beep(1170, 0.24, 'sine', 0.12, 0.28);
-  });
+  }
 }
 
 function closePrayerDone() {
@@ -3107,6 +3194,7 @@ function prayerTimeUp() {
 
 let mosquePriorityUntil = 0;
 function goPrayNow() {
+  if (isGirl()) { prayAtHome(); return; }
   try {
     const wasWalk = mode === 'walk';
     mosquePriorityUntil = performance.now() + 12000;
@@ -4082,12 +4170,13 @@ fatherMesh.rotation.y = -2.3;
 roomGroup.add(fatherMesh);
 
 const PARENT_LINES = [
-  { who: 'ماما', line: 'يا حبيبي، كفاية لعب وتعالى ذاكر شوية', chore: 'روح الأوضة وذاكر' },
-  { who: 'ماما', line: 'يا ابني، لمّ هدومك اللي في الأوضة', chore: 'روح الأوضة ولمّ هدومك' },
-  { who: 'بابا', line: 'يا بطل، ساعدني في البيت شوية', chore: 'ساعد في البيت' },
-  { who: 'بابا', line: 'يا ابني، كفاية تليفون وتعالى نتعشى مع بعض', chore: 'روح المطب واتعشى معانا' },
-  { who: 'ماما', line: 'هات لي الحاجة دي من المطب لو سمحت', chore: 'روح المطب' },
+  { who: 'ماما', line: 'يا حبيبي، كفاية لعب وتعالى ذاكر شوية', lineF: 'يا حبيبتي، كفاية لعب وتعالى ذاكري شوية', chore: 'روح الأوضة وذاكر' },
+  { who: 'ماما', line: 'يا ابني، لمّ هدومك اللي في الأوضة', lineF: 'يا بنتي، لمّي هدومك اللي في الأوضة', chore: 'روح الأوضة ولمّ هدومك' },
+  { who: 'بابا', line: 'يا بطل، ساعدني في البيت شوية', lineF: 'يا بطلة، ساعديني في البيت شوية', chore: 'ساعد في البيت' },
+  { who: 'بابا', line: 'يا ابني، كفاية تليفون وتعالى نتعشى مع بعض', lineF: 'يا بنتي، كفاية تليفون وتعالى نتعشى مع بعض', chore: 'روح المطب واتعشى معانا' },
+  { who: 'ماما', line: 'هات لي الحاجة دي من المطب لو سمحت', lineF: 'هاتي لي الحاجة دي من المطب لو سمحتي', chore: 'روح المطب' },
 ];
+const parentLine = (l) => (isGirl() && l.lineF ? l.lineF : l.line);
 const parentState = { open: false, cur: null, pending: null, until: 0, cooldown: 0, nudgeT: null, rudeUntil: 0, lastAt: 0 };
 
 function parentButtons(list) {
@@ -4103,7 +4192,7 @@ function parentButtons(list) {
 function parentShow(line, list, who) {
   if (!el.parentCard) return;
   el.parentWho.textContent = who || line.who;
-  el.parentLine.textContent = line.line;
+  el.parentLine.textContent = line.show || line.line;
   parentButtons(list);
   el.parentCard.classList.remove('hidden');
   parentState.open = true;
@@ -4118,6 +4207,7 @@ function parentAsk(force) {
     if (performance.now() < parentState.cooldown) return;
   }
   const l = PARENT_LINES[Math.floor(Math.random() * PARENT_LINES.length)];
+  l.show = parentLine(l);
   parentState.cur = l;
   parentState.lastAt = performance.now();
   parentShow(l, [
@@ -4128,6 +4218,7 @@ function parentAsk(force) {
 }
 function parentAnswer(kind) {
   const l = parentState.cur || PARENT_LINES[0];
+  if (l && !l.show) l.show = parentLine(l);
   parentHide();
   const now = performance.now();
   if (kind === 'ok') {
@@ -4346,8 +4437,28 @@ function frameBody() {
 
 loadAdhkar().then(() => {
   updateHud();
+  try {
+    if (el.genderNow) el.genderNow.textContent = isGirl() ? 'بنت' : 'ولد';
+    if (!gender) showScreen('gender');
+  } catch (e) { console.warn('gender boot', e && e.message); }
   frame();
   console.log('game ready');
+});
+
+/* اختيار الشخصية */
+function pickGender(g) {
+  setGender(g, true);
+  try { showScreen('start'); } catch (e) {}
+  toast(isGirl() ? 'أهلاً يا بطلة — «سلام سيتي»' : 'أهلاً يا بطل — «سلام سيتي»', 2600);
+}
+if (el.genderBoy) el.genderBoy.addEventListener('click', () => { initAudio(); beep(620, 0.08, 'triangle', 0.08); pickGender('boy'); });
+if (el.genderGirl) el.genderGirl.addEventListener('click', () => { initAudio(); beep(680, 0.08, 'triangle', 0.08); pickGender('girl'); });
+if (el.genderSwitch) el.genderSwitch.addEventListener('click', () => {
+  initAudio();
+  setGender(isGirl() ? 'boy' : 'girl');
+  if (el.genderNow) el.genderNow.textContent = isGirl() ? 'بنت' : 'ولد';
+  if (el.genderBoy) el.genderBoy.classList.toggle('on', !isGirl());
+  if (el.genderGirl) el.genderGirl.classList.toggle('on', isGirl());
 });
 
 /* test hooks */
@@ -4407,6 +4518,11 @@ window.__game = {
   parentAsk: () => { parentAsk(true); return parentState.cur ? parentState.cur.line : null; },
   school: () => ({ open: schoolOpenTime(), report: reportText(), homework: save.homework === dayNum, clock: Math.round(clockMin) }),
   life: () => ({ hunger: Math.round(hunger), energy: Math.round(energy) }),
+  gender: () => ({ gender, girl: isGirl() }),
+  setGender: (g) => { setGender(g, true); return gender; },
+  pickGender: (g) => { pickGender(g); return gender; },
+  prayHome: () => { prayAtHome(); return true; },
+  prayerTitle: () => (el.prayerDoneTitle ? el.prayerDoneTitle.textContent : null),
   money: () => ({ wallet, bills: billsDue, points, hasanat }),
   payBills: () => { payBills(); return { wallet, bills: billsDue, points, hasanat }; },
   addMoney: (n) => { addMoney(n || 10); return wallet; },
