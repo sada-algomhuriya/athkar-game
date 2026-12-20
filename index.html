@@ -276,7 +276,8 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 #hospital .hIco svg{width:58px;height:58px}
 #hospital b{font-size:26px;color:#f7e9b8;font-weight:800}
 #hospital span{font-size:16px;color:#a9bcd4;max-width:300px;line-height:1.5}
-body.prayerOn #toast{top:calc(env(safe-area-inset-top,0px) + 214px)}
+body.prayerOn #toast{top:var(--toastTop,calc(env(safe-area-inset-top,0px) + 214px))}
+body.prayerOn #missionBtn{display:none}
 body.panelOn #shopPanel .mpCard{margin-top:auto;margin-bottom:6px;max-height:64vh}
 body.panelOn #toast{z-index:96}
 
@@ -572,6 +573,6 @@ body.panelOn #toast{z-index:96}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=16.7"></script>
+<script type="module" src="game.js?v=16.8.1"></script>
 </body>
 </html>

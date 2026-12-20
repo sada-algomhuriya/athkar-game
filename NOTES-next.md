@@ -50,3 +50,18 @@
 - `arDigits()` بيحوّل أي رقم لاتيني في أي نص ظاهر (toast/setAction/cards) لعربي-هندي.
 - تجربة خطوط: ٥ بيبان زي دايرة 0 فـ١٥ ممكن تتقري «10». عرضت على الوالد حل الأرقام بالكلمات للرسايل المهمة — مستني قراره (لو وافق: أضيف دالة `arWords(n)` للأرقام ١-٢٠).
 - الجاي: الهليكوبتر والفان والجرافيك.
+
+## v16.7 (2026-12-21 01:14) — shipped
+- Heli as 4th vehicle: VEH.heli (fly:true), carState.alt, keys.up/down, #heliPad in #controls, rotor/blur/tail rotor in userData, dust puffs, clouds array (14, y33-47), camera scales with alt, no collisions/offroad above 2.2m, fuel x1.56 in air.
+- updatePrompts: in drive mode the action button is hidden entirely (no stray «ادخل البيت»).
+- v16.6.2 fixes included: svcDo bank pay/zakat before general bank block; fem on prayerGive; pairs محتاج/محتاجة + تتصدّق/تتصدّقي; starWord + wordsFusha on the prayer card; panelOn class moves shop card down so toasts don't cover it; removed + signs from score messages.
+- Hooks added: vehicle, alt, setAlt, swap, enter, dismount, openSvc.
+- Next: graphics (lighting/materials), city life (pedestrians/parked cars), then Tier 3/4 life roadmap.
+
+## v16.8 (2026-12-21 01:17) — graphics pass, shipped
+- ACES tone mapping + exposure 1.02; sun 0xffeecb 2.15; hemi ground warmer; added fill DirectionalLight 0xbcd8ff (0.3 day → 0.68 night).
+- Shadows: 2048 map, camera ±70, far 180, bias -0.0006, normalBias 0.035.
+- Night floor raised: sun 0.24 + dayness*1.85, hemi 0.62 + dayness*0.7 (night was too dark).
+- mat() default roughness 0.82, metalness 0.03.
+- fps 22-25 headless hq.
+- Next: city life (pedestrians, parked cars, street life) per parent.

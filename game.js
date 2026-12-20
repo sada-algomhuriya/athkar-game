@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.7';
+import * as THREE from './vendor/three.module.min.js?v=16.8.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -147,6 +147,8 @@ let renderer = null;
   }
 })();
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 /* قدرة الجهاز: GPU ضعيف أو رامات/أنوية قليلة → جودة منخفضة تلقائي */
@@ -213,7 +215,7 @@ roofCam.lookAt(0, 2, 0);
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x7fa06a, 1.25);
 world.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff2d8, 2.0);
+const sun = new THREE.DirectionalLight(0xffeecb, 2.15);
 sun.position.set(28, 46, 18);
 const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(3.4, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff3c4, fog: false }));
 world.add(sunDisc);
@@ -244,12 +246,17 @@ function placeSun() {
   hemi.intensity = day ? 1.25 : 0.55;
 }
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.left = -60; sun.shadow.camera.right = 60;
-sun.shadow.camera.top = 60; sun.shadow.camera.bottom = -60;
-sun.shadow.camera.near = 1; sun.shadow.camera.far = 160;
-sun.shadow.bias = -0.0012;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -70; sun.shadow.camera.right = 70;
+sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 180;
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.035;
 world.add(sun);
+/* ضوء تعبئة بارد من الناحية التانية — يمنع الأوجه تبقى مسطحة وسودة */
+const fill = new THREE.DirectionalLight(0xbcd8ff, 0.42);
+fill.position.set(-32, 22, -26);
+world.add(fill);
 
 room.add(new THREE.HemisphereLight(0xfff6e0, 0x404a60, 1.45));
 [[0, 3.6, 2.4, 12], [-9, 3.6, 0.5, 10], [8.4, 3.6, 0.5, 10]].forEach(([x, y, z, i]) => {
@@ -264,7 +271,7 @@ room.add(new THREE.HemisphereLight(0xfff6e0, 0x404a60, 1.45));
 const matCache = new Map();
 function mat(color, opts = {}) {
   const key = color + '|' + JSON.stringify(opts);
-  if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.88, metalness: 0.02, ...opts }));
+  if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.03, ...opts }));
   return matCache.get(key);
 }
 /* ------------------------------------------------------------------ */
@@ -2296,7 +2303,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.7', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.8.1', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2312,7 +2319,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.7', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.8.1', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2566,12 +2573,25 @@ let lastSqueal = 0;
 let lastStep = 0;
 let lastPuff = 0, lastHeliDust = 0;
 let toastLockUntil = 0;
+function layoutToastTop() {
+  if (!document.body.classList.contains('prayerOn')) return;
+  let bottom = 0;
+  try {
+    const bar = el.prayerBar && !el.prayerBar.classList.contains('hidden') ? el.prayerBar.getBoundingClientRect() : null;
+    if (bar) bottom = Math.max(bottom, bar.bottom);
+    const life = document.getElementById('lifeCard');
+    if (life && !life.classList.contains('hidden')) bottom = Math.max(bottom, life.getBoundingClientRect().bottom);
+    if (el.hud) bottom = Math.max(bottom, el.hud.getBoundingClientRect().bottom);
+    document.documentElement.style.setProperty('--toastTop', Math.round(bottom + 10) + 'px');
+  } catch (e) {}
+}
 function toast(msg, ms = 1800, opts) {
   const now = performance.now();
   /* رسالة الخصم مالهاش حق يتغطى عليها — القفل بيحميها */
   if (!(opts && opts.force) && now < toastLockUntil) return;
   /* الكارت مفتوح: مفيش رسالة تغطي على نصه */
   if (cardOpen && !(opts && opts.force)) return;
+  if (document.body.classList.contains('prayerOn')) layoutToastTop();
   el.toast.textContent = wordsSmall(arDigits(fem(msg)));
   el.toast.classList.add('show');
   clearTimeout(toastTimer);
@@ -3269,6 +3289,11 @@ function showPrayerBar() {
   el.prayerText.textContent = `حان وقت صلاة ${prayerDue.name}`;
   el.prayerBar.classList.remove('hidden');
   document.body.classList.add('prayerOn');
+  try {
+    const hudB = el.hud ? el.hud.getBoundingClientRect().bottom : 0;
+    el.prayerBar.style.top = Math.round(hudB + 6) + 'px';
+  } catch (e) {}
+  layoutToastTop();
 }
 /* التذكير فضل شغّال لحد ما يصلي — البار يختفي ويرجع لوحده، من غير أي قفل */
 function schedulePrayerRemind(ms) {
@@ -3497,8 +3522,9 @@ function updateDayNight() {
   world.fog.near = 110 - night * 45;
   world.fog.far = 260 - night * 90;
   glowMat.emissiveIntensity = 0.12 + night * 1.9;
-  sun.intensity = 0.15 + dayness * 1.9;
-  hemi.intensity = 0.45 + dayness * 0.85;
+  sun.intensity = 0.24 + dayness * 1.85;
+  hemi.intensity = 0.62 + dayness * 0.7;
+  if (fill) fill.intensity = 0.3 + night * 0.38;
   /* القمر والنجوم */
   if (moonDisc) {
     moonDisc.position.set(-Math.cos(t) * 120, Math.max(-Math.sin(t) * 95, -18), -40);
@@ -3687,11 +3713,20 @@ document.querySelectorAll('#controls .btn, #walkPad .btn').forEach((btn) => {
   btn.addEventListener('pointercancel', () => { keys[k] = false; btn.classList.remove('on'); });
 });
 window.addEventListener('mouseup', () => {
-  ['gas', 'brake', 'left', 'right'].forEach((k) => { keys[k] = false; });
+  ['gas', 'brake', 'left', 'right', 'up', 'down'].forEach((k) => { keys[k] = false; });
   document.querySelectorAll('#controls .btn.on').forEach((b) => b.classList.remove('on'));
 });
+window.addEventListener('resize', () => {
+  try {
+    if (!el.prayerBar.classList.contains('hidden')) {
+      const hudB = el.hud ? el.hud.getBoundingClientRect().bottom : 0;
+      el.prayerBar.style.top = Math.round(hudB + 6) + 'px';
+    }
+  } catch (e) {}
+  layoutToastTop();
+});
 window.addEventListener('blur', () => {
-  ['gas', 'brake', 'left', 'right'].forEach((k) => { keys[k] = false; });
+  ['gas', 'brake', 'left', 'right', 'up', 'down'].forEach((k) => { keys[k] = false; });
   document.querySelectorAll('#controls .btn.on').forEach((b) => b.classList.remove('on'));
 });
 
