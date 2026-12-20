@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.4';
+import * as THREE from './vendor/three.module.min.js?v=16.5.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -581,7 +581,7 @@ const SERVICES = [
   { id: 'hospital', name: 'المستشفى', x: 45, z: 15, wall: 0xf7f2f2, roof: 0xb44a4a, sign: 0xd86f6f,
     items: [{ label: 'اطمن على نفسك', cost: 0 }, { label: 'اسأل على حد', cost: 0 }] },
   { id: 'bank', name: 'البنك', x: -45, z: 45, wall: 0xf2f4f8, roof: 0x3f5f8f, sign: 0x6f8fc0,
-    items: [{ label: 'ادفع فاتورة الكهربا والماية', cost: 0 }, { label: 'حوّش ١٠ نقط', cost: 10 }, { label: 'اعرف رصيدك', cost: 0 }] },
+    items: [{ label: 'ادفع فاتورة الكهربا والماية', cost: 0 }, { label: 'طلّع زكاة مالك', cost: 0 }, { label: 'حوّش ١٠ نقط', cost: 10 }, { label: 'اعرف رصيدك', cost: 0 }] },
   { id: 'post', name: 'البريد', x: 45, z: -45, wall: 0xf5efd9, roof: 0xc9a227, sign: 0xe0bb4a,
     items: [{ label: 'ابعت طرد', cost: 3 }, { label: 'اسأل على جواب', cost: 0 }] },
   { id: 'library', name: 'المكتبة', x: -15, z: -45, wall: 0xefe6d6, roof: 0x7a5a3b, sign: 0xa8825a,
@@ -685,6 +685,7 @@ function svcDo(s, it) {
     return;
   }
   if (s.id === 'bank' && it.label.indexOf('ادفع') === 0) { payBills(); return; }
+  if (s.id === 'bank' && it.label.indexOf('زكاة') > -1) { payZakat(); return; }
   if (s.id === 'post' && it.label.indexOf('ابعت') === 0) {
     missionEvent('deliver');
     say('بعتّ الطرد — وصل بالسلامة', true);
@@ -2086,6 +2087,7 @@ function setGender(g, quiet) {
   save.gender = g;
   persist();
   try { rebuildAvatars(); } catch (e) { console.warn('rebuildAvatars', e && e.message); }
+  try { const go = document.getElementById('prayerGo'); if (go) go.textContent = isGirl() ? 'يلا نصلي في أوضتك' : 'فين الجامع؟'; } catch (e) {}
   try { if (el.genderNow) el.genderNow.textContent = isGirl() ? 'بنت' : 'ولد'; } catch (e) {}
   if (!quiet && changed) toast(isGirl() ? 'بقت بنت — بنت محجبة محتشمة' : 'بقى ولد — الشخصية القديمة', 2400);
   return gender;
@@ -2115,6 +2117,27 @@ function payBills() {
   saveMoney();
   score(5, 'الأمانة', 'دفعت فاتورة ' + ar(paid) + ' جنيه في وقتها — الأمانة +' + ar(5));
 }
+/* الزكاة: ٢.٥٪ من الفلوس لو وصلت النصاب (١٠٠ جنيه في اللعبة) */
+const NISAB = 100;
+function zakatDue() { return wallet >= NISAB ? Math.max(1, Math.round(wallet * 0.025)) : 0; }
+function payZakat() {
+  if (wallet < NISAB) {
+    toast('الزكاة بتبدأ لما معاك ' + ar(NISAB) + ' جنيه — معاك ' + ar(wallet), 3200);
+    return;
+  }
+  const z = zakatDue();
+  if (wallet < z) { toast('مش كفاية', 1800); return; }
+  wallet -= z;
+  updateMoneyHud();
+  saveMoney();
+  hasanat += 15;
+  points += 5;
+  updateHud();
+  saveScore();
+  toast('طلّعت زكاة ' + ar(z) + ' جنيه — الزكاة ' + ar(15) + ' حسنة و' + ar(5) + ' نقط زيادة', 3800);
+  try { beep(720, 0.12, 'sine', 0.08); beep(1080, 0.14, 'sine', 0.08, 0.12); } catch (e) {}
+}
+
 function rollDay() {
   dayNum++;
   if (ramadan) {
@@ -2167,7 +2190,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.4', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.5.1', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2183,7 +2206,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.4', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.5.1', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -3128,6 +3151,10 @@ function firePrayer() {
   try { firePrayerInner(); } catch (e) { console.warn('prayer error', e && e.message); }
 }
 function showPrayerBar() {
+  try {
+    const go = document.getElementById('prayerGo');
+    if (go) go.textContent = isGirl() ? 'يلا نصلي في أوضتك' : 'فين الجامع؟';
+  } catch (e) {}
   if (!prayerDue) return;
   el.prayerText.textContent = `حان وقت صلاة ${prayerDue.name}`;
   el.prayerBar.classList.remove('hidden');
@@ -3166,7 +3193,9 @@ function firePrayerInner() {
   beep(660, 0.2, 'sine', 0.12);
   beep(990, 0.3, 'sine', 0.12, 0.22);
   updateHudClock();
-  toast(jumu ? 'النهاردة الجمعة — روح الجامع للجمعة' : `حان وقت صلاة ${p.name} — روح الجامع`, 3000);
+  const prayMsg = jumu ? 'النهاردة الجمعة — روح الجامع للجمعة'
+    : (isGirl() ? `حان وقت صلاة ${p.name} — يلا نصلي في أوضتك` : `حان وقت صلاة ${p.name} — روح الجامع`);
+  toast(prayMsg, 3000);
 }
 
 function playAdhan(name) {
@@ -3276,7 +3305,7 @@ function prayerTimeUp() {
         save.missed[key] = 1;
         score(-10, 'الصلاة', (np) => 'فوتت صلاة ' + nm + ' — خصم ' + ar(10) + ' نقط · عندك ' + ar(np) + ' نقطة');
       } else {
-        toast('فوتت صلاة ' + nm + ' — صلى في الجامع', 2200);
+        toast('فوتت صلاة ' + nm + ' — ' + (isGirl() ? 'صلي في أوضتك' : 'صلي في الجامع'), 2200);
       }
       saveScore();
     }
@@ -4675,6 +4704,8 @@ window.__game = {
   day: () => ({ dayNum, weekday: WEEK_AR[weekdayIdx()], friday: isFriday(), sadaqah: lastSadaqahDay === dayNum, rahm: lastRahmDay === dayNum }),
   sadaqah: () => { sadaqahGive(); return { points, hasanat, done: lastSadaqahDay === dayNum }; },
   ramadan: () => ({ on: ramadan, day: ramadanDay, fasting: isFasting(), iftar: lastIftarDay === ramadanDay }),
+  zakat: () => ({ wallet, due: zakatDue(), nisab: NISAB }),
+  payZakat: () => { payZakat(); return { wallet, hasanat, points }; },
   setRamadan: (on) => { setRamadan(on); return { on: ramadan, day: ramadanDay }; },
   setRamadanDay: (n) => { ramadanDay = n; save.ramadanDay = n; persist(); updateFastHud(); return ramadanDay; },
   iftar: () => { iftarNow(); return { points, hasanat, fasting: isFasting() }; },
