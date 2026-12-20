@@ -72,3 +72,15 @@
 - Night proven at 21:01 (clock 1261) — street/sidewalk/cars/lamp glow visible.
 - Link typo corrected to https://sada-algomhuriya.github.io/athkar-game/ (never write it from memory; copy it).
 - Next: city life (moving pedestrians, parked cars, street life), then Tier 3/4 life roadmap.
+
+## v16.9 (2026-12-21 01:22) — city life, shipped
+- 8 parked prop cars (propCar()) at curb spots with colliders; 3 moving TRAFFIC cars in lanes that slow to 0 when player/car within 2.6 x 4.5 ahead, wrap at ±112.
+- greetPed(): «سلّم على الجار» action within 2.8m of any ped in walk mode, once per day (+2 pts), else friendly repeat message.
+- Hooks: pedNear(), salam().
+- Gotcha: __game.teleport only sets carState.pos; the car MESH follows on swap/enter. To place the car for a shot, swap once after teleport or enter then teleport.
+- Next: Tier 3/4 life roadmap (shopping/clothes/guests, bus/metro/taxi, more jobs; illness/doctor, neighbours, stray cat, weather).
+
+## v16.9.1 (2026-12-21 01:23) — shipped
+- propCar cabin: dark-blue glass + body-colour roof + front/rear pillars (no black slab). Parked spots moved to ±3.55 from road centre, away from junctions.
+- Removed every remaining "+" from score messages (سلامتك/Nظافة/بر الوالدين/احترام/العلم/الكرم) — words only now.
+- Next: polish pass — street detail, smoother movement feel, first-30-seconds clarity for a child.

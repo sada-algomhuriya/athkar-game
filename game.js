@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9';
+import * as THREE from './vendor/three.module.min.js?v=16.9.2';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -627,7 +627,7 @@ const SERVICES = [
     items: [{ label: 'ابعت طرد', cost: 3 }, { label: 'اسأل على جواب', cost: 0 }] },
   { id: 'library', name: 'المكتبة', x: -15, z: -45, wall: 0xefe6d6, roof: 0x7a5a3b, sign: 0xa8825a,
     items: [{ label: 'اقرا كتاب', cost: 0 }, { label: 'استلف كتاب', cost: 2 }] },
-  { id: 'cinema', name: 'السينما', x: 15, z: -45, wall: 0x2b2f3a, roof: 0x1b1f26, sign: 0xd86f6f,
+  { id: 'cinema', name: 'السينما', x: 15, z: -45, wall: 0x62718c, roof: 0x44505f, sign: 0xd86f6f,
     items: [{ label: 'تذكرة فيلم', cost: 6 }, { label: 'فشار', cost: 2 }] },
   { id: 'hotel', name: 'الفندق', x: -75, z: -15, wall: 0xf7f2e6, roof: 0x8a6a3b, sign: 0xc9a227,
     items: [{ label: 'احجز ليلة', cost: 15 }, { label: 'اسأل على فطار', cost: 0 }] },
@@ -652,6 +652,11 @@ function buildService(s) {
   box(solidParts, s.sign, s.x, 3.45, s.z + 6.4, 9.4, 0.26, 1.8);
   box(glowParts, 0xbfe6ff, s.x - 3.4, 2.4, s.z + 6.1, 2.4, 1.6, 0.14);
   box(glowParts, 0xbfe6ff, s.x + 3.4, 2.4, s.z + 6.1, 2.4, 1.6, 0.14);
+  /* شبابيك جانبية عشان المباني ما تبقاش واجهة مصمتة */
+  box(glowParts, 0xbfe6ff, s.x - 6.1, 2.4, s.z - 1.6, 0.14, 1.5, 2.2);
+  box(glowParts, 0xbfe6ff, s.x - 6.1, 2.4, s.z + 2.6, 0.14, 1.5, 2.2);
+  box(glowParts, 0xbfe6ff, s.x + 6.1, 2.4, s.z - 1.6, 0.14, 1.5, 2.2);
+  box(glowParts, 0xbfe6ff, s.x + 6.1, 2.4, s.z + 2.6, 0.14, 1.5, 2.2);
   addCollider(s.x, s.z, 12, 12);
   s.door = { x: s.x, z: s.z + 6.2 };
   s.act = () => openService(s);
@@ -761,7 +766,7 @@ let lastQueueAt = -999;
 function queueAct(good) {
   if (Math.abs(clockMin - lastQueueAt) < 25) { toast('الدور عدّى خلاص — استنى اللي بعده', 1800); return; }
   lastQueueAt = clockMin;
-  if (good) score(5, 'احترام النظام', 'استنيت دورك زي الناس — احترام النظام +٥');
+  if (good) score(5, 'احترام النظام', 'استنيت دورك زي الناس — احترام النظام خمسة');
   else score(-5, 'احترام النظام', 'خدت دور حد — خصم خمسة من احترام النظام');
 }
 function openService(s) {
@@ -1557,8 +1562,15 @@ function propCar(color) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 4.2), mat(color, { roughness: 0.42, metalness: 0.28 }));
   body.position.y = 0.78; body.castShadow = true; g.add(body);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.6, 2.0), mat(0x223247, { roughness: 0.2, metalness: 0.55 }));
-  cab.position.set(0, 1.42, -0.1); cab.castShadow = true; g.add(cab);
+  /* كابينة: زجاج غامق + سقف بلون العربية — مش بلوك أسود */
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.52, 1.85), mat(0x2f4f74, { roughness: 0.12, metalness: 0.6 }));
+  glass.position.set(0, 1.42, -0.1); glass.castShadow = true; g.add(glass);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.14, 1.9), mat(color, { roughness: 0.45, metalness: 0.25 }));
+  roof.position.set(0, 1.72, -0.1); roof.castShadow = true; g.add(roof);
+  const pillarF = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.5, 0.1), mat(color, { roughness: 0.5 }));
+  pillarF.position.set(0, 1.42, 0.85); g.add(pillarF);
+  const pillarB = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.5, 0.1), mat(color, { roughness: 0.5 }));
+  pillarB.position.set(0, 1.42, -1.05); g.add(pillarB);
   const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 10);
   const wm = mat(0x1d2024, { roughness: 0.9 });
   [[-0.92, 1.35], [0.92, 1.35], [-0.92, -1.35], [0.92, -1.35]].forEach(([x, z]) => {
@@ -1568,7 +1580,7 @@ function propCar(color) {
   return g;
 }
 const PARK_COLORS = [0xd9534f, 0x4a86d8, 0xe8c04a, 0xf2f4f8, 0x8a8f98, 0x3f7a4a];
-const PARKED_SPOTS = [[-3.1, -40], [-3.1, -70], [3.1, -10], [3.1, 50], [-3.1, 80], [33.1, 20], [-33.1, -20], [3.1, -95]];
+const PARKED_SPOTS = [[-3.55, -40], [-3.55, -70], [3.55, -12], [3.55, 48], [-3.55, 78], [33.55, 20], [-33.55, -22], [3.55, -95]];
 PARKED_SPOTS.forEach(([x, z], i) => {
   const m = propCar(PARK_COLORS[i % PARK_COLORS.length]);
   m.position.set(x, 0, z);
@@ -1704,7 +1716,7 @@ function binDeposit() {
   if (carried <= 0) { toast('مفيش زبالة في إيدك — لمّ اللي في الأرض الأول', 2000); return; }
   carried--;
   missionEvent('clean');
-  score(3, 'النظافة', 'برافو! حافظت على نظافة الشارع — النظافة +٣');
+  score(3, 'النظافة', 'برافو! حافظت على نظافة الشارع — النظافة ثلاثة');
   beep(880, 0.1, 'sine', 0.09);
   beep(1170, 0.14, 'sine', 0.08, 0.1);
 }
@@ -2357,7 +2369,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9.2', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2373,7 +2385,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9.2', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2750,7 +2762,7 @@ el.prayerGoNow.addEventListener('click', () => { initAudio(); goPrayNow(); });
 el.prayerDoneOk.addEventListener('click', () => { initAudio(); closePrayerDone(); });
 if (el.prayerGive) el.prayerGive.addEventListener('click', () => {
   initAudio();
-  if (giveValue(5, 5, 'اتصدقت في سبيل الله — الكرم +٥')) {
+  if (giveValue(5, 5, 'اتصدقت في سبيل الله — الكرم خمسة')) {
     el.prayerGive.textContent = 'اتصدقت ✓';
     el.prayerGive.disabled = true;
   }
@@ -3905,7 +3917,7 @@ function updateDrive(dt) {
         if (wasFast) toast('مطب! اهدى شوية', 1400);
         else if (performance.now() - (b.rewarded || 0) > 15000) {
           b.rewarded = performance.now();
-          score(3, 'سلامة الطريق', 'هدّيت عند المطب — سلامة الطريق +٣');
+          score(3, 'سلامة الطريق', 'هدّيت عند المطب — سلامة الطريق ثلاثة');
         }
       }
     }
@@ -4380,7 +4392,7 @@ function roadSafety() {
   if (mode === 'walk') {
     if (onCrossing(walkState.pos) && now - lastCrossAt > 26000) {
       lastCrossAt = now;
-      score(5, 'سلامتك', 'عديت من الخطوط — سلامتك +٥');
+      score(5, 'سلامتك', 'عديت من الخطوط — سلامتك خمسة');
     }
   } else if (mode === 'drive') {
     if (!(VEH[activeVehicle].fly && carState.alt > 2) && offRoad(carState.pos) && Math.abs(carState.speed) > 2.2 && now - lastPaveAt > 10000) {
@@ -4401,7 +4413,7 @@ function greetElder() {
   const now = performance.now();
   if (now - lastElderAt < 30000) { toast('سلّمت عليه خلاص', 1600); return; }
   lastElderAt = now;
-  score(5, 'احترام الكبير', 'سلّمت على العم — احترام الكبير +٥');
+  score(5, 'احترام الكبير', 'سلّمت على العم — احترام الكبير خمسة');
   try { beep(520, 0.1, 'sine', 0.07); } catch (e) {}
 }
 
@@ -4568,7 +4580,7 @@ function doHomework() {
   if (save.homework !== dayNum) { toast('مفيش واجب دلوقتي', 1800); return; }
   save.homework = -1;
   persist();
-  score(8, 'العلم', 'عملت الواجب — العلم +٨');
+  score(8, 'العلم', 'عملت الواجب — العلم ثمانية');
 }
 function reportText() {
   const r = (save.report || []).slice(-5);
@@ -4670,7 +4682,7 @@ function parentAnswer(kind) {
 }
 function parentApologise(l) {
   parentHide();
-  score(5, 'بر الوالدين', 'اعتذرت ل' + (l.who === 'ماما' ? 'أمك' : 'باباك') + ' — بر الوالدين +٥');
+  score(5, 'بر الوالدين', 'اعتذرت ل' + (l.who === 'ماما' ? 'أمك' : 'باباك') + ' — بر الوالدين خمسة');
   parentState.pending = l;
   parentState.until = performance.now() + 50000;
   parentState.cooldown = performance.now() + 60000;
@@ -4684,7 +4696,7 @@ function parentChoreDone() {
   parentState.pending = null;
   if (parentState.nudgeT) { clearTimeout(parentState.nudgeT); parentState.nudgeT = null; }
   parentState.cooldown = performance.now() + 70000;
-  score(5, 'بر الوالدين', 'سمعت الكلام وعملته — بر الوالدين +٥');
+  score(5, 'بر الوالدين', 'سمعت الكلام وعملته — بر الوالدين خمسة');
 }
 
 function mmTick(dt) {
@@ -4996,6 +5008,7 @@ window.__game = {
   pedPos: (i) => { const m = peds[i] && peds[i].mesh; return m ? { x: m.position.x, z: m.position.z } : null; },
   pedNear: () => { const q = nearestPed(walkState.pos); return q ? { x: +q.mesh.position.x.toFixed(1), z: +q.mesh.position.z.toFixed(1) } : null; },
   salam: () => { greetPed(); return { points, toast: el.toast.textContent }; },
+  crossTest: () => { lastCrossAt = 0; walkState.pos.set(0, 0, 0); roadSafety(); return el.toast.textContent; },
   accident: () => ({ on: accident.on, phase: accident.phase }),
   crash: () => triggerAccident(),
   homeActs: () => (el.homeActs ? [...el.homeActs.querySelectorAll('button')].map((b) => b.textContent) : []),
