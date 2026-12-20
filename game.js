@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.1';
+import * as THREE from './vendor/three.module.min.js?v=16.2';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -1999,6 +1999,28 @@ let dayNum = (save && typeof save.dayNum === 'number') ? save.dayNum : 0;
 let gender = (save && (save.gender === 'girl' || save.gender === 'boy')) ? save.gender : null;
 const isGirl = () => gender === 'girl';
 const t = (m, f) => (isGirl() ? f : m);
+/* صياغة مصرية للمؤنث: كلمات الأمر بتتغير للبنت بشكل طبيعي */
+const FEM_PAIRS = [
+  ['خد بالك', 'خدي بالك'], ['انت شغال', 'انتي شغالة'], ['يا بطل', 'يا بطلة'],
+  ['روح', 'روحي'], ['كُل', 'كُلي'], ['خد', 'خدي'], ['اعمل', 'اعملي'], ['اتعلم', 'اتعلمي'],
+  ['دوس', 'دوسي'], ['اخرج', 'اخرجي'], ['اقعد', 'اقعدي'], ['استنى', 'استني'],
+  ['اجمع', 'اجمعي'], ['اركب', 'اركبي'], ['ارجع', 'ارجعي'], ['ساعد', 'ساعدي'],
+  ['بعت', 'بعتي'], ['ادفع', 'ادفعي'], ['ادفعها', 'ادفعيها'], ['لمّ', 'لمّي'], ['هات', 'هاتي'],
+  ['شوف', 'شوفي'], ['جرّب', 'جرّبي'], ['كمّل', 'كمّلي'], ['متنساش', 'متتنسيش'],
+  ['فوّل', 'فوّلي'], ['وفوّل', 'وفوّلي'], ['نام', 'نامي'], ['اقرا', 'اقري'], ['اقرأ', 'اقري'],
+  ['واقرأ', 'واقري'], ['اسمع', 'اسمعي'], ['قول', 'قولي'], ['ذاكر', 'ذاكري'],
+  ['جعان', 'جعانة'], ['تعبان', 'تعبانة'], ['افتح', 'افتحي'], ['اقفل', 'اقفلي'],
+  ['اسال', 'اسالي'], ['انزل', 'انزلي'], ['ارمي', 'ارمي'], ['يلا بينا', 'يلا بينا'],
+];
+const FEM_RE = FEM_PAIRS.map(([a, b]) => [
+  new RegExp('(?<![\\u0621-\\u064A])(و?)' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\u0621-\\u064A])', 'g'), '$1' + b,
+]);
+function fem(str) {
+  if (!isGirl() || typeof str !== 'string') return str;
+  let o = str;
+  for (const [re, b] of FEM_RE) o = o.replace(re, b);
+  return o;
+}
 function setGender(g, quiet) {
   if (g !== 'boy' && g !== 'girl') return gender;
   const changed = gender !== g;
@@ -2081,7 +2103,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.1', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.2', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2097,7 +2119,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.1', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.2', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2354,7 +2376,7 @@ function toast(msg, ms = 1800, opts) {
   const now = performance.now();
   /* رسالة الخصم مالهاش حق يتغطى عليها — القفل بيحميها */
   if (!(opts && opts.force) && now < toastLockUntil) return;
-  el.toast.textContent = msg;
+  el.toast.textContent = fem(msg);
   el.toast.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.toast.classList.remove('show'), ms);
@@ -2362,7 +2384,7 @@ function toast(msg, ms = 1800, opts) {
 
 function setAction(label, fn) {
   if (!label) { el.actionBtn.classList.add('hidden'); actionFn = null; return; }
-  el.actionBtn.textContent = label;
+  el.actionBtn.textContent = fem(label);
   el.actionBtn.classList.remove('hidden');
   actionFn = fn;
 }
@@ -4314,7 +4336,7 @@ function syncControls() {
     el.roomNav.classList.toggle('hidden', !inRoom);
     el.roomNav.classList.toggle('onRoof', inRoom && roomView === 'roof');
   }
-  if (driving || walking) el.mountBtn.textContent = driving ? 'انزل' : 'اركب';
+  if (driving || walking) el.mountBtn.textContent = fem(driving ? 'انزل' : 'اركب');
 }
 
 function frameBody() {
@@ -4519,6 +4541,9 @@ window.__game = {
   school: () => ({ open: schoolOpenTime(), report: reportText(), homework: save.homework === dayNum, clock: Math.round(clockMin) }),
   life: () => ({ hunger: Math.round(hunger), energy: Math.round(energy) }),
   gender: () => ({ gender, girl: isGirl() }),
+  fem: (x) => fem(x),
+  toastText: () => (el.toast ? el.toast.textContent : null),
+  actionLabel: () => (el.actionBtn.classList.contains('hidden') ? null : el.actionBtn.textContent),
   setGender: (g) => { setGender(g, true); return gender; },
   pickGender: (g) => { pickGender(g); return gender; },
   prayHome: () => { prayAtHome(); return true; },
