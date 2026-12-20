@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=15.5';
+import * as THREE from './vendor/three.module.min.js?v=15.6';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -1939,7 +1939,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=15.5', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=15.6', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1955,7 +1955,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=15.5', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=15.6', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2544,6 +2544,7 @@ function takeShower() {
 
 const HOME_ACTIONS = {
   bedroom: [
+    { label: 'اعمل الواجب', fn: doHomework },
     { label: 'نام على السرير', fn: sleepOnBed },
     { label: 'غيّر هدومك', fn: changeClothes },
     { label: 'اخرج من البيت', fn: leaveHome },
@@ -3544,6 +3545,10 @@ function updatePrompts(p, slow) {
     if (actionFn !== greetElder) setAction('سلّم على العم', greetElder);
     return;
   }
+  if (slow && SCHOOL.door && Math.hypot(p.x - SCHOOL.door.x, p.z - SCHOOL.door.z) < 7.5) {
+    if (actionFn !== schoolLesson) setAction(schoolOpenTime() ? 'ادخل المدرسة' : 'المدرسة مقفولة', schoolLesson);
+    return;
+  }
   if (slow && dMosque < 15 && performance.now() < mosquePriorityUntil) {
     if (actionFn !== enterMosque) setAction(prayerDue ? 'ادخل الجامع وصلّي' : 'ادخل الجامع', enterMosque);
     return;
@@ -3850,6 +3855,99 @@ function greetElder() {
 }
 
 
+
+/* ---------- المدرسة والحصص والدرجات ---------- */
+const SCHOOL = { x: 75, z: 41, doorZ: 47.6 };
+const SCHOOL_Q = [
+  { q: 'كام صلاة في اليوم؟', a: ['٥ صلوات', '٣ صلوات', '٧ صلوات'], ok: 0 },
+  { q: 'بنقول إيه قبل ما نبدأ الأكل؟', a: ['بسم الله', 'الحمد لله', 'سبحان الله'], ok: 0 },
+  { q: 'كام ركعة في صلاة المغرب؟', a: ['٣ ركعات', 'ركعتين', '٤ ركعات'], ok: 0 },
+  { q: 'لو لقيت فلوس في الشارع تعمل إيه؟', a: ['أدوّر على صاحبها', 'آخدها لنفسي', 'أرميها'], ok: 0 },
+  { q: 'إيه أول حاجة بنقولها لما نركب العربية؟', a: ['دعاء الركوب', 'نشغّل أغاني', 'نفتح الشباك'], ok: 0 },
+  { q: 'نرمي الزبالة فين؟', a: ['في السلة', 'في الشارع', 'على الرصيف'], ok: 0 },
+  { q: 'لما الكبير يكلّمك تعمل إيه؟', a: ['أسمع كلامه وأرد بأدب', 'أزعق', 'أروح أجري'], ok: 0 },
+  { q: 'كام ركعة في صلاة الفجر؟', a: ['ركعتين', '٣ ركعات', '٤ ركعات'], ok: 0 },
+  { q: 'بنقول إيه لما نخلص الأكل؟', a: ['الحمد لله', 'بسم الله', 'الله أكبر'], ok: 0 },
+  { q: 'قبل ما تنام تقول إيه؟', a: ['أذكار النوم', 'أغنية', 'ولا حاجة'], ok: 0 },
+];
+function schoolOpenTime() { return clockMin >= 450 && clockMin <= 780; }  /* ٧:٣٠ - ١:٠٠ */
+function buildSchool() {
+  const g = new THREE.Group();
+  const add = (color, x, y, z, w, h, d, glow) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+      glow ? new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.5 }) : mat(color));
+    m.position.set(x, y, z);
+    m.castShadow = !glow;
+    g.add(m);
+    return m;
+  };
+  add(0xf2e8d0, SCHOOL.x, 3.6, SCHOOL.z, 16, 7.2, 12);
+  add(0x9a5a3b, SCHOOL.x, 7.35, SCHOOL.z, 16.6, 0.5, 12.6);
+  add(0x5c4632, SCHOOL.x, 1.6, SCHOOL.z + 6.05, 4.2, 3.2, 0.3);
+  add(0x4f8fd0, SCHOOL.x, 5.4, SCHOOL.z + 6.1, 11, 1.4, 0.16, true);
+  add(0x4f8fd0, SCHOOL.x, 4.1, SCHOOL.z + 6.35, 12, 0.26, 1.6);
+  for (let i = -1; i <= 1; i++) {
+    add(0xbfe6ff, SCHOOL.x + i * 4.8, 3.4, SCHOOL.z + 6.02, 2.4, 1.8, 0.14, true);
+  }
+  add(0x8fbf6a, SCHOOL.x, 0.05, SCHOOL.z + 10, 14, 0.1, 7);
+  world.add(g);
+  addCollider(SCHOOL.x, SCHOOL.z, 16, 12);
+  SCHOOL.door = { x: SCHOOL.x, z: SCHOOL.z + 6.1 };
+}
+buildSchool();
+
+function schoolLesson() {
+  if (!schoolOpenTime()) {
+    toast('المدرسة بتبدأ ٧:٣٠ الصبح لحد ١ الضهر — ارجع في وقتها', 2600);
+    return;
+  }
+  const pool = SCHOOL_Q.slice();
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  const qs = pool.slice(0, 3);
+  let i = 0, correct = 0;
+  const ask = () => {
+    if (i >= qs.length) { schoolFinish(correct); return; }
+    const q = qs[i];
+    const rows = q.a.map((txt, idx) => ({
+      label: txt, cost: 0,
+      fn: () => {
+        if (idx === q.ok) { correct++; toast('صح! برافو', 1400); }
+        else toast('الإجابة الصح: ' + q.a[q.ok], 2400);
+        i++;
+        setTimeout(ask, 450);
+      },
+    }));
+    openPanel('سؤال ' + ar(i + 1) + ' من ' + ar(3) + ': ' + q.q, rows);
+    if (el.shopPoints) el.shopPoints.textContent = '';
+  };
+  ask();
+}
+function schoolFinish(correct) {
+  save.report = save.report || [];
+  save.report.push({ day: dayNum, correct, total: 3 });
+  if (save.report.length > 12) save.report.shift();
+  save.homework = dayNum;
+  persist();
+  const mark = correct === 3 ? 'ممتاز' : correct === 2 ? 'جيد جداً' : correct === 1 ? 'مقبول' : 'محتاج تراجع';
+  closePanel();
+  if (correct > 0) score(correct * 5, 'العلم', 'خلصت الحصة: ' + ar(correct) + ' من ٣ (' + mark + ') — العلم +' + ar(correct * 5));
+  else toast('خلصت الحصة: ٠ من ٣ — ' + mark + '. متزعلش، ذاكر وشوفك بكرة', 3000);
+  toast('خدت واجب — اعمله في أوضتك', 2600);
+}
+function doHomework() {
+  if (save.homework !== dayNum) { toast('مفيش واجب دلوقتي', 1800); return; }
+  save.homework = -1;
+  persist();
+  score(8, 'العلم', 'عملت الواجب — العلم +٨');
+}
+function reportText() {
+  const r = (save.report || []).slice(-5);
+  if (!r.length) return 'مفيش درجات لسه — روح المدرسة الصبح';
+  return r.map((x) => 'يوم ' + ar(x.day + 1) + ': ' + ar(x.correct) + '/' + ar(x.total)).join(' · ');
+}
 /* ---------- بر الوالدين: ماما وبابا في البيت ---------- */
 const motherMesh = new THREE.Mesh(personGeo('woman'), pedMat);
 motherMesh.position.set(0.55, 0, 1.6);
@@ -4182,6 +4280,10 @@ window.__game = {
   job: () => ({ active: job.active, done: job.done, need: job.need, target: job.target }),
   hasanat: () => ({ hasanat, points, dayNum }),
   parentAsk: () => { parentAsk(true); return parentState.cur ? parentState.cur.line : null; },
+  school: () => ({ open: schoolOpenTime(), report: reportText(), homework: save.homework === dayNum, clock: Math.round(clockMin) }),
+  schoolLesson: () => { schoolLesson(); return true; },
+  setClock: (m) => { clockMin = m; updateHudClock(); updateDayNight(); return clockMin; },
+  doHomework: () => { doHomework(); return { hasanat, points }; },
   parentAnswer: (k) => { parentAnswer(k); return { hasanat, points }; },
   parentState: () => ({ open: parentState.open, pending: !!parentState.pending, line: parentState.cur ? parentState.cur.line : null }),
   parentChore: () => { parentChoreDone(); return { hasanat, points }; },
