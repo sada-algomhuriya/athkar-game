@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.8.1';
+import * as THREE from './vendor/three.module.min.js?v=16.9';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -1549,6 +1549,60 @@ PED_ROUTES.forEach(([kind, axis, fixed, from, to, speed], i) => {
   peds.push(p);
 });
 
+
+/* ------------------------------------------------------------------ */
+/* حياة المدينة: عربيات واقفة وعربيات ماشية في الشارع                  */
+/* ------------------------------------------------------------------ */
+function propCar(color) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 4.2), mat(color, { roughness: 0.42, metalness: 0.28 }));
+  body.position.y = 0.78; body.castShadow = true; g.add(body);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.6, 2.0), mat(0x223247, { roughness: 0.2, metalness: 0.55 }));
+  cab.position.set(0, 1.42, -0.1); cab.castShadow = true; g.add(cab);
+  const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 10);
+  const wm = mat(0x1d2024, { roughness: 0.9 });
+  [[-0.92, 1.35], [0.92, 1.35], [-0.92, -1.35], [0.92, -1.35]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(wheelGeo, wm);
+    w.rotation.z = Math.PI / 2; w.position.set(x, 0.36, z); g.add(w);
+  });
+  return g;
+}
+const PARK_COLORS = [0xd9534f, 0x4a86d8, 0xe8c04a, 0xf2f4f8, 0x8a8f98, 0x3f7a4a];
+const PARKED_SPOTS = [[-3.1, -40], [-3.1, -70], [3.1, -10], [3.1, 50], [-3.1, 80], [33.1, 20], [-33.1, -20], [3.1, -95]];
+PARKED_SPOTS.forEach(([x, z], i) => {
+  const m = propCar(PARK_COLORS[i % PARK_COLORS.length]);
+  m.position.set(x, 0, z);
+  world.add(m);
+  addCollider(x, z, 2.0, 4.3);
+});
+/* عربيات ماشية: بتمشي في حارتها وبتهدى لو حد قدامها — من غير أي تصادم */
+const TRAFFIC = [
+  { x: 2.6, z: -100, speed: 6.4, dir: 1, color: 0xe8c04a },
+  { x: -2.6, z: 40, speed: 5.6, dir: -1, color: 0x4a86d8 },
+  { x: -2.6, z: -60, speed: 7.1, dir: 1, color: 0xf2f4f8 },
+];
+TRAFFIC.forEach((t) => {
+  t.mesh = propCar(t.color);
+  t.mesh.position.set(t.x, 0, t.z);
+  t.mesh.rotation.y = t.dir > 0 ? 0 : Math.PI;
+  world.add(t.mesh);
+});
+function updateTraffic(dt) {
+  for (const t of TRAFFIC) {
+    const ahead = t.z + t.dir * 7;
+    let slow = 1;
+    const check = (px, pz) => {
+      const dx = Math.abs(px - t.x), dz = Math.abs(pz - ahead);
+      if (dx < 2.6 && dz < 4.5) slow = 0;
+    };
+    check(carState.pos.x, carState.pos.z);
+    check(walkState.pos.x, walkState.pos.z);
+    t.z += t.dir * t.speed * dt * slow;
+    if (t.z > 112) t.z = -112;
+    if (t.z < -112) t.z = 112;
+    t.mesh.position.z = t.z;
+  }
+}
 /* ------------------------------------------------------------------ */
 /* عمال النظافة والسلال والزبالة                                       */
 /* ------------------------------------------------------------------ */
@@ -2303,7 +2357,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.8.1', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2319,7 +2373,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.8.1', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -3563,6 +3617,12 @@ let nightNow = false;
 let shakeT = 0;
 let lastBumpAt = 0;
 let bumpCount = 0;
+let lastSalamDay = -1;
+function greetPed() {
+  if (lastSalamDay === dayNum) { toast('سلّمت على الجيران النهاردة — السلام عليكم', 2000); return; }
+  lastSalamDay = dayNum;
+  score(2, 'السلام', 'سلّمت على جارك — السلام نقطتين');
+}
 function updatePeds(dt) {
   const cpos = carState.pos, cspeed = Math.abs(carState.speed);
   for (const p of peds) {
@@ -4001,6 +4061,14 @@ function nearestService(p) {
   }
   return best;
 }
+function nearestPed(p) {
+  let best = null, bd = 2.8;
+  for (const q of peds) {
+    const d = Math.hypot(q.mesh.position.x - p.x, q.mesh.position.z - p.z);
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
 function updatePrompts(p, slow) {
   if (cardOpen || mode === 'paused' || mode === 'prayer' || mode === 'room') return;
   if (mode === 'drive') {
@@ -4026,6 +4094,10 @@ function updatePrompts(p, slow) {
   }
   if (slow && SCHOOL.door && Math.hypot(p.x - SCHOOL.door.x, p.z - SCHOOL.door.z) < 7.5) {
     if (actionFn !== schoolLesson) setAction(schoolOpenTime() ? 'ادخل المدرسة' : 'المدرسة مقفولة', schoolLesson);
+    return;
+  }
+  if (slow && mode === 'walk' && nearestPed(p) && !nearestPed(p).flee) {
+    if (actionFn !== greetPed) setAction('سلّم على الجار', greetPed);
     return;
   }
   if (slow && dMosque < 15 && performance.now() < mosquePriorityUntil) {
@@ -4670,6 +4742,7 @@ function frameBody() {
   const chunkZ = mode === 'walk' ? walkState.pos.z : (mode === 'room' ? HOME.z : carState.pos.z);
   updateChunks(chunkX, chunkZ);
   updatePeds(dt);
+  updateTraffic(dt);
   updateSmoke(dt);
   updatePrayerClock(dt);
   updateDayNight();
@@ -4921,6 +4994,8 @@ window.__game = {
   carY: () => { const v = activeMesh(); return v ? +v.position.y.toFixed(3) : null; },
   bumpList: () => BUMPS.map((b) => ({ x: b.x, z: b.z, axis: b.axis })),
   pedPos: (i) => { const m = peds[i] && peds[i].mesh; return m ? { x: m.position.x, z: m.position.z } : null; },
+  pedNear: () => { const q = nearestPed(walkState.pos); return q ? { x: +q.mesh.position.x.toFixed(1), z: +q.mesh.position.z.toFixed(1) } : null; },
+  salam: () => { greetPed(); return { points, toast: el.toast.textContent }; },
   accident: () => ({ on: accident.on, phase: accident.phase }),
   crash: () => triggerAccident(),
   homeActs: () => (el.homeActs ? [...el.homeActs.querySelectorAll('button')].map((b) => b.textContent) : []),

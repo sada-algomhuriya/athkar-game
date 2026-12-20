@@ -65,3 +65,10 @@
 - mat() default roughness 0.82, metalness 0.03.
 - fps 22-25 headless hq.
 - Next: city life (pedestrians, parked cars, street life) per parent.
+
+## v16.8.1 (2026-12-21 01:19) — shipped
+- Prayer bar top computed from hud.bottom + 6 (JS, also on resize); toast top via --toastTop = max(prayerBar.bottom, #lifeCard.bottom, hud.bottom) + 10; body.prayerOn #missionBtn hidden.
+- Mouse release: window mouseup/blur now clears up/down too (desktop click no longer sticks).
+- Night proven at 21:01 (clock 1261) — street/sidewalk/cars/lamp glow visible.
+- Link typo corrected to https://sada-algomhuriya.github.io/athkar-game/ (never write it from memory; copy it).
+- Next: city life (moving pedestrians, parked cars, street life), then Tier 3/4 life roadmap.
