@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=13.1';
+import * as THREE from './vendor/three.module.min.js?v=14';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -254,7 +254,7 @@ for (let i = 0; i < ROADS.length - 1; i++) {
     BLOCKS.push([(ROADS[i] + ROADS[i + 1]) / 2, (ROADS[j] + ROADS[j + 1]) / 2]);
   }
 }
-const SHOP_BLOCKS = [[15, -15], [45, -15], [15, 45], [-45, 15]];
+const SHOP_BLOCKS = [[15, -15], [45, -15], [15, 45], [-45, 15], [-45, -15], [45, 15], [-45, 45], [45, -45], [-15, -45], [15, -45], [-75, -15], [75, -15], [-45, -75], [45, 75]];
 let hi = 0;
 BLOCKS.forEach(([cx, cz]) => {
   if (cx === -15 && cz === -15) return;          /* بيت اللاعب */
@@ -381,7 +381,28 @@ const SERVICES = [
     items: [{ label: 'شاي بالنعناع', cost: 2 }, { label: 'قهوة', cost: 3 }, { label: 'حلويات', cost: 4 }] },
   { id: 'bakery', name: 'الفرن', x: -45, z: 15, wall: 0xf5ead6, roof: 0xb4553f, sign: 0xd08a3a,
     items: [{ label: 'عيش بلدي', cost: 2 }, { label: 'فطير', cost: 3 }, { label: 'كحك', cost: 4 }] },
+  { id: 'clinic', name: 'العيادة', x: -45, z: -15, wall: 0xeef7f4, roof: 0x2f8f6f, sign: 0x54b99a,
+    items: [{ label: 'كشف عند الدكتور', cost: 5 }, { label: 'دوا للبرد', cost: 4 }, { label: 'فيتامينات', cost: 6 }] },
+  { id: 'hospital', name: 'المستشفى', x: 45, z: 15, wall: 0xf7f2f2, roof: 0xb44a4a, sign: 0xd86f6f,
+    items: [{ label: 'اطمن على نفسك', cost: 0 }, { label: 'اسأل على حد', cost: 0 }] },
+  { id: 'bank', name: 'البنك', x: -45, z: 45, wall: 0xf2f4f8, roof: 0x3f5f8f, sign: 0x6f8fc0,
+    items: [{ label: 'حوّش ١٠ نقط', cost: 10 }, { label: 'اسحب ١٠ نقط', cost: 0 }, { label: 'اعرف رصيدك', cost: 0 }] },
+  { id: 'post', name: 'البريد', x: 45, z: -45, wall: 0xf5efd9, roof: 0xc9a227, sign: 0xe0bb4a,
+    items: [{ label: 'ابعت طرد', cost: 3 }, { label: 'اسأل على جواب', cost: 0 }] },
+  { id: 'library', name: 'المكتبة', x: -15, z: -45, wall: 0xefe6d6, roof: 0x7a5a3b, sign: 0xa8825a,
+    items: [{ label: 'اقرا كتاب', cost: 0 }, { label: 'استلف كتاب', cost: 2 }] },
+  { id: 'cinema', name: 'السينما', x: 15, z: -45, wall: 0x2b2f3a, roof: 0x1b1f26, sign: 0xd86f6f,
+    items: [{ label: 'تذكرة فيلم', cost: 6 }, { label: 'فشار', cost: 2 }] },
+  { id: 'hotel', name: 'الفندق', x: -75, z: -15, wall: 0xf7f2e6, roof: 0x8a6a3b, sign: 0xc9a227,
+    items: [{ label: 'احجز ليلة', cost: 15 }, { label: 'اسأل على فطار', cost: 0 }] },
+  { id: 'fun', name: 'الملاهي', x: 75, z: -15, wall: 0xf7e9f2, roof: 0x9a4f8a, sign: 0xd07ac0,
+    items: [{ label: 'اركب اللعبة', cost: 4 }, { label: 'ايس كريم', cost: 2 }] },
+  { id: 'gym', name: 'النادي الرياضي', x: -45, z: -75, wall: 0xeef4f8, roof: 0x2f6f8f, sign: 0x4f9ecb,
+    items: [{ label: 'اتمرن شوية', cost: 0 }, { label: 'كورة مع الشباب', cost: 2 }] },
+  { id: 'estate', name: 'مكتب العقارات', x: 45, z: 75, wall: 0xf2ead9, roof: 0x6f5a3b, sign: 0xa89a6a,
+    items: [{ label: 'اسأل عن شقة', cost: 0 }, { label: 'اسأل عن محل', cost: 0 }] },
 ];
+let savings = 0;
 const purchases = {};
 function buildService(s) {
   box(solidParts, s.wall, s.x, 2.6, s.z, 12, 5.2, 12);
@@ -423,20 +444,57 @@ function openPanel(title, rows) {
 function closePanel() { el.shopPanel.classList.add('hidden'); }
 if (el.shopClose) el.shopClose.addEventListener('click', () => { initAudio(); closePanel(); });
 
+function svcDo(s, it) {
+  if (it.cost && points < it.cost) {
+    toast('نقاطك مش كفاية — اجمع نجوم وارجع', 2200);
+    beep(300, 0.14, 'sine', 0.06);
+    return;
+  }
+  if (it.cost) points -= it.cost;
+  purchases[s.id] = (purchases[s.id] || 0) + 1;
+  const say = (msg, extra) => {
+    updateHud();
+    if (el.shopPoints) el.shopPoints.textContent = ar(points) + ' نقطة';
+    toast(msg, 2200);
+    beep(880, 0.1, 'sine', 0.09);
+    if (extra) beep(1170, 0.12, 'sine', 0.08, 0.1);
+  };
+  if (s.id === 'bank') {
+    if (it.label.indexOf('حوّش') === 0) { savings += 10; say('اتحوّش ١٠ نقط في البنك — رصيدك ' + ar(savings)); return; }
+    if (it.label.indexOf('اسحب') === 0) {
+      if (savings >= 10) { savings -= 10; points += 10; say('سحبت ١٠ نقط — رصيدك ' + ar(savings)); }
+      else say('رصيدك في البنك أقل من ١٠ نقط');
+      return;
+    }
+    say('رصيدك في البنك ' + ar(savings) + ' نقطة');
+    return;
+  }
+  if (s.id === 'hotel' && it.label.indexOf('احجز') === 0) {
+    fade(() => { clockMin = (clockMin + 480) % 1440; updateHudClock(); updateDayNight(); });
+    say('حجزت ليلة في الفندق — نمت ٨ ساعات', true);
+    return;
+  }
+  if (s.id === 'cinema' && it.label.indexOf('تذكرة') === 0) {
+    fade(() => { clockMin = (clockMin + 90) % 1440; updateHudClock(); updateDayNight(); });
+    say('اتفرجت على فيلم — وقت حلو', true);
+    return;
+  }
+  if (s.id === 'post' && it.label.indexOf('ابعت') === 0) {
+    missionEvent('deliver');
+    say('بعتّ الطرد — وصل بالسلامة', true);
+    return;
+  }
+  if (s.id === 'gym' || s.id === 'library') { points += 1; say(it.label + ' — +١ نقطة', true); return; }
+  if (s.id === 'hospital') { say(it.label.indexOf('اطمن') === 0 ? 'الحمد لله، كل حاجة تمام' : 'الدكتور بيطمن على الناس'); return; }
+  if (s.id === 'fun') { say('اتونست في الملاهي', true); return; }
+  if (s.id === 'estate') { say('الشقة غرفتين ومطبخ — كلم صاحب المكتب'); return; }
+  say('اشتريت ' + it.label + ' — بالهنا', true);
+}
 function openService(s) {
   const rows = s.items.map((it) => ({
-    label: 'اشتري ' + it.label,
+    label: it.label,
     cost: it.cost,
-    fn: () => {
-      if (points < it.cost) { toast('نقاطك مش كفاية — اجمع نجوم وارجع', 2200); beep(300, 0.14, 'sine', 0.06); return; }
-      points -= it.cost;
-      purchases[s.id] = (purchases[s.id] || 0) + 1;
-      updateHud();
-      el.shopPoints.textContent = ar(points) + ' نقطة';
-      toast('اشتريت ' + it.label + ' — بالهنا', 2000);
-      beep(880, 0.1, 'sine', 0.09);
-      beep(1170, 0.12, 'sine', 0.08, 0.1);
-    },
+    fn: () => svcDo(s, it),
   }));
   openPanel(s.name, rows);
 }
@@ -1498,7 +1556,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=13.1', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=14', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1514,7 +1572,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=13.1', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=14', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -3050,6 +3108,7 @@ window.__game = {
   buyRow: (i) => { const b = el.shopList.querySelectorAll('.svcRow')[i]; if (b) { b.click(); return true; } return false; },
   closeShop: () => { closePanel(); return true; },
   purchases: () => ({ ...purchases }),
+  savings: () => savings,
   refuel: () => { refuel(); return fuel; },
   stage: () => save.stage,
   stageInfo: () => ({ num: save.stage, missions: currentStage().missions, counts: stageCounts(save.stage), unlockedStage: save.unlockedStage, unlocked: save.unlocked }),
