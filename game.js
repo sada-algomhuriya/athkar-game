@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=15.7';
+import * as THREE from './vendor/three.module.min.js?v=15.8';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -180,6 +180,22 @@ const sun = new THREE.DirectionalLight(0xfff2d8, 2.0);
 sun.position.set(28, 46, 18);
 const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(3.4, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff3c4, fog: false }));
 world.add(sunDisc);
+/* قمر ونجوم السما */
+const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(2.9, 14, 12),
+  new THREE.MeshBasicMaterial({ color: 0xe8efff, fog: false, transparent: true, opacity: 0 }));
+world.add(moonDisc);
+const skyStarGeo = new THREE.BufferGeometry();
+{
+  const arr = [];
+  for (let i = 0; i < 240; i++) {
+    const a = Math.random() * Math.PI * 2, b = 0.06 + Math.random() * 1.15, r = 225;
+    arr.push(Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r, Math.sin(a) * Math.cos(b) * r);
+  }
+  skyStarGeo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+}
+const skyStarMat = new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, transparent: true, opacity: 0, fog: false, depthWrite: false });
+const skyStars = new THREE.Points(skyStarGeo, skyStarMat);
+world.add(skyStars);
 function placeSun() {
   const t = ((clockMin % 1440) / 1440) * Math.PI * 2 - Math.PI / 2;
   const x = Math.cos(t) * 120, y = Math.sin(t) * 95, z = 40;
@@ -464,6 +480,14 @@ lampSpots.forEach(([x, z]) => {
   cyl(solidParts, 0x3b4148, x, 2.1, z, 0.1, 4.2);
   sph(glowParts, 0xffe08a, x, 4.25, z, 0.28);
 });
+/* بركة نور الكشاف على الأرض بالليل */
+const poolParts = [];
+lampSpots.forEach(([x, z]) => cyl(poolParts, 0xffdf9a, x, 0.05, z, 3.6, 0.02));
+const lampPoolMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+const lampPools = new THREE.Mesh(mergeParts(poolParts), lampPoolMat);
+lampPools.renderOrder = 2;
+lampPools.frustumCulled = false;
+world.add(lampPools);
 
 /* إشارات مرور */
 [[0, 0], [30, 30], [-30, -30], [60, 0], [-60, 0], [0, 60]].forEach(([x, z]) => {
@@ -1946,7 +1970,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=15.7', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=15.8', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -1962,7 +1986,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=15.7', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=15.8', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2489,7 +2513,10 @@ function waterSound(long) {
 }
 
 function sleepOnBed() {
-  toast('نمتي على السرير… الوقت بيعدّي', 1800);
+  showCard('sleep', { label: 'قُلت الدعاء ونمت', after: doSleepOnBed });
+}
+function doSleepOnBed() {
+  toast('نمت على السرير… الوقت بيعدّي', 1800);
   if (!muted) { beep(420, 0.2, 'sine', 0.07); }
   el.fade.classList.add('on');
   setTimeout(() => {
@@ -2504,7 +2531,7 @@ function sleepOnBed() {
     saveScore();
     updateHud();
     el.fade.classList.remove('on');
-    toast('قمت بعد ٨ ساعات — صباح الخير', 2200);
+    showCard('wake', { after: () => toast('قمت بعد ٨ ساعات — صباح الخير', 2600) });
   }, 900);
 }
 function sitSofa() {
@@ -3114,6 +3141,17 @@ function updateDayNight() {
   glowMat.emissiveIntensity = 0.12 + night * 1.9;
   sun.intensity = 0.15 + dayness * 1.9;
   hemi.intensity = 0.45 + dayness * 0.85;
+  /* القمر والنجوم */
+  if (moonDisc) {
+    moonDisc.position.set(-Math.cos(t) * 120, Math.max(-Math.sin(t) * 95, -18), -40);
+    moonDisc.material.opacity = clamp(night * 1.25, 0, 1);
+  }
+  if (skyStarMat) {
+    skyStarMat.opacity = clamp((night - 0.2) * 1.35, 0, 1);
+    if (skyStars) skyStars.position.copy(cam.position);
+  }
+  if (lampPools) lampPools.material.opacity = night * 0.55;
+  if (sunDisc) sunDisc.visible = dayness > 0.04;
   nightNow = night > 0.55;
   const ch = car.userData.headLight, mh = moto.userData.headLight;
   if (ch) ch.intensity = night * 2.6;
@@ -4332,6 +4370,10 @@ window.__game = {
   life: () => ({ hunger: Math.round(hunger), energy: Math.round(energy) }),
   setLife: (h, e) => { if (typeof h === 'number') hunger = h; if (typeof e === 'number') energy = e; lifeBars(); return { hunger, energy }; },
   eat: (n) => { eatFood(n || 30, 'أكلت'); return { hunger: Math.round(hunger), energy: Math.round(energy) }; },
+  card: (id) => { showCard(id); return cardOpen; },
+  sleepCard: () => { sleepOnBed(); return cardOpen; },
+  learnedNow: () => [...learned],
+  sky: () => ({ night: +nightNow, starOp: skyStarMat ? +skyStarMat.opacity.toFixed(2) : null, poolOp: lampPools ? +lampPools.material.opacity.toFixed(2) : null, moonOp: moonDisc ? +moonDisc.material.opacity.toFixed(2) : null }),
   schoolLesson: () => { schoolLesson(); return true; },
   setClock: (m) => { clockMin = m; updateHudClock(); updateDayNight(); return clockMin; },
   doHomework: () => { doHomework(); return { hasanat, points }; },
