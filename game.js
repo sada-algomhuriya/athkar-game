@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=5';
+import * as THREE from './vendor/three.module.min.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -112,10 +112,10 @@ function mat(color, opts = {}) {
 /* ------------------------------------------------------------------ */
 const ROADS = [-90, -60, -30, 0, 30, 60, 90];
 const ROAD_HALF = 5;
-const WORLD_R = 148;
+const WORLD_R = 4000;
 const SEA_X = 120, DESERT_X = -120;
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(440, 440), mat(0x8fc96a));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), mat(0x8fc96a));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 world.add(ground);
@@ -383,10 +383,85 @@ function bldg(solid, glow, cols, x, z, rot, w, d, floors, color) {
   cols.push({ minX: x - (swap ? d : w) / 2, maxX: x + (swap ? d : w) / 2, minZ: z - (swap ? w : d) / 2, maxZ: z + (swap ? w : d) / 2 });
 }
 
+function seaChunk(ci, cj, key, rand) {
+  const ox = ci * CHUNK, oz = cj * CHUNK;
+  const g = new THREE.Group();
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(CHUNK + 4, CHUNK + 4),
+    new THREE.MeshStandardMaterial({ color: 0x2f86c4, roughness: 0.18, metalness: 0.35, transparent: true, opacity: 0.94 }));
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(ox + 5, 0.04, oz);
+  g.add(water);
+  const foam = new THREE.Mesh(new THREE.PlaneGeometry(CHUNK + 4, CHUNK + 4),
+    new THREE.MeshStandardMaterial({ color: 0xbfe6f5, roughness: 0.4, transparent: true, opacity: 0.3 }));
+  foam.rotation.x = -Math.PI / 2;
+  foam.position.set(ox + 4.6, 0.06, oz);
+  g.add(foam);
+  const solid = [], glow = [];
+  box(solid, 0xe8d8ab, ox - 43, 0.08, oz, 10, 0.1, CHUNK + 4);
+  box(solid, 0xd8cba0, ox - 48, 0.1, oz, 4, 0.08, CHUNK + 4);
+  for (let k = 0; k < 3; k++) {
+    const px = ox - 40, pz = oz - 30 + k * 30 + rand() * 8;
+    cyl(solid, 0x9c7a4a, px, 2.2, pz, 0.22, 4.4);
+    for (let q = 0; q < 5; q++) {
+      const a = (q / 5) * Math.PI * 2;
+      const leaf = new THREE.ConeGeometry(0.55, 3.2, 4);
+      leaf.rotateZ(Math.PI / 2.4); leaf.rotateY(a);
+      push(solid, leaf, 0x3f8a3d, px + Math.cos(a) * 1.1, 4.6, pz + Math.sin(a) * 1.1, 0);
+    }
+  }
+  const sm = new THREE.Mesh(mergeParts(solid), solidMat);
+  sm.receiveShadow = true;
+  g.add(sm);
+  /* مركب */
+  const boat = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.1, 1.8), mat(0xf2f5f8, { roughness: 0.5 }));
+  hull.position.y = 0.5; boat.add(hull);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4, 6), mat(0x8a5a3b));
+  mast.position.y = 2.6; boat.add(mast);
+  const sail = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3), new THREE.MeshStandardMaterial({ color: 0xfdfaf2, side: THREE.DoubleSide, roughness: 0.8 }));
+  sail.position.set(0.05, 2.9, 0); sail.rotation.y = Math.PI / 2; boat.add(sail);
+  boat.position.set(ox + 8 + rand() * 20, 0.02, oz - 20 + rand() * 40);
+  boat.rotation.y = rand() * 6.28;
+  g.add(boat);
+  world.add(g);
+  const cols = [{ minX: ox - 39, maxX: ox + 60, minZ: oz - 60, maxZ: oz + 60, chunk: key, water: true }];
+  cols.forEach((c) => colliders.push(c));
+  chunkMap.set(key, { group: g, cols, stars: [], cx: ox, cz: oz });
+}
+
+function desertChunk(ci, cj, key, rand) {
+  const ox = ci * CHUNK, oz = cj * CHUNK;
+  const solid = [], glow = [];
+  box(solid, 0xe0c893, ox, 0.06, oz, CHUNK + 6, 0.08, CHUNK + 6);
+  for (let i = 0; i < 4; i++) {
+    const dx = ox - 40 + rand() * 80, dz = oz - 40 + rand() * 80;
+    push(solid, new THREE.SphereGeometry(1, 12, 8), 0xe6cf9c, dx, 0.2, dz, 0);
+    solid[solid.length - 1].geo.scale(9 + rand() * 7, 2.6 + rand() * 1.6, 8 + rand() * 6);
+  }
+  for (let k = 0; k < 2; k++) {
+    const px = ox - 30 + rand() * 60, pz = oz - 30 + rand() * 60;
+    cyl(solid, 0x9c7a4a, px, 2.2, pz, 0.22, 4.4);
+    for (let q = 0; q < 5; q++) {
+      const a = (q / 5) * Math.PI * 2;
+      const leaf = new THREE.ConeGeometry(0.55, 3.2, 4);
+      leaf.rotateZ(Math.PI / 2.4); leaf.rotateY(a);
+      push(solid, leaf, 0x3f8a3d, px + Math.cos(a) * 1.1, 4.6, pz + Math.sin(a) * 1.1, 0);
+    }
+  }
+  const g = new THREE.Group();
+  const sm = new THREE.Mesh(mergeParts(solid), solidMat);
+  sm.receiveShadow = true;
+  g.add(sm);
+  world.add(g);
+  chunkMap.set(key, { group: g, cols: [], stars: [], cx: ox, cz: oz });
+}
+
 function buildChunk(ci, cj) {
   const key = ci + ',' + cj;
   if (chunkMap.has(key)) return;
   const rand = rngFor(ci, cj);
+  if (ci >= 4) { seaChunk(ci, cj, key, rand); return; }
+  if (ci <= -4) { desertChunk(ci, cj, key, rand); return; }
   const solid = [], glow = [], cols = [];
   const ox = ci * CHUNK, oz = cj * CHUNK;
 
@@ -778,7 +853,7 @@ let points = 0;
 
 async function loadAdhkar() {
   try {
-    const res = await fetch('adhkar.json?v=5', { cache: 'no-cache' });
+    const res = await fetch('adhkar.json?v=6', { cache: 'no-cache' });
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -793,7 +868,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetch('config.json?v=5', { cache: 'no-cache' })).json();
+    const cfg = await (await fetch('config.json?v=6', { cache: 'no-cache' })).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -1767,6 +1842,8 @@ window.__game = {
   tapAction: () => { if (actionFn) actionFn(); },
   teleport: (x, z, yaw) => { carState.pos.set(x, 0, z); carState.speed = 0; if (typeof yaw === 'number') carState.yaw = yaw; },
   quizState: () => ({ i: quizState.i, correct: quizState.correct, q: quizState.qs[quizState.i] }),
+  chunks: () => [...chunkMap.keys()],
+  chunkOf: (x) => Math.round(x / CHUNK),
   rightAnswerId: () => quizState.qs[quizState.i],
   setClock: (m) => { clockMin = m; updateHudClock(); },
   clock: () => clockMin,
