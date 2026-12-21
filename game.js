@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9.14';
+import * as THREE from './vendor/three.module.min.js?v=16.9.15';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -15,7 +15,7 @@ const el = {
   missionsPanel: $('missionsPanel'), stagesScreen: $('stagesScreen'), stageGrid: $('stageGrid'),
   missionBtn: $('missionBtn'), mpClose: $('mpClose'), mpStages: $('mpStages'), stClose: $('stClose'),
   missionBadge: $('missionBadge'), homeActs: $('homeActs'),
-  card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardSource: $('cardSource'),
+  card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardSource: $('cardSource'), cardReciter: $('cardReciter'),
   cardTip: $('cardTip'), cardOk: $('cardOk'), cardReplay: $('cardReplay'),
   exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'), hornBtn: $('hornBtn'),
   fuelVal: $('fuelVal'), litterBtn: $('litterBtn'), shopPanel: $('shopPanel'), shopTitle: $('shopTitle'), shopList: $('shopList'),
@@ -2411,7 +2411,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9.14', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9.15', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2427,7 +2427,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9.14', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9.15', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2809,6 +2809,11 @@ function showCard(id, onClose) {
   el.cardTitle.textContent = arDigits(d.title);
   el.cardText.textContent = arDigits(d.text);
   el.cardSource.textContent = arDigits(d.source || '');
+  if (el.cardReciter) {
+    const who = d.reciter ? `بصوت ${d.reciter}` : '';
+    el.cardReciter.textContent = arDigits(who);
+    el.cardReciter.classList.toggle('hidden', !who);
+  }
   el.cardTip.textContent = arDigits(d.tip || '');
   document.querySelector('.cardKicker').textContent = isNew ? 'ذكر جديد' : 'افتكر الذكر';
   el.cardOk.textContent = (onClose && onClose.label) ? onClose.label : 'تمام، يلا بينا';
