@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1';
+import * as THREE from './vendor/three.module.min.js?v=17.1.3';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -583,10 +583,16 @@ function streetSign(text, x, z, ry) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6),
-    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide }));
   m.position.set(x, 5.5, z);
   m.rotation.y = ry;
   world.add(m);
+  /* ضهر اللافتة مصمت عشان النص ميبانش مقلوب */
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6),
+    new THREE.MeshBasicMaterial({ color: 0x0f3b2e, side: THREE.FrontSide }));
+  back.position.set(x, 5.5, z);
+  back.rotation.y = ry + Math.PI;
+  world.add(back);
   signTextures.push({ canvas: c, tex, text });
 }
 function drawSigns() {
@@ -622,10 +628,16 @@ function bigSign(text, x, z, ry) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 2.12),
-    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide }));
   m.position.set(x, 5.0, z);
   m.rotation.y = ry;
   g.add(m);
+  /* ضهر اللافتة: لوح مصمت بلون اللافتة عشان النص ميبانش مقلوب من ورا */
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 2.12),
+    new THREE.MeshBasicMaterial({ color: 0x0f3b2e, side: THREE.FrontSide }));
+  back.position.set(x, 5.0, z);
+  back.rotation.y = ry + Math.PI;
+  g.add(back);
   const draw = () => {
     const q = c.getContext('2d');
     q.fillStyle = '#0f3b2e'; q.fillRect(0, 0, 512, 160);
@@ -1363,11 +1375,17 @@ function onBridge(x, z) {
   return null;
 }
 /* نمنع السقوط من على الكوبري: لو اللاعب على سطح مرفوع، ممنوع يخرج برّه */
+/* الكوبري: الرامب والسطح مستطيلات متجاورة — الحساب على اتحادهم عشان المشي يعدّي من الرامب للسطح بسلاسة */
+function onBridgeUnion(x, z) {
+  for (const b of BRIDGES) {
+    if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) return b;
+  }
+  return null;
+}
 function bridgeClamp(pos, prevX, prevZ) {
   if (surfaceY(prevX, prevZ) < 0.6) return false;
-  const b = onBridge(prevX, prevZ);
-  if (!b) return false;
-  if (pos.x < b.minX + 0.7 || pos.x > b.maxX - 0.7 || pos.z < b.minZ + 0.7 || pos.z > b.maxZ - 0.7) {
+  if (!onBridgeUnion(prevX, prevZ)) return false;
+  if (!onBridgeUnion(pos.x, pos.z)) {
     pos.x = prevX; pos.z = prevZ;
     return true;
   }
@@ -2723,7 +2741,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1.3', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2739,7 +2757,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1.3', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -6128,6 +6146,8 @@ window.__game = {
   perf: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, chunks: chunkMap.size }),
   surface: (x, z) => ({ y: +surfaceY(x, z).toFixed(2), on: !!onBridge(x, z), avatarY: +avatar.position.y.toFixed(2), carY: +car.position.y.toFixed(2) }),
   bridges: () => BRIDGES.length,
+  clampTest: (px, pz, x, z) => { const p = { x, z }; const blocked = bridgeClamp(p, px, pz); return { blocked, x: +p.x.toFixed(2), z: +p.z.toFixed(2), sy: +surfaceY(p.x, p.z).toFixed(2) }; },
+  fps: () => lastFps,
   chunkOf: (x) => Math.round(x / CHUNK),
   rightAnswerId: () => quizState.qs[quizState.i],
   setClock: (m) => { clockMin = m; updateHudClock(); updateDayNight(); },
