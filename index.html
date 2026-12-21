@@ -595,7 +595,7 @@ body.panelOn #toast{z-index:96}
 <!-- اختيار الشخصية: ولد ولا بنت (أول حاجة) -->
 <div id="gender" class="screen hidden" data-hud="ignore">
   <h1>انت <b>ولد</b> ولا <b>بنت</b>؟</h1>
-  <p>اختار عشان اللعبة تكلّمك صح والشخصية تبقى شبهك. تقدر تغيّرها بعدين من القائمة.</p>
+  <p>اختار عشان اللعبة تكلّمك صح والشخصية تبقى شبهك. تقدر تغيّرها بعدين من شاشة البداية.</p>
   <div id="genderList" data-hud="genderList">
     <button class="genderBtn" id="genderBoy" data-g="boy" data-hud="genderBoy">
       <svg viewBox="0 0 60 80" fill="none" stroke="#f2d472" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="30" cy="20" r="11" fill="#e0b48c" stroke="none"/><path d="M19 17a11 11 0 0 1 22 0c0 2-1 3-1 3H20s-1-1-1-3z" fill="#1f2a3a" stroke="none"/><rect x="20" y="33" width="20" height="22" rx="4" fill="#2f6bd8" stroke="none"/><rect x="23" y="55" width="6" height="19" rx="3" fill="#2b4a7a" stroke="none"/><rect x="31" y="55" width="6" height="19" rx="3" fill="#2b4a7a" stroke="none"/></svg>
@@ -606,6 +606,7 @@ body.panelOn #toast{z-index:96}
       <b>بنت</b><span>بنت محجبة محتشمة</span>
     </button>
   </div>
+  <button id="genderContinue" class="primary hidden" data-hud="genderContinue">يلا نكمّل</button>
 </div>
 
 <!-- بداية اللعبة -->
@@ -617,13 +618,13 @@ body.panelOn #toast{z-index:96}
   </div>
   <p class="goalLine">امشي في المدينة، واتعلم ذكر جديد في وقته</p>
   <button id="playNow" class="primary" data-hud="playNow">يلا نلعب</button>
+  <button id="genderSwitch" class="ghostBtn" data-hud="genderSwitch">الشخصية: <b id="genderNow" data-hud="genderNow">ولد</b> — غيّرها</button>
   <div class="rowBtns small">
     <button id="playQuiz" class="ghostBtn" data-hud="playQuiz">تحدّي الأذكار</button>
     <button id="moreBtn" class="ghostBtn" data-hud="moreBtn">إعدادات</button>
   </div>
   <div id="moreOpts" class="hidden" data-hud="moreOpts">
     <button id="qualityBtn" data-hud="qualityBtn">جودة الجرافيك: عالية</button>
-    <button id="genderSwitch" class="ghostBtn" data-hud="genderSwitch">الشخصية: <b id="genderNow" data-hud="genderNow">ولد</b> — غيّرها</button>
     <button id="ramadanBtn" class="ghostBtn" data-hud="ramadanBtn">رمضان: <b id="ramadanNow" data-hud="ramadanNow">مقفول</b></button>
   </div>
 </div>
@@ -677,6 +678,6 @@ body.panelOn #toast{z-index:96}
 <div id="fade" data-hud="ignore"></div>
 <div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.1.15"></script>
+<script type="module" src="game.js?v=17.1.16"></script>
 </body>
 </html>

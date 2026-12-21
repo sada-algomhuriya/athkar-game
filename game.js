@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1.15';
+import * as THREE from './vendor/three.module.min.js?v=17.1.16';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -32,7 +32,7 @@ const el = {
   prayerDone: $('prayerDone'), prayerDoneTitle: $('prayerDoneTitle'), prayerDoneText: $('prayerDoneText'),
   prayerDoneOk: $('prayerDoneOk'),
   start: $('start'), intro: $('intro'), introTitle: $('introTitle'), introList: $('introList'),
-  gender: $('gender'), genderNow: $('genderNow'), genderSwitch: $('genderSwitch'), genderBoy: $('genderBoy'), genderGirl: $('genderGirl'),
+  gender: $('gender'), genderNow: $('genderNow'), genderSwitch: $('genderSwitch'), genderBoy: $('genderBoy'), genderGirl: $('genderGirl'), genderContinue: $('genderContinue'),
   introStart: $('introStart'), introBack: $('introBack'),
   quiz: $('quiz'), qProgress: $('qProgress'), qScore: $('qScore'), qBarFill: $('qBarFill'),
   qText: $('qText'), qOptions: $('qOptions'), quizExit: $('quizExit'),
@@ -2742,7 +2742,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1.15', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1.16', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2758,7 +2758,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1.15', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1.16', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -6165,7 +6165,8 @@ loadAdhkar().then(() => {
   updateHud();
   try {
     if (el.genderNow) el.genderNow.textContent = isGirl() ? 'بنت' : 'ولد';
-    if (!gender) showScreen('gender');
+    markGenderChoice();
+    if (!gender) openGenderScreen();
     updateFastHud();
   } catch (e) { console.warn('gender boot', e && e.message); }
   frame();
@@ -6173,21 +6174,29 @@ loadAdhkar().then(() => {
 });
 
 /* اختيار الشخصية */
+function markGenderChoice() {
+  try {
+    if (el.genderBoy) el.genderBoy.classList.toggle('on', gender === 'boy');
+    if (el.genderGirl) el.genderGirl.classList.toggle('on', gender === 'girl');
+    /* زرار «يلا نكمّل» بيظهر بس لما يكون فيه شخصية محفوظة */
+    if (el.genderContinue) el.genderContinue.classList.toggle('hidden', !gender);
+  } catch (e) {}
+}
+function openGenderScreen() {
+  markGenderChoice();
+  try { showScreen('gender'); } catch (e) {}
+}
 function pickGender(g) {
   setGender(g, true);
+  markGenderChoice();
   try { showScreen('start'); } catch (e) {}
   toast(isGirl() ? 'أهلاً يا بطلة — «سلام سيتي»' : 'أهلاً يا بطل — «سلام سيتي»', 2600);
 }
 if (el.genderBoy) el.genderBoy.addEventListener('click', () => { initAudio(); beep(620, 0.08, 'triangle', 0.08); pickGender('boy'); });
 if (el.genderGirl) el.genderGirl.addEventListener('click', () => { initAudio(); beep(680, 0.08, 'triangle', 0.08); pickGender('girl'); });
 if (el.ramadanBtn) el.ramadanBtn.addEventListener('click', () => { initAudio(); setRamadan(!ramadan); });
-if (el.genderSwitch) el.genderSwitch.addEventListener('click', () => {
-  initAudio();
-  setGender(isGirl() ? 'boy' : 'girl');
-  if (el.genderNow) el.genderNow.textContent = isGirl() ? 'بنت' : 'ولد';
-  if (el.genderBoy) el.genderBoy.classList.toggle('on', !isGirl());
-  if (el.genderGirl) el.genderGirl.classList.toggle('on', isGirl());
-});
+if (el.genderSwitch) el.genderSwitch.addEventListener('click', () => { initAudio(); openGenderScreen(); });
+if (el.genderContinue) el.genderContinue.addEventListener('click', () => { initAudio(); showScreen('start'); });
 
 /* test hooks */
 window.__game = {
@@ -6283,6 +6292,9 @@ window.__game = {
   school: () => ({ open: schoolOpenTime(), report: reportText(), homework: save.homework === dayNum, clock: Math.round(clockMin) }),
   life: () => ({ hunger: Math.round(hunger), energy: Math.round(energy) }),
   gender: () => ({ gender, girl: isGirl() }),
+  avatarKind: () => (avatar && avatar.userData ? avatar.userData.kind : null),
+  femTest: (s) => fem(s),
+  prayerBtnText: () => { const b = document.getElementById('prayerGo'); return b ? b.textContent : null; },
   fem: (x) => fem(x),
   toastText: () => (el.toast ? el.toast.textContent : null),
   actionLabel: () => (el.actionBtn.classList.contains('hidden') ? null : el.actionBtn.textContent),
