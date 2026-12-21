@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1.19';
+import * as THREE from './vendor/three.module.min.js?v=17.2.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2670,11 +2670,11 @@ function payBills() {
 }
 /* مهمة الزكاة جوه اللعبة: بتفتح لما رصيد اللعبة يوصل حد معيّن — ده شرط مهمة، مش النصاب الشرعي */
 const ZAKAT_MISSION_MIN = 100;
-const ZAKAT_HELP = 'ده شرط للمهمة جوه اللعبة، مش النصاب الحقيقي';
+const ZAKAT_HELP = 'ده شرط مهمة جوه اللعبة بس';
 function zakatDue() { return wallet >= ZAKAT_MISSION_MIN ? Math.max(1, Math.round(wallet * 0.025)) : 0; }
 function payZakat() {
   if (wallet < ZAKAT_MISSION_MIN) {
-    toast('مهمة الزكاة بتفتح لما رصيدك يوصل ' + ar(ZAKAT_MISSION_MIN) + ' جنيه — معاك ' + ar(wallet) + ' · ' + ZAKAT_HELP, 4200);
+    toast('مهمة الزكاة بتفتح لما رصيدك يوصل ' + ar(ZAKAT_MISSION_MIN) + ' جنيه — معاك ' + ar(Math.max(0, wallet)) + ' · ' + ZAKAT_HELP, 4200);
     return;
   }
   const z = zakatDue();
@@ -2742,7 +2742,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1.19', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.2.1', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2758,7 +2758,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1.19', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.2.1', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -3373,7 +3373,7 @@ if (el.prayerGive) el.prayerGive.addEventListener('click', () => {
 el.muteBtn.addEventListener('click', () => {
   muted = !muted;
   el.muteIco.textContent = muted ? '🔇' : '🔊';
-  if (muted) { stopNarration(); stopAdhan(); }
+  if (muted) { stopNarration(); stopAdhan(); try { qPause(); } catch (e) {} }
   if (engineGain) engineGain.gain.value = 0;
 });
 
@@ -3519,6 +3519,7 @@ const onbMarker = (() => {
 function setGoal(txt, ico) {
   if (!el.goalBar) return;
   if (!txt) {
+    el.goalBar.innerHTML = '';
     el.goalBar.classList.add('hidden');
     document.body.classList.remove('goalOn');
     if (el.goalArrow) el.goalArrow.classList.add('hidden');
@@ -3833,6 +3834,9 @@ const HOME_ACTIONS = {
     { label: 'اخرج من البيت', fn: leaveHome },
   ],
   bath: [
+    { label: 'دخلت الحمام', fn: () => showCard('toilet-in') },
+    { label: 'خلصت وغسلت', fn: () => showCard('toilet-out') },
+    { label: 'اتوضيت', fn: () => showCard('wudu') },
     { label: 'استحمى', fn: takeShower },
     { label: 'اغسل إيدك', fn: washHands },
     { label: 'اخرج من البيت', fn: leaveHome },
@@ -4125,6 +4129,7 @@ function enterVehicle() {
   else if (activeVehicle === 'car') toast('متنساش: سبحان الذي سخر لنا هذا…', 2200);
   else if (activeVehicle === 'heli') toast('الهليكوبتر — دوس طلع فوق عشان تطير', 2400);
   else toast('خد بالك في السواقة', 1800);
+  try { quranFirstRideTip(); } catch (e) {}
 }
 
 function dismount() {
@@ -6286,6 +6291,130 @@ if (el.ramadanBtn) el.ramadanBtn.addEventListener('click', () => { initAudio(); 
 if (el.genderSwitch) el.genderSwitch.addEventListener('click', () => { initAudio(); openGenderScreen(); });
 if (el.genderContinue) el.genderContinue.addEventListener('click', () => { initAudio(); showScreen('start'); });
 
+
+/* ------------------------------------------------------------------ */
+/* مشغّل القرآن — تلاوة مسجّلة، من غير أي صوت آلي */
+const QURAN = [
+  { id: '001', name: 'الفاتحة', ayahs: 7 },
+  { id: '112', name: 'الإخلاص', ayahs: 4 },
+  { id: '113', name: 'الفلق', ayahs: 5 },
+  { id: '114', name: 'الناس', ayahs: 6 },
+];
+let qSurah = 0, qAyah = 1, qPlaying = false, qLoaded = false;
+let qVol = 0.85;
+try { const v = parseFloat(localStorage.getItem('salamcity.qVol') || ''); if (isFinite(v)) qVol = Math.max(0, Math.min(1, v)); } catch (e) {}
+const qAudio = new Audio();
+qAudio.preload = 'auto';
+qAudio.volume = qVol;
+function qEl(id) { return document.getElementById(id); }
+function qSrc() { const s = QURAN[qSurah]; return 'audio/quran/' + s.id + String(qAyah).padStart(3, '0') + '.mp3'; }
+function qFmt(t) {
+  if (!isFinite(t) || t < 0) return '٠:٠٠';
+  const m = Math.floor(t / 60), s = Math.floor(t % 60);
+  return ar(m) + ':' + (s < 10 ? '٠' : '') + ar(s);
+}
+function qPaint() {
+  const s = QURAN[qSurah];
+  const t = qEl('ppTitle');
+  if (t) t.textContent = s.name + (s.ayahs > 1 ? ' · آية ' + ar(qAyah) + ' من ' + ar(s.ayahs) : '');
+  const p = qEl('ppPlay'); if (p) p.textContent = qPlaying ? 'إيقاف ❚❚' : 'تشغيل ▶';
+  const c = qEl('ppCur'); if (c) c.textContent = qFmt(qAudio.currentTime || 0);
+  const d = qEl('ppDur'); if (d) d.textContent = qFmt(qAudio.duration || 0);
+  const b = qEl('ppBar');
+  if (b) b.style.width = (qAudio.duration ? Math.min(100, (qAudio.currentTime / qAudio.duration) * 100) : 0) + '%';
+  const list = qEl('ppList');
+  if (list) {
+    if (list.childElementCount !== QURAN.length) {
+      list.innerHTML = '';
+      QURAN.forEach((q, i) => {
+        const btn = document.createElement('button');
+        btn.textContent = q.name;
+        btn.addEventListener('click', () => { initAudio(); qSurah = i; qAyah = 1; qLoad(true); });
+        list.appendChild(btn);
+      });
+    }
+    Array.prototype.forEach.call(list.children, (b2, i) => b2.classList.toggle('on', i === qSurah));
+  }
+}
+function qLoad(autoPlay) {
+  qAudio.src = qSrc();
+  qAudio.volume = qVol;
+  qLoaded = true;
+  qPaint();
+  if (autoPlay) qPlay();
+}
+function qPlay() {
+  if (!qLoaded) qLoad(false);
+  try {
+    const pr = qAudio.play();
+    if (pr && pr.catch) pr.catch(() => { qPlaying = false; qPaint(); });
+    qPlaying = true;
+  } catch (e) { qPlaying = false; }
+  qPaint();
+}
+function qPause() { try { qAudio.pause(); } catch (e) {} qPlaying = false; qPaint(); }
+function qToggle() { if (qPlaying) qPause(); else qPlay(); }
+function qNextSurah() { qSurah = (qSurah + 1) % QURAN.length; qAyah = 1; qLoad(qPlaying); }
+function qPrevSurah() { qSurah = (qSurah - 1 + QURAN.length) % QURAN.length; qAyah = 1; qLoad(qPlaying); }
+function qNextAyah() {
+  const s = QURAN[qSurah];
+  if (qAyah < s.ayahs) { qAyah++; qLoad(qPlaying); return; }
+  qNextSurah();
+}
+qAudio.addEventListener('timeupdate', qPaint);
+qAudio.addEventListener('loadedmetadata', qPaint);
+qAudio.addEventListener('ended', () => qNextAyah());
+qAudio.addEventListener('error', () => { qPlaying = false; qPaint(); });
+function openPlayer() { const p = qEl('playerPanel'); if (p) p.classList.remove('hidden'); if (!qLoaded) qLoad(false); qPaint(); }
+function closePlayer() { const p = qEl('playerPanel'); if (p) p.classList.add('hidden'); }
+(function wirePlayer() {
+  const b = qEl('quranBtn'); if (b) b.addEventListener('click', () => { initAudio(); openPlayer(); });
+  const c = qEl('ppClose'); if (c) c.addEventListener('click', closePlayer);
+  const p = qEl('ppPlay'); if (p) p.addEventListener('click', () => { initAudio(); qToggle(); });
+  const nx = qEl('ppNext'); if (nx) nx.addEventListener('click', qNextSurah);
+  const pv = qEl('ppPrev'); if (pv) pv.addEventListener('click', qPrevSurah);
+  const pr = qEl('ppProg');
+  if (pr) pr.addEventListener('click', (ev) => {
+    const r = pr.getBoundingClientRect();
+    const frac = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+    try { if (qAudio.duration) qAudio.currentTime = qAudio.duration * frac; } catch (e) {}
+    qPaint();
+  });
+  const vol = qEl('ppVol');
+  if (vol) {
+    vol.value = String(Math.round(qVol * 100));
+    vol.addEventListener('input', (ev) => {
+      qVol = Math.max(0, Math.min(1, ev.target.value / 100));
+      qAudio.volume = qVol;
+      try { localStorage.setItem('salamcity.qVol', String(qVol)); } catch (e) {}
+    });
+  }
+})();
+/* تلميح مرة واحدة أول ركوب */
+function quranFirstRideTip() {
+  try {
+    if (localStorage.getItem('salamcity.quranTip')) return;
+    localStorage.setItem('salamcity.quranTip', '1');
+  } catch (e) {}
+  toast('فيه مشغّل قرآن فوق — دوس على 📖 واسمع وانت سايق', 3200);
+}
+
+
+/* كارت الحياة: طيّ/فتح */
+(function wireLifeToggle() {
+  const card = document.getElementById('lifeCard');
+  const btn = document.getElementById('lifeToggle');
+  if (card) {
+    try { if (localStorage.getItem('salamcity.lifeCollapsed') === '0') card.classList.remove('collapsed'); } catch (e) {}
+  }
+  if (btn && card) btn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const col = card.classList.toggle('collapsed');
+    try { localStorage.setItem('salamcity.lifeCollapsed', col ? '1' : '0'); } catch (e) {}
+    initAudio(); beep(520, 0.05, 'sine', 0.05);
+  });
+})();
+
 /* test hooks */
 window.__game = {
   get mode() { return mode; },
@@ -6429,6 +6558,18 @@ window.__game = {
   setVals: (o) => { if (o && typeof o.points === 'number') points = o.points; if (o && typeof o.hasanat === 'number') hasanat = o.hasanat; if (o && typeof o.wallet === 'number') wallet = o.wallet; updateHud(); return { points, hasanat, wallet }; },
   replaceNow: () => { const before = el.toast.getBoundingClientRect(); placeToastSafe(); const r = el.toast.getBoundingClientRect(); return { before: [Math.round(before.left), Math.round(before.top), Math.round(before.right), Math.round(before.bottom)], after: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], ow: el.toast.offsetWidth, oh: el.toast.offsetHeight }; },
   toastDbg: () => { const t = el.toast.getBoundingClientRect(); const out = {}; ['hud','lifeCard','miniMapWrap','walkPad','actionBtn','mountBtn','litterBtn','placeBar','prayerBar','goalBar'].forEach((id) => { const e = document.getElementById(id); if (!e) { out[id] = 'missing'; return; } const r = e.getBoundingClientRect(); out[id] = [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), e.classList.contains('hidden') ? 'hidden' : 'on']; }); return { toast: [Math.round(t.left), Math.round(t.top), Math.round(t.right), Math.round(t.bottom)], style: { top: el.toast.style.top, left: el.toast.style.left }, show: el.toast.classList.contains('show'), boxes: out }; },
+  roomTest: (v) => { try { setRoomView(v); } catch (e) { return 'ERR ' + e.message; } return v; },
+  homeActs: () => Array.prototype.map.call(document.querySelectorAll('#homeActs button'), (b) => b.textContent),
+  cardNow: () => ({ open: cardOpen, title: (document.getElementById('cardTitle') || {}).textContent, text: ((document.getElementById('cardText') || {}).textContent || '').slice(0, 120) }),
+  goalClear: () => { setGoal(null); const g2 = document.getElementById('goalBar'); return { hidden: g2.classList.contains('hidden'), empty: g2.innerHTML === '', disp: getComputedStyle(g2).display }; },
+  goalEmpty: () => { const g2 = document.getElementById('goalBar'); return { hidden: g2.classList.contains('hidden'), empty: g2.innerHTML === '', disp: getComputedStyle(g2).display }; },
+  quranState: () => ({ surah: QURAN[qSurah].name, idx: qSurah, ayah: qAyah, playing: qPlaying, src: (qAudio.src || '').split('/').pop(), t: +(qAudio.currentTime || 0).toFixed(2), dur: +(qAudio.duration || 0).toFixed(2), vol: qVol, panel: !document.getElementById('playerPanel').classList.contains('hidden') }),
+  quranOpen: () => { openPlayer(); return true; },
+  quranPlay: () => { qPlay(); return true; },
+  quranPause: () => { qPause(); return true; },
+  quranNext: () => { qNextSurah(); return QURAN[qSurah].name; },
+  lifeCollapsed: () => document.getElementById('lifeCard').classList.contains('collapsed'),
+  lifeToggle: () => { document.getElementById('lifeToggle').click(); return document.getElementById('lifeCard').classList.contains('collapsed'); },
   setActionTest: (t) => { setAction(t, () => {}); return el.actionBtn.textContent; },
   freezeAction: (t) => { actionFrozen = false; setAction(t, () => {}); actionFrozen = true; return el.actionBtn.textContent; },
   actionRects: () => { const o = {}; ['actionBtn','litterBtn','mountBtn','exitBtn','hornBtn','walkPad','controls','placeBar'].forEach((id) => { const e = document.getElementById(id); if (!e) { o[id] = null; return; } const r = e.getBoundingClientRect(); o[id] = [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), e.classList.contains('hidden') ? 'h' : 'v']; }); return o; },
