@@ -96,3 +96,25 @@
 - Automated scan for Arabic string literals containing '+': only code expressions remain (num+1, i+1). Reuse this scan after any text edit:
   python3 - <<'PY' with regex on quoted strings + Arabic + '+'.
 - Hooks added: stageDone(n), dinner().
+
+## v16.9.4 (2026-12-21 02:01) — shipped
+- Shar'i wording fix: every «حسنات/حسنة» in child-facing text → «نقاط خير / نقطة خير» (grammar: 3–10 نقاط, 11+ نقطة). 6 strings: bank savings, parcel delivery, bill, zakat, sadaqah, granny.
+- Full scan of all Arabic strings in game.js/index.html/adhkar.json/config.json for حسن|ثواب|أجر|درجات|ربنا هيديك|يكتبلك: only code comments, hadith grading metadata («حسن — الألباني», source documentation) and school grades remain.
+- RULE: never promise or count divine reward in game text; use نقاط خير.
+
+## v16.9.5 (2026-12-21 02:04) — shipped
+- Toast ordering: lastToastAt tracked; toastLater(msg, delay, ms); delivery counter waits 2.9s; stage-complete toast defers 2.9s if a message just appeared; finishJob 3.4s.
+- Hooks: jobStart(), deliverNow().
+- Parent's standing bar for the next builds: polish only (street detail, smoother movement, first-30-seconds clarity), no new systems, and only ship if genuinely better.
+
+## v16.9.6 (2026-12-21 02:12) — ready to ship (with v16.9.5)
+- Camera never enters a building again. New walk camera: `walkCamPose()` sweeps 11 yaw offsets (0 → ±1.55 rad) around the player, picks the first that gives a clear 5.8m line (camRayT, 28 samples, 0.5 pad, ignores the first 0.7m so a wall you're leaning on doesn't count), then eases `walkCamOff` toward it (dt*4.5) so the camera swings smoothly instead of snapping.
+- Pitch stays constant: camY = 1.25 + 0.35*d (+ a little lift when d < 2.8), clamped 1.5–4.1. No more top-down view when squeezed.
+- Last-resort guard: if the pose point is still inside a collider (player standing inside geometry, which resolveCollisions normally prevents) the camera goes 1.9m behind at y=3.0, then 0.9m at 3.3.
+- snapWalkCam now uses the same pose function (no more divergent math between snap and follow).
+- Drive camera: unchanged from the v16.9.6 start — after the lerp, if the camera point is inside a collider it snaps to the computed target.
+- Prompt bug fixed: walking away from a shop left the old button («ادخل السينما») on screen and it still fired the old action. updatePrompts now clears any action when nothing is nearby.
+- Room views: the kid was off-camera in every room (fixed furniture cameras). ROOM_AVATAR moved into frame: living [-0.55,0.9], bedroom [-9.0,-4.6], kitchen [9.2,-0.6], bath unchanged (hidden).
+- Hooks added: goHome(), camSnap(), camCheck() (ndc of the player + inside-solid flag + distance).
+- Verified with camCheck at 3 spots: camera outside all colliders (inside:false), player NDC (0,-0.05) centred, distance 6.66 = 5.8 horizontal + 3.28 height.
+- Test notes: headless SwiftShader runs ~1 fps with ?hq=1, so the camera lerp needs seconds to settle in tests — call camSnap() before shooting or the shot shows a mid-lerp camera (this caused a false "still broken" earlier).

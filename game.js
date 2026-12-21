@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9.4';
+import * as THREE from './vendor/three.module.min.js?v=16.9.6';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -857,7 +857,7 @@ function finishJob() {
   updateMoneyHud();
   saveMoney();
   updateHud();
-  toast('خلصت الشغلانة — ' + ar(15) + ' نقطة و' + ar(25) + ' جنيه', 3000);
+  toast('خلصت الشغلانة — ' + ar(15) + ' نقطة و' + ar(25) + ' جنيه', 3400);
   beep(880, 0.12, 'sine', 0.1);
   beep(1170, 0.14, 'sine', 0.09, 0.12);
 }
@@ -872,7 +872,7 @@ function updateJob() {
     score(10, 'الأمانة', 'وصّلت الطرد في وقته — الأمانة ' + ar(10) + ' نقاط خير و' + ar(5) + ' جنيه');
     beep(900, 0.1, 'sine', 0.09);
     if (job.done >= job.need) finishJob();
-    else { toast('توصيلة ' + ar(job.done) + ' من ' + ar(job.need) + ' — عشرة نقط زيادة', 2200); nextJobTarget(); }
+    else { toastLater('توصيلة ' + ar(job.done) + ' من ' + ar(job.need) + ' — عشرة نقط زيادة', 2900, 2200); nextJobTarget(); }
   }
 }
 
@@ -2062,7 +2062,9 @@ function completeStage(num) {
   beep(880, 0.12, 'sine', 0.12);
   beep(1170, 0.16, 'sine', 0.11, 0.12);
   beep(1560, 0.24, 'sine', 0.1, 0.26);
-  toast(`خلصت المرحلة ${wordsFusha(ar(num))}! ${ar(reward)} نقطة زيادة — المرحلة ${wordsFusha(ar(num + 1))} اتفتحت`, 3200);
+  const stageMsg = `خلصت المرحلة ${wordsFusha(ar(num))}! ${ar(reward)} نقطة زيادة — المرحلة ${wordsFusha(ar(num + 1))} اتفتحت`;
+  if (performance.now() - lastToastAt < 2600) toastLater(stageMsg, 2900, 3200);
+  else toast(stageMsg, 3200);
   placeMissionMarker();
   renderMissions();
 }
@@ -2369,7 +2371,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9.4', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9.6', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2385,7 +2387,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9.4', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9.6', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2590,21 +2592,18 @@ let actionFn = null;
 const keys = { gas: false, brake: false, left: false, right: false, up: false, down: false };
 const carState = { pos: new THREE.Vector3(HOME.x, 0, HOME.z + 9.5), yaw: 0, speed: 0, alt: 0 };
 const walkState = { pos: new THREE.Vector3(HOME.x + 2.7, 0, HOME.z + 9.5), yaw: -0.7 };
+let walkCamOff = 0;
+const CAM_DIST = 5.8;
+const CAM_OFFS = [0, 0.34, -0.34, 0.68, -0.68, 1.0, -1.0, 1.3, -1.3, 1.55, -1.55];
 const CAR_RADIUS = 1.35;
 const MAX_FWD = 12, MAX_REV = 4.5, ACCEL = 9.5, BRAKE = 17, FRICTION = 4.2;
 
 car.position.copy(carState.pos);
 function snapWalkCam() {
   try {
-    const dist = 5.8, height = 3.3;
-    const bx = walkState.pos.x - Math.sin(walkState.yaw) * dist;
-    const bz = walkState.pos.z - Math.cos(walkState.yaw) * dist;
-    const ct = Math.max(3.2 / dist, camClearT(walkState.pos.x, walkState.pos.z, bx, bz) - 0.08);
-    cam.position.set(
-      walkState.pos.x + (bx - walkState.pos.x) * ct,
-      height + (1 - ct) * 2.2,
-      walkState.pos.z + (bz - walkState.pos.z) * ct
-    );
+    walkCamOff = 0;
+    const pose = walkCamPose(walkState.pos.x, walkState.pos.z, walkState.yaw, 0);
+    cam.position.set(pose.x, pose.y, pose.z);
     cam.lookAt(walkState.pos.x, 1.25, walkState.pos.z);
   } catch (e) { console.warn('snapWalkCam', e && e.message); }
 }
@@ -2651,6 +2650,8 @@ function layoutToastTop() {
     document.documentElement.style.setProperty('--toastTop', Math.round(bottom + 10) + 'px');
   } catch (e) {}
 }
+let lastToastAt = 0;
+function toastLater(msg, delay, ms) { setTimeout(() => toast(msg, ms), delay); }
 function toast(msg, ms = 1800, opts) {
   const now = performance.now();
   /* رسالة الخصم مالهاش حق يتغطى عليها — القفل بيحميها */
@@ -2658,6 +2659,7 @@ function toast(msg, ms = 1800, opts) {
   /* الكارت مفتوح: مفيش رسالة تغطي على نصه */
   if (cardOpen && !(opts && opts.force)) return;
   if (document.body.classList.contains('prayerOn')) layoutToastTop();
+  lastToastAt = performance.now();
   el.toast.textContent = wordsSmall(arDigits(fem(msg)));
   el.toast.classList.add('show');
   clearTimeout(toastTimer);
@@ -3037,9 +3039,9 @@ function renderHomeActs(view) {
 
 /* ---------- التنقل جوه البيت ---------- */
 const ROOM_AVATAR = {
-  living: [-2.9, 3.1],
-  bedroom: [-5.9, 0.6],
-  kitchen: [11.4, 0.4],
+  living: [-0.55, 0.9],
+  bedroom: [-9.0, -4.6],
+  kitchen: [9.2, -0.6],
   bath: [1.35, 2.3],
 };
 function setRoomView(v) {
@@ -3858,14 +3860,77 @@ function resolveCollisions(p, radius) {
 }
 
 const camFromX = 0;
+function pointInSolid(x, z, pad) {
+  const p = pad || 0.4;
+  for (const c of colliders) {
+    if (x > c.minX - p && x < c.maxX + p && z > c.minZ - p && z < c.maxZ + p) return true;
+  }
+  return false;
+}
 function camClearT(ax, az, bx, bz) {
-  for (let i = 1; i <= 12; i++) {
-    const t = i / 12, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+  /* عيّنات أكتر على الخط بين اللاعب والكاميرا — أول نقطة تخبط في مبنى */
+  for (let i = 1; i <= 24; i++) {
+    const t = i / 24, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
     for (const c of colliders) {
-      if (x > c.minX - 0.5 && x < c.maxX + 0.5 && z > c.minZ - 0.5 && z < c.maxZ + 0.5) return t;
+      if (x > c.minX - 0.7 && x < c.maxX + 0.7 && z > c.minZ - 0.7 && z < c.maxZ + 0.7) return t;
     }
   }
   return 1;
+}
+/* أول حيطة على الخط بين اللاعب والكاميرا (بيتجاهل أول ٧٠ سم جنب اللاعب) */
+function camRayT(ax, az, bx, bz, pad) {
+  const dx = bx - ax, dz = bz - az;
+  const len = Math.hypot(dx, dz) || 1;
+  for (let i = 1; i <= 28; i++) {
+    const t = i / 28;
+    if (t * len < 0.7) continue;
+    const x = ax + dx * t, z = az + dz * t;
+    for (const c of colliders) {
+      if (c.water) continue;
+      if (x > c.minX - pad && x < c.maxX + pad && z > c.minZ - pad && z < c.maxZ + pad) return t;
+    }
+  }
+  return 1;
+}
+/* كاميرا المشي: تلف حوالين اللاعب لحد ما تلاقي مكان مفتوح وراه، وميلها ثابت */
+function walkCamPose(px, pz, yaw, dt) {
+  let bestOff = 0, bestD = -1;
+  for (const off of CAM_OFFS) {
+    const y2 = yaw + off;
+    const bx = px - Math.sin(y2) * CAM_DIST, bz = pz - Math.cos(y2) * CAM_DIST;
+    const d = CAM_DIST * camRayT(px, pz, bx, bz, 0.5);
+    if (d > bestD) { bestD = d; bestOff = off; }
+    if (d >= CAM_DIST * 0.8) { bestOff = off; bestD = d; break; }
+  }
+  const k = dt ? Math.min(1, dt * 4.5) : 1;
+  walkCamOff += (bestOff - walkCamOff) * k;
+  const y2 = yaw + walkCamOff;
+  const bx = px - Math.sin(y2) * CAM_DIST, bz = pz - Math.cos(y2) * CAM_DIST;
+  let d = CAM_DIST * camRayT(px, pz, bx, bz, 0.5);
+  const safe = safeCamPoint(px, pz, bx, bz, Math.max(d, 1.6) / CAM_DIST);
+  d = Math.min(d, CAM_DIST * safe.t);
+  d = clamp(d, 1.35, CAM_DIST);
+  const f = d / CAM_DIST;
+  let x = px + (bx - px) * f, z = pz + (bz - pz) * f;
+  let camY = 1.25 + 0.35 * d + Math.max(0, 2.8 - d) * 0.4;
+  camY = clamp(camY, 1.5, 4.1);
+  if (pointInSolid(x, z, 0.28)) {
+    /* حالة نادرة: اللاعب نفسه جوه حيطة — كاميرا قريبة من فوق ورا */
+    x = px - Math.sin(y2) * 1.9; z = pz - Math.cos(y2) * 1.9;
+    camY = 3.0;
+    if (pointInSolid(x, z, 0.12)) { x = px - Math.sin(y2) * 0.9; z = pz - Math.cos(y2) * 0.9; camY = 3.3; }
+  }
+  return { x, y: camY, z };
+}
+/* مكان آمن للكاميرا: يقرّب من اللاعب لحد ما يخرج من أي مبنى */
+function safeCamPoint(ax, az, bx, bz, t) {
+  let ct = t;
+  for (let k = 0; k < 10; k++) {
+    const x = ax + (bx - ax) * ct, z = az + (bz - az) * ct;
+    if (!pointInSolid(x, z, 0.45)) return { x, z, t: ct };
+    ct *= 0.78;
+  }
+  return { x: ax + (bx - ax) * 0.06, z: az + (bz - az) * 0.06, t: 0.06 };
 }
 
 function updateDrive(dt) {
@@ -3972,6 +4037,7 @@ function updateDrive(dt) {
   }
   tmpV.set(cx2, cy2, cz2);
   cam.position.lerp(tmpV, 1 - Math.pow(0.0015, dt));
+  if (pointInSolid(cam.position.x, cam.position.z, 0.35)) cam.position.set(cx2, cy2, cz2);
   let shake = clamp(Math.abs(carState.speed) / V.maxFwd, 0, 1) * 0.11;
   if (shakeT > 0) { shakeT -= dt; shake = Math.max(shake, 0.28); }
   if (shake > 0.01) {
@@ -4054,11 +4120,10 @@ function updateWalk(dt) {
   avatar.position.set(walkState.pos.x, bob, walkState.pos.z);
   avatar.rotation.y = walkState.yaw;
 
-  const dist = 5.8, height = 3.3;
-  const bx = walkState.pos.x - Math.sin(walkState.yaw) * dist;
-  const bz = walkState.pos.z - Math.cos(walkState.yaw) * dist;
-  const ctW = Math.max(3.2 / dist, camClearT(walkState.pos.x, walkState.pos.z, bx, bz) - 0.08);
-  cam.position.lerp(tmpV.set(walkState.pos.x + (bx - walkState.pos.x) * ctW, height + (1 - ctW) * 3.2, walkState.pos.z + (bz - walkState.pos.z) * ctW), 1 - Math.pow(0.0008, dt));
+  const pose = walkCamPose(walkState.pos.x, walkState.pos.z, walkState.yaw, dt);
+  cam.position.lerp(tmpV.set(pose.x, pose.y, pose.z), 1 - Math.pow(0.0008, dt));
+  if (pointInSolid(cam.position.x, cam.position.z, 0.3)) cam.position.set(pose.x, pose.y, pose.z);
+  if (cam.position.y < 1.4) cam.position.y = 1.4;
   cam.lookAt(walkState.pos.x, 1.25, walkState.pos.z);
   if (engineGain) engineGain.gain.value = 0;
   updatePrompts(walkState.pos, true);
@@ -4140,8 +4205,8 @@ function updatePrompts(p, slow) {
     if (actionFn !== svc.act) setAction('ادخل ' + svc.name, svc.act);
   } else if (slow && dHome < 7) {
     if (actionFn !== enterHome) setAction('ادخل البيت', enterHome);
-  } else if (actionFn === enterHome || actionFn === enterMosque || actionFn === swapVehicle || actionFn === enterVehicle) {
-    setAction(null);
+  } else if (actionFn) {
+    setAction(null);   /* مفيش حاجة قريبة: الزرار القديم يتشال */
   }
 }
 
@@ -4913,6 +4978,9 @@ window.__game = {
   teleport: (x, z, yaw) => { carState.pos.set(x, 0, z); carState.speed = 0; if (typeof yaw === 'number') carState.yaw = yaw; },
   walkTo: (x, z, yaw) => { walkState.pos.set(x, 0, z); if (typeof yaw === 'number') walkState.yaw = yaw; },
   walkPos: () => ({ x: walkState.pos.x, z: walkState.pos.z, yaw: walkState.yaw }),
+  camDbg: () => { const q = walkCamPose(walkState.pos.x, walkState.pos.z, walkState.yaw, 0); return { pose: { x: +q.x.toFixed(2), y: +q.y.toFixed(2), z: +q.z.toFixed(2) }, off: +walkCamOff.toFixed(2), cam: { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) }, mode }; },
+  camSnap: () => { snapWalkCam(); return 1; },
+  camCheck: () => { const v = tmpV.set(avatar.position.x, 1.0, avatar.position.z).project(cam); const inside = pointInSolid(cam.position.x, cam.position.z, 0); return { ndc: { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2) }, inside, dist: +cam.position.distanceTo(avatar.position).toFixed(2), cam: { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) } }; },
   camPos: () => ({ x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) }),
   keysNow: () => ({ ...keys }),
   ui: () => ({
@@ -5011,6 +5079,9 @@ window.__game = {
   crossTest: () => { lastCrossAt = 0; walkState.pos.set(0, 0, 0); roadSafety(); return el.toast.textContent; },
   stageDone: (n) => { completeStage(n || 1); return el.toast.textContent; },
   dinner: () => { window.__ateDinner = false; eatDinner(); return el.toast.textContent; },
+  jobStart: () => { startJob(); return !!job.active; },
+  goHome: () => { enterHome(); return mode; },
+  deliverNow: () => { if (!job.active) return 'nojob'; carState.pos.set(job.target.x, 0, job.target.z); walkState.pos.set(job.target.x, 0, job.target.z); updateJob(); return el.toast.textContent; },
   accident: () => ({ on: accident.on, phase: accident.phase }),
   crash: () => triggerAccident(),
   homeActs: () => (el.homeActs ? [...el.homeActs.querySelectorAll('button')].map((b) => b.textContent) : []),
