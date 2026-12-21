@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1.17';
+import * as THREE from './vendor/three.module.min.js?v=17.1.18';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2742,7 +2742,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1.17', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1.18', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2758,7 +2758,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1.17', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1.18', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -2783,8 +2783,13 @@ let adhanActive = false;
 let adhanTimer = 0;
 let adhanStoppedAt = 0;
 let adhanPlays = 0;
-/* فاصل زمني حقيقي بين كل أذان والتالي: ١٥ دقيقة كحد أدنى (طلب المستخدم) */
-const ADHAN_MIN_GAP_MS = 15 * 60 * 1000;
+/* إيقاع الصلوات: كل صلاة بتيجي بعد اللي قبلها بـ١٥ دقيقة حقيقية بالظبط (طلب المستخدم)
+   — متحرّر من ساعة اللعبة، وساعة اللعبة بتتزامن مع وقت الصلاة لما الأذان يشتغل */
+const PRAYER_CADENCE_MS = 15 * 60 * 1000;
+const PRAYER_FIRST_MS = 4 * 60 * 1000;      /* أول صلاة بعد ٤ دقايق لعب */
+let prayerNextAtMs = 0;
+/* شبكة أمان: نفس الفاصل كحد أدنى بين أي أذان والتالي */
+const ADHAN_MIN_GAP_MS = PRAYER_CADENCE_MS;
 let adhanClockOffset = 0;                 /* للاختبار فقط — بيفتح الساعة قدام */
 const adhanNow = () => performance.now() + adhanClockOffset;
 let lastAdhanAtMs = -1e9;
@@ -2996,6 +3001,7 @@ let prayerTimesReal = null;
   }
 })();
 let clockMin = 16 * 60 + 25;
+prayerNextAtMs = performance.now() + PRAYER_FIRST_MS;
 let nextPrayerIdx = 3;
 (function fixNextPrayer() {
   let idx = PRAYERS.findIndex((p) => p.at > clockMin);
@@ -3093,6 +3099,14 @@ function placeToastSafe() {
   const blockers = reserved.concat(['hud', 'lifeCard', 'miniMapWrap', 'walkPad', 'actionBtn', 'mountBtn', 'litterBtn',
     'exitBtn', 'hornBtn', 'placeBar', 'prayerBar', 'goalBar', 'missionBtn', 'controls', 'card', 'parentCard', 'roomNav']
     .map(R).filter(Boolean));
+  /* شريط الصلاة بنديله ٨ بكسل مسافة زيادة عن أي توست */
+  const bar = document.getElementById('prayerBar');
+  if (bar && !bar.classList.contains('hidden')) {
+    const br = bar.getBoundingClientRect();
+    if (br.width > 2 && br.height > 2) {
+      blockers.push({ left: br.left - 8, top: br.top - 8, right: br.right + 8, bottom: br.bottom + 8 });
+    }
+  }
   const hits = (l, t, r, b) => blockers.some((x) => Math.min(r, x.right) - Math.max(l, x.left) > 0
     && Math.min(b, x.bottom) - Math.max(t, x.top) > 0);
   /* أول صف فيه مكان = أعلى مكان آمن، وبعدها الأقرب لنص الشاشة */
@@ -4118,10 +4132,15 @@ function showPrayerBar() {
   el.prayerText.textContent = `حان وقت صلاة ${prayerDue.name}`;
   el.prayerBar.classList.remove('hidden');
   document.body.classList.add('prayerOn');
-  try {
-    const hudB = el.hud ? el.hud.getBoundingClientRect().bottom : 0;
-    el.prayerBar.style.top = Math.round(hudB + 6) + 'px';
-  } catch (e) {}
+  const placeBar = () => {
+    try {
+      const hudB = el.hud ? el.hud.getBoundingClientRect().bottom : 0;
+      el.prayerBar.style.top = Math.round(hudB + 8) + 'px';
+    } catch (e) {}
+  };
+  placeBar();
+  requestAnimationFrame(placeBar);
+  setTimeout(placeBar, 120);
   layoutToastTop();
 }
 /* التذكير فضل شغّال لحد ما يصلي — البار يختفي ويرجع لوحده، من غير أي قفل */
@@ -4148,6 +4167,9 @@ function firePrayerInner() {
   prayerDue = jumu ? Object.assign({}, p, { name: 'الجمعة', jumu: true }) : p;
   /* الفاصل الزمني: بنسجّل لحظة الأذان الحقيقية، وبنسجّل لو كان اتأجّل */
   lastAdhanAtMs = adhanNow();
+  prayerNextAtMs = adhanNow() + PRAYER_CADENCE_MS;
+  /* ساعة اللعبة تتزامن مع وقت الصلاة عشان الاسم يطابق وقت اليوم */
+  try { if (typeof prayerDue.at === 'number') { clockMin = prayerDue.at; updateHudClock(); updateDayNight(); } } catch (e) {}
   adhanLog.push({ t: +(adhanNow() / 1000).toFixed(1), name: prayerDue.name, clock: +clockMin.toFixed(1), deferred: adhanWaiting });
   if (adhanLog.length > 60) adhanLog.shift();
   adhanWaiting = false;
@@ -4162,9 +4184,7 @@ function firePrayerInner() {
   beep(660, 0.2, 'sine', 0.12);
   beep(990, 0.3, 'sine', 0.12, 0.22);
   updateHudClock();
-  const prayMsg = jumu ? 'النهاردة الجمعة — روح الجامع للجمعة'
-    : (isGirl() ? `حان وقت صلاة ${p.name} — يلا نصلي في أوضتك` : `حان وقت صلاة ${p.name} — روح الجامع`);
-  toast(prayMsg, 3000);
+  /* شريط الصلاة بيقول نفس الكلام — مفيش توست يكرّره فوقه */
 }
 
 function playAdhan(name) {
@@ -4173,7 +4193,10 @@ function playAdhan(name) {
   if (nearestMosqueDist() > ADHAN_RANGE) return;
   if (performance.now() - adhanStoppedAt < 1500) return;
   stopNarration();
-  if (!audioReady['adhan']) { toast('حان الآن وقت صلاة ' + name, 3200); return; }
+  if (!audioReady['adhan']) {
+    if (!(document.body.classList.contains('prayerOn'))) toast('حان الآن وقت صلاة ' + name, 3200);
+    return;
+  }
   adhanActive = true;
   adhanPlays++;
   adhanAudio.volume = 0.85;
@@ -4185,7 +4208,8 @@ function playAdhan(name) {
   if (pr && pr.catch) pr.catch(() => stopAdhan());
   if (adhanTimer) clearTimeout(adhanTimer);
   adhanTimer = setTimeout(() => stopAdhan(), ADHAN_MAX_MS);
-  toast('حان الآن وقت صلاة ' + name, 3200);
+  /* الشريط ظاهر = مفيش توست مكرر */
+  if (!document.body.classList.contains('prayerOn')) toast('حان الآن وقت صلاة ' + name, 3200);
 }
 
 function enterMosque() {
@@ -4391,9 +4415,8 @@ function updatePrayerClock(dt) {
   clockMin += (dt * GAME_SEC_PER_REAL) / 60;
   if (clockMin >= 1440) { clockMin -= 1440; rollDay(); saveScore(); }
   if (!prayerDue && nextPrayerIdx >= 0) {
-    const p = PRAYERS[nextPrayerIdx];
-    if (clockMin >= p.at) {
-      /* الأولوية للفاصل الزمني: الأذان يتأخر بدل ما يزحم اللي قبله */
+    /* الإيقاع على الوقت الحقيقي: كل صلاة بعد اللي قبلها بـ١٥ دقيقة بالظبط */
+    if (adhanNow() >= prayerNextAtMs) {
       if (adhanGapLeftMs() > 0) {
         if (!adhanWaiting) { adhanWaiting = true; adhanDeferred++; }
       } else firePrayer();
@@ -6311,6 +6334,16 @@ window.__game = {
   school: () => ({ open: schoolOpenTime(), report: reportText(), homework: save.homework === dayNum, clock: Math.round(clockMin) }),
   life: () => ({ hunger: Math.round(hunger), energy: Math.round(energy) }),
   gender: () => ({ gender, girl: isGirl() }),
+  finishPrayer: () => {
+    const was = prayerDue ? prayerDue.name : null;
+    prayerDue = null; prayerGrace = 0;
+    try { el.prayerBar.classList.add('hidden'); document.body.classList.remove('prayerOn'); } catch (e) {}
+    if (window.__prayerRemindT) { clearTimeout(window.__prayerRemindT); window.__prayerRemindT = null; }
+    if (window.__prayerFadeT) { clearTimeout(window.__prayerFadeT); window.__prayerFadeT = null; }
+    nextPrayerIdx = (nextPrayerIdx + 1) % PRAYERS.length;
+    return { was, next: PRAYERS[nextPrayerIdx].name };
+  },
+  prayerCadence: () => ({ cadenceSec: PRAYER_CADENCE_MS / 1000, firstSec: PRAYER_FIRST_MS / 1000, nextInSec: +((prayerNextAtMs - adhanNow()) / 1000).toFixed(1), idx: nextPrayerIdx }),
   adhanSpacing: () => ({ gapSec: ADHAN_MIN_GAP_MS / 1000, leftSec: +(adhanGapLeftMs() / 1000).toFixed(1), deferred: adhanDeferred, log: adhanLog.slice() }),
   adhanOffset: (ms) => { adhanClockOffset = ms || 0; return adhanClockOffset; },
   adhanLogNow: () => adhanLog.slice(),
@@ -6323,6 +6356,7 @@ window.__game = {
     }
     nextPrayerIdx = (nextPrayerIdx + 1) % PRAYERS.length;
     clockMin = PRAYERS[nextPrayerIdx].at + 1;
+    prayerNextAtMs = adhanNow();
     return { idx: nextPrayerIdx, name: PRAYERS[nextPrayerIdx].name, at: PRAYERS[nextPrayerIdx].at, clock: +clockMin.toFixed(1), leftSec: +(adhanGapLeftMs() / 1000).toFixed(1) };
   },
   avatarKind: () => (avatar && avatar.userData ? avatar.userData.kind : null),

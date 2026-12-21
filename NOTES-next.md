@@ -273,3 +273,12 @@
 - هوكس: adhanSpacing / adhanOffset (ساعة اختبار) / adhanLogNow / nextPrayer / triggerNextPrayer.
 - جدول الاختبار: 5 أذان بفروق 901.9 / 901.2 / 901.7 / 901.7 ثانية. ولو حاولت مرتين ورا بعض: التانية بتتأجّل (deferred=1).
 - zip: /downloads/game-v17.1.17-2026-12-21.zip
+
+## v17.1.18 (2026-12-21) — إيقاع صلوات ثابت + شريط الصلاة نضيف
+- PRAYER_CADENCE_MS = 900000 (١٥ دقيقة حقيقية) إيقاع فعلي مش حد أدنى؛ PRAYER_FIRST_MS = 240000 لأول صلاة. الصلوات بقت متحرّرة من ساعة اللعبة (`prayerNextAtMs`)، وساعة اللعبة بتتزامن مع وقت الصلاة عند كل أذان (clockMin = prayerDue.at) فدورة اليوم لسه شغالة.
+- ADHAN_MIN_GAP_MS = PRAYER_CADENCE_MS كشبكة أمان (deferred).
+- شريط الصلاة: مفيش توست لنفس الحدث (شيلت توست firePrayer وتوست playAdhan وقت ما prayerOn)، شريط الصلاة بيتحط تحت الهود +8px، وكارت الحياة وشريط الأماكن بيتخفوا وقت prayerOn (CSS).
+- placeToastSafe: شريط الصلاة بيتحسب بمسافة ٨px زيادة.
+- PRAYER_JS في الهارنس (prayercheck) بيقيس تقاطع الشريط مع hud/lifeCard/minimap/placeBar/pads/buttons + وجود التوست + المسافة بين التوست والشريط.
+- جدول الإيقاع: 901.7 / 901.0 / 902.0 / 900.8 ثانية.
+- zip: /downloads/game-v17.1.18-2026-12-21.zip
