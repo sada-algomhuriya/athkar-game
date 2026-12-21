@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1.6';
+import * as THREE from './vendor/three.module.min.js?v=17.1.9';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -697,7 +697,7 @@ const SERVICES = [
   { id: 'hospital', name: 'المستشفى', x: 45, z: 15, wall: 0xf7f2f2, roof: 0xb44a4a, sign: 0xd86f6f,
     items: [{ label: 'اطمن على نفسك', cost: 0 }, { label: 'اسأل على حد', cost: 0 }] },
   { id: 'bank', name: 'البنك', x: -45, z: 45, wall: 0xf2f4f8, roof: 0x3f5f8f, sign: 0x6f8fc0,
-    items: [{ label: 'ادفع فاتورة الكهربا والماية', cost: 0 }, { label: 'طلّع زكاة مالك', cost: 0 }, { label: 'حوّش ١٠ نقط', cost: 10 }, { label: 'اعرف رصيدك', cost: 0 }] },
+    items: [{ label: 'ادفع فاتورة الكهربا والماية', cost: 0 }, { label: 'مهمة الزكاة (شرط اللعبة)', cost: 0 }, { label: 'حوّش ١٠ نقط', cost: 10 }, { label: 'اعرف رصيدك', cost: 0 }] },
   { id: 'post', name: 'البريد', x: 45, z: -45, wall: 0xf5efd9, roof: 0xc9a227, sign: 0xe0bb4a,
     items: [{ label: 'ابعت طرد', cost: 3 }, { label: 'اسأل على جواب', cost: 0 }] },
   { id: 'library', name: 'المكتبة', x: -15, z: -45, wall: 0xefe6d6, roof: 0x7a5a3b, sign: 0xa8825a,
@@ -781,7 +781,7 @@ function svcDo(s, it) {
     if (extra) beep(1170, 0.12, 'sine', 0.08, 0.1);
   };
   if (s.id === 'bank' && it.label.indexOf('ادفع') === 0) { payBills(); return; }
-  if (s.id === 'bank' && it.label.indexOf('زكاة') > -1) { payZakat(); return; }
+  if (s.id === 'bank' && it.label.indexOf('الزكاة') > -1) { payZakat(); return; }
   if (s.id === 'bank') {
     if (it.label.indexOf('حوّش') === 0) {
       savings += 10;
@@ -2668,12 +2668,13 @@ function payBills() {
   saveMoney();
   score(5, 'الأمانة', 'دفعت فاتورة ' + ar(paid) + ' جنيه في وقتها — الأمانة ' + ar(5) + ' نقاط خير');
 }
-/* الزكاة: ٢.٥٪ من الفلوس لو وصلت النصاب (١٠٠ جنيه في اللعبة) */
-const NISAB = 100;
-function zakatDue() { return wallet >= NISAB ? Math.max(1, Math.round(wallet * 0.025)) : 0; }
+/* مهمة الزكاة جوه اللعبة: بتفتح لما رصيد اللعبة يوصل حد معيّن — ده شرط مهمة، مش النصاب الشرعي */
+const ZAKAT_MISSION_MIN = 100;
+const ZAKAT_HELP = 'ده شرط للمهمة جوه اللعبة، مش النصاب الحقيقي';
+function zakatDue() { return wallet >= ZAKAT_MISSION_MIN ? Math.max(1, Math.round(wallet * 0.025)) : 0; }
 function payZakat() {
-  if (wallet < NISAB) {
-    toast('الزكاة بتبدأ لما معاك ' + ar(NISAB) + ' جنيه — معاك ' + ar(wallet), 3200);
+  if (wallet < ZAKAT_MISSION_MIN) {
+    toast('مهمة الزكاة بتفتح لما رصيدك يوصل ' + ar(ZAKAT_MISSION_MIN) + ' جنيه — معاك ' + ar(wallet) + ' · ' + ZAKAT_HELP, 4200);
     return;
   }
   const z = zakatDue();
@@ -2685,7 +2686,7 @@ function payZakat() {
   points += 5;
   updateHud();
   saveScore();
-  toast('طلّعت زكاة ' + ar(z) + ' جنيه — الزكاة ' + ar(15) + ' نقطة خير و' + ar(5) + ' نقط زيادة', 3800);
+  toast('خلّصت مهمة الزكاة — ' + ar(z) + ' جنيه من رصيد اللعبة · ' + ZAKAT_HELP, 4000);
   try { beep(720, 0.12, 'sine', 0.08); beep(1080, 0.14, 'sine', 0.08, 0.12); } catch (e) {}
 }
 
@@ -2741,7 +2742,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1.6', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1.9', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2757,10 +2758,9 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1.6', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1.9', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
-      const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
-      audioReady['adhan'] = r.ok;
+      audioReady['adhan'] = false;   /* مفيش ملف أذان — الجرس المحايد بدله */
     } else audioReady['adhan'] = false;
   } catch (e) { audioReady['adhan'] = false; }
 }
@@ -2906,13 +2906,12 @@ function playDhikrAudio(d) {
   if (adhanActive) stopAdhan();
   stopNarration();
   if (muted) return;
-  if (audioReady[d.id]) {
+  if (audioReady[d.id] && d.audio) {
     narrator.src = d.audio;
     const p = narrator.play();
-    if (p && p.catch) p.catch(() => speakFallback(d.text));
-  } else {
-    speakFallback(d.text);
+    if (p && p.catch) p.catch(() => {});
   }
+  /* مفيش صوت بشري = النص مكتوب بس. ممنوع أي قراءة آلية لذكر أو آية */
 }
 
 /* ------------------------------------------------------------------ */
@@ -4053,26 +4052,18 @@ function firePrayerInner() {
 }
 
 function playAdhan(name) {
-  /* واحد بس في أي لحظة: لو فيه أذان شغّال، الأذان الجديد بيتلغي خالص */
-  if (adhanActive) return;
+  /* مفيش صوت أذان: مفيش تسجيل مؤذن موثّق بترخيص واضح. بدله نغمة جرس محايدة + إشعار مكتوب */
   if (muted) return;
-  /* بعيد عن الجامع = مفيش أذان */
   if (nearestMosqueDist() > ADHAN_RANGE) return;
-  /* استنى لحظة صغيرة بعد آخر أذان عشان ما يبقاش فيه صوتين ملزوقين */
   if (performance.now() - adhanStoppedAt < 1500) return;
   stopNarration();
-  if (!audioReady['adhan']) { speakFallback(`الله أكبر، حان وقت صلاة ${name}`); return; }
-  adhanActive = true;
+  try {
+    beep(880, 0.18, 'sine', 0.09);
+    beep(660, 0.24, 'sine', 0.085, 0.22);
+    beep(880, 0.3, 'sine', 0.07, 0.52);
+  } catch (e) {}
+  toast('حان الآن وقت صلاة ' + name, 3600);
   adhanPlays++;
-  adhanAudio.volume = 0.85;
-  adhanAudio.src = 'audio/game-adhan.mp3';
-  try { adhanAudio.currentTime = 0; } catch (e) {}
-  adhanAudio.onended = () => stopAdhan();
-  adhanAudio.onerror = () => stopAdhan();
-  const pr = adhanAudio.play();
-  if (pr && pr.catch) pr.catch(() => stopAdhan());
-  if (adhanTimer) clearTimeout(adhanTimer);
-  adhanTimer = setTimeout(() => stopAdhan(), ADHAN_MAX_MS);
 }
 
 function enterMosque() {
@@ -5518,6 +5509,7 @@ function updateBubbles() {
   }
 }
 function speakAr(t) {
+  return false;   /* ممنوع أي صوت آلي للأذكار أو السلام — الفقاعة المكتوبة بتكفي */
   if (muted) return false;
   try {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
