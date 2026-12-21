@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9.15';
+import * as THREE from './vendor/three.module.min.js?v=17.0';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -229,7 +229,7 @@ const skyStarGeo = new THREE.BufferGeometry();
 {
   const arr = [];
   for (let i = 0; i < 240; i++) {
-    const a = Math.random() * Math.PI * 2, b = 0.06 + Math.random() * 1.15, r = 225;
+    const a = Math.random() * Math.PI * 2, b = 0.06 + Math.random() * 1.15, r = 360;
     arr.push(Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r, Math.sin(a) * Math.cos(b) * r);
   }
   skyStarGeo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
@@ -239,10 +239,10 @@ const skyStars = new THREE.Points(skyStarGeo, skyStarMat);
 world.add(skyStars);
 function placeSun() {
   const t = ((clockMin % 1440) / 1440) * Math.PI * 2 - Math.PI / 2;
-  const x = Math.cos(t) * 120, y = Math.sin(t) * 95, z = 40;
+  const x = -Math.cos(t) * 380, y = Math.sin(t) * 300, z = 120;   /* تغيب على البحر (+x) */
   sunDisc.position.set(x, Math.max(y, -20), z);
   sunFlare.position.copy(sunDisc.position);
-  sun.position.set(x * 0.4 + 20, Math.max(y, 12) + 10, z * 0.4 + 20);
+  sun.position.set(x * 0.12 + 20, Math.max(y, 12) + 10, z * 0.12 + 20);
   const day = y > 0;
   sun.intensity = day ? 2.0 : 0.35;
   hemi.intensity = day ? 1.25 : 0.55;
@@ -288,6 +288,17 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), mat(0x8fc96a)
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 world.add(ground);
+
+/* ---------- v17.0: قاعدة البحر والصحرا (بتمنع أي فتحات بين الشرائح) ---------- */
+const seaBase = new THREE.Mesh(new THREE.PlaneGeometry(320, 900),
+  new THREE.MeshStandardMaterial({ color: 0x2b7fb8, roughness: 0.2, metalness: 0.3 }));
+seaBase.rotation.x = -Math.PI / 2;
+seaBase.position.set(300, 0.05, 0);
+world.add(seaBase);
+const sandBase = new THREE.Mesh(new THREE.PlaneGeometry(320, 900), mat(0xdfc794));
+sandBase.rotation.x = -Math.PI / 2;
+sandBase.position.set(-300, 0.05, 0);
+world.add(sandBase);
 
 /* ---------- merged static geometry (few draw calls) ---------- */
 function mergeParts(parts) {
@@ -592,6 +603,37 @@ streetSign('شارع السوق', 6.8, 30, Math.PI / 2);
 streetSign('شارع المدارس', -6.8, -30, Math.PI / 2);
 streetSign('شارع المستشفى', 60, 6.8, 0);
 streetSign('شارع الحدائق', -60, -6.8, 0);
+
+/* ---------- v17.0: لافتات الأماكن الكبيرة (بحر / صحرا) ---------- */
+const waterMeshes = [];
+function bigSign(text, x, z, ry) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 4.6, 8), mat(0x3b4148));
+  pole.position.set(x, 2.3, z);
+  g.add(pole);
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 160;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 2.12),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  m.position.set(x, 5.0, z);
+  m.rotation.y = ry;
+  g.add(m);
+  const draw = () => {
+    const q = c.getContext('2d');
+    q.fillStyle = '#0f3b2e'; q.fillRect(0, 0, 512, 160);
+    q.strokeStyle = '#f2d472'; q.lineWidth = 10; q.strokeRect(8, 8, 496, 144);
+    q.fillStyle = '#f7e9b8';
+    q.font = 'bold 78px CairoLocal, Cairo, sans-serif';
+    q.textAlign = 'center'; q.textBaseline = 'middle';
+    q.fillText(text, 256, 86);
+    tex.needsUpdate = true;
+  };
+  draw();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  return g;
+}
 
 /* الجامع */
 const MOSQUE = { x: 15, z: 12, doorZ: 7 };
@@ -995,84 +1037,128 @@ function bldg(solid, glow, cols, x, z, rot, w, d, floors, color) {
 function seaChunk(ci, cj, key, rand) {
   const ox = ci * CHUNK, oz = cj * CHUNK;
   const g = new THREE.Group();
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(CHUNK + 4, CHUNK + 4),
-    new THREE.MeshStandardMaterial({ color: 0x2f86c4, roughness: 0.18, metalness: 0.35, transparent: true, opacity: 0.94 }));
+  const shore = ci === 2;                    /* أول شريحة بحر = الكورنيش والشاطئ */
+  const WATER_X = 152;
+  const wEnd = ox + CHUNK / 2 + 6;
+  const wStart = shore ? WATER_X : ox - CHUNK / 2;
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(10, wEnd - wStart), CHUNK + 8),
+    new THREE.MeshStandardMaterial({ color: 0x2f86c4, roughness: 0.16, metalness: 0.36, transparent: true, opacity: 0.94 }));
   water.rotation.x = -Math.PI / 2;
-  water.position.set(ox + 5, 0.04, oz);
+  water.position.set((wStart + wEnd) / 2, 0.1, oz);
+  water.userData.baseY = 0.1;
   g.add(water);
-  const foam = new THREE.Mesh(new THREE.PlaneGeometry(CHUNK + 4, CHUNK + 4),
-    new THREE.MeshStandardMaterial({ color: 0xbfe6f5, roughness: 0.4, transparent: true, opacity: 0.3 }));
-  foam.rotation.x = -Math.PI / 2;
-  foam.position.set(ox + 4.6, 0.06, oz);
-  g.add(foam);
-  const solid = [], glow = [];
-  box(solid, 0xe8d8ab, ox - 43, 0.08, oz, 10, 0.1, CHUNK + 4);
-  box(solid, 0xd8cba0, ox - 48, 0.1, oz, 4, 0.08, CHUNK + 4);
-  for (let k = 0; k < 3; k++) {
-    const px = ox - 40, pz = oz - 30 + k * 30 + rand() * 8;
-    cyl(solid, 0x9c7a4a, px, 2.2, pz, 0.22, 4.4);
-    for (let q = 0; q < 5; q++) {
-      const a = (q / 5) * Math.PI * 2;
-      const leaf = new THREE.ConeGeometry(0.55, 3.2, 4);
-      leaf.rotateZ(Math.PI / 2.4); leaf.rotateY(a);
-      push(solid, leaf, 0x3f8a3d, px + Math.cos(a) * 1.1, 4.6, pz + Math.sin(a) * 1.1, 0);
+  waterMeshes.push(water);
+
+  const solid = [];
+  /* الطريق السريع بيخلص عند الكورنيش (ميدان صغير) */
+  if (shore) {
+    box(solid, 0x44494f, 133, 0.06, 0, 6, 0.08, 16);
+    box(solid, 0x4b5158, 137.5, 0.06, 0, 9, 0.08, 22);
+    box(solid, 0xc9d0c4, 137.5, 0.2, 10.6, 9, 0.34, 0.5);
+    box(solid, 0xc9d0c4, 137.5, 0.2, -10.6, 9, 0.34, 0.5);
+  }
+
+  if (shore) {
+    box(solid, 0xe9d9ac, 148.6, 0.07, oz, 8.4, 0.14, CHUNK + 8);
+    box(solid, 0xdfcf9e, 146.2, 0.1, oz, 2.4, 0.06, CHUNK + 8);
+    box(solid, 0xdff2fa, WATER_X - 1.4, 0.09, oz, 2.8, 0.05, CHUNK + 8);
+    box(solid, 0xcfd0c9, 139.4, 0.16, oz, 10.6, 0.32, CHUNK + 8);
+    box(solid, 0xa9b0a6, 134.2, 0.16, oz, 0.6, 0.36, CHUNK + 8);
+    box(solid, 0xb9bfae, 144.2, 0.2, oz, 1.4, 0.4, CHUNK + 8);
+    for (let k = -CHUNK / 2; k <= CHUNK / 2; k += 3) {
+      cyl(solid, 0xf3efe4, 144.7, 0.78, oz + k, 0.085, 1.56);
     }
+    box(solid, 0xf7f4ea, 144.7, 1.46, oz, 0.16, 0.16, CHUNK + 8);
+    box(solid, 0xf7f4ea, 144.7, 1.0, oz, 0.11, 0.11, CHUNK + 8);
+    for (let k = -CHUNK / 2 + 12; k <= CHUNK / 2 - 12; k += 30) {
+      if (Math.abs(k) < 18) continue;
+      const px = 135.3, pz = oz + k;
+      cyl(solid, 0x9c7a4a, px, 2.4, pz, 0.26, 4.8);
+      for (let q = 0; q < 6; q++) {
+        const a = (q / 6) * Math.PI * 2;
+        const leaf = new THREE.ConeGeometry(0.62, 3.5, 4);
+        leaf.rotateZ(Math.PI / 2.5); leaf.rotateY(a);
+        push(solid, leaf, 0x3f8a3d, px + Math.cos(a) * 1.2, 4.95, pz + Math.sin(a) * 1.2, 0);
+      }
+      box(solid, 0xb98a5a, 142.2, 0.56, pz + 5, 1.4, 0.16, 3.2);
+      box(solid, 0x9a7048, 142.2, 0.3, pz + 5, 0.3, 0.5, 0.3);
+      cyl(solid, 0x3b4148, 143.2, 2.2, pz - 5, 0.09, 4.4);
+      sph(solid, 0xffe9a8, 143.2, 4.55, pz - 5, 0.26);
+    }
+    box(solid, 0xf2f5f8, 151.4, 0.55, oz + 26, 4.4, 1.0, 1.7, 0.3);
+    box(solid, 0xe2e8ee, 151.4, 1.05, oz + 26, 3.4, 0.5, 1.2, 0.3);
+  } else if (rand() < 0.5) {
+    const bx = ox + (rand() - 0.5) * 40, bz = oz + (rand() - 0.5) * 60;
+    box(solid, 0xf2f5f8, bx, 0.6, bz, 4.6, 1.1, 1.9, rand() * 3);
+    box(solid, 0xfdfaf2, bx, 2.4, bz, 0.12, 3.6, 2.4, rand() * 3);
   }
   const sm = new THREE.Mesh(mergeParts(solid), solidMat);
   sm.receiveShadow = true;
   g.add(sm);
-  /* مركب */
-  const boat = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.1, 1.8), mat(0xf2f5f8, { roughness: 0.5 }));
-  hull.position.y = 0.5; boat.add(hull);
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4, 6), mat(0x8a5a3b));
-  mast.position.y = 2.6; boat.add(mast);
-  const sail = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3), new THREE.MeshStandardMaterial({ color: 0xfdfaf2, side: THREE.DoubleSide, roughness: 0.8 }));
-  sail.position.set(0.05, 2.9, 0); sail.rotation.y = Math.PI / 2; boat.add(sail);
-  boat.position.set(ox + 8 + rand() * 20, 0.02, oz - 20 + rand() * 40);
-  boat.rotation.y = rand() * 6.28;
-  g.add(boat);
+
+  if (shore) {
+    g.add(bigSign('كورنيش البحر', 139.4, oz + 30, 0));
+    g.add(bigSign('الشاطئ', 150, oz - 26, 0));
+  }
   world.add(g);
-  const cols = [{ minX: ox - 39, maxX: ox + 60, minZ: oz - 60, maxZ: oz + 60, chunk: key, water: true }];
+  const cols = [{ minX: ox - 45.6, maxX: ox + 60, minZ: oz - 60, maxZ: oz + 60, chunk: key, water: true }];
+  if (shore) cols.push({ minX: 144.4, maxX: 400, minZ: oz - 60, maxZ: oz + 60, chunk: key });
   cols.forEach((c) => colliders.push(c));
   chunkMap.set(key, { group: g, cols, stars: [], cx: ox, cz: oz });
 }
 
 function desertChunk(ci, cj, key, rand) {
   const ox = ci * CHUNK, oz = cj * CHUNK;
-  const solid = [], glow = [];
+  const edge = ci === -2;
+  const solid = [];
   box(solid, 0xe0c893, ox, 0.06, oz, CHUNK + 6, 0.08, CHUNK + 6);
+  box(solid, 0x44494f, ox, 0.06, 0, CHUNK + 6, 0.08, 16);
+  for (let k = -CHUNK / 2; k <= CHUNK / 2; k += 7) box(solid, 0xf1ede0, ox + k, 0.11, 0, 2.6, 0.02, 0.34);
+  box(solid, 0xc9d0c4, ox, 0.2, 9.2, CHUNK + 6, 0.34, 0.5);
+  box(solid, 0xc9d0c4, ox, 0.2, -9.2, CHUNK + 6, 0.34, 0.5);
   for (let i = 0; i < 4; i++) {
     const dx = ox - 40 + rand() * 80, dz = oz - 40 + rand() * 80;
-    push(solid, new THREE.SphereGeometry(1, 12, 8), 0xe6cf9c, dx, 0.2, dz, 0);
-    solid[solid.length - 1].geo.scale(9 + rand() * 7, 2.6 + rand() * 1.6, 8 + rand() * 6);
+    if (Math.abs(dz) < 12) continue;
+    push(solid, new THREE.SphereGeometry(1, 10, 6), 0xe6cf9c, dx, 0.15, dz, 0);
+    solid[solid.length - 1].geo.scale(10 + rand() * 8, 2.4 + rand() * 1.8, 9 + rand() * 6);
   }
-  for (let k = 0; k < 2; k++) {
-    const px = ox - 30 + rand() * 60, pz = oz - 30 + rand() * 60;
-    cyl(solid, 0x9c7a4a, px, 2.2, pz, 0.22, 4.4);
+  if (edge) {
+    push(solid, new THREE.ConeGeometry(26, 30, 7), 0xbba074, ox - 14, 15, oz + 34, 0);
+    push(solid, new THREE.ConeGeometry(16, 19, 6), 0xa88d63, ox + 16, 9.5, oz + 52, 0.6);
+    push(solid, new THREE.ConeGeometry(11, 13, 6), 0xc7ab7c, ox - 40, 6.5, oz + 14, 0.3);
+    for (let i = 0; i < 6; i++) {
+      const rx = ox - 50 + rand() * 90, rz = oz - 55 + rand() * 50;
+      push(solid, new THREE.SphereGeometry(1, 8, 6), 0x9b9284, rx, 0.35, rz, 0);
+      solid[solid.length - 1].geo.scale(1.6 + rand() * 1.4, 1.1 + rand(), 1.4 + rand());
+    }
+  }
+  for (let k = 0; k < 3; k++) {
+    const px = ox - 34 + rand() * 68, pz = oz - 34 + rand() * 68;
+    if (Math.abs(pz) < 12) continue;
+    cyl(solid, 0x9c7a4a, px, 2.4, pz, 0.24, 4.8);
     for (let q = 0; q < 5; q++) {
       const a = (q / 5) * Math.PI * 2;
-      const leaf = new THREE.ConeGeometry(0.55, 3.2, 4);
+      const leaf = new THREE.ConeGeometry(0.58, 3.3, 4);
       leaf.rotateZ(Math.PI / 2.4); leaf.rotateY(a);
-      push(solid, leaf, 0x3f8a3d, px + Math.cos(a) * 1.1, 4.6, pz + Math.sin(a) * 1.1, 0);
+      push(solid, leaf, 0x3f8a3d, px + Math.cos(a) * 1.15, 4.85, pz + Math.sin(a) * 1.15, 0);
     }
   }
   const g = new THREE.Group();
   const sm = new THREE.Mesh(mergeParts(solid), solidMat);
   sm.receiveShadow = true;
   g.add(sm);
+  if (edge) g.add(bigSign('الصحرا', ox + 26, oz + 22, Math.PI));
   world.add(g);
   chunkMap.set(key, { group: g, cols: [], stars: [], cx: ox, cz: oz });
 }
-
 function buildChunk(ci, cj) {
   const key = ci + ',' + cj;
   const slabFrom = slabs.length;
 
   if (chunkMap.has(key)) return;
   const rand = rngFor(ci, cj);
-  if (ci >= 4) { seaChunk(ci, cj, key, rand); return; }
-  if (ci <= -4) { desertChunk(ci, cj, key, rand); return; }
+  if (ci >= 2) { seaChunk(ci, cj, key, rand); return; }
+  if (ci <= -2) { desertChunk(ci, cj, key, rand); return; }
   const solid = [], glow = [], cols = [];
   const ox = ci * CHUNK, oz = cj * CHUNK;
 
@@ -1174,6 +1260,187 @@ function updateChunks(px, pz) {
     if (Math.abs(i - ci) > CHUNK_KEEP || Math.abs(j - cj) > CHUNK_KEEP) unloadChunk(k);
   });
 }
+/* ---------- v17.0: عربيات الطريق السريع (بتقف لو حد قدامها) ---------- */
+const HW_CARS = [];
+(function buildHighwayCars() {
+  const cols = [0xd8534f, 0x4f7fd8, 0xf0c14b, 0x63b06a, 0x9a6ad8];
+  for (let i = 0; i < 5; i++) {
+    const parts = [];
+    box(parts, cols[i], 0, 0.62, 0, 4.6, 1.0, 2.0);
+    box(parts, 0x2b3038, 0, 1.3, 0, 2.4, 0.78, 1.8);
+    box(parts, 0xffeecb, 2.32, 0.74, 0.58, 0.14, 0.3, 0.36);
+    box(parts, 0xffeecb, 2.32, 0.74, -0.58, 0.14, 0.3, 0.36);
+    box(parts, 0xff5a4a, -2.32, 0.74, 0.58, 0.14, 0.26, 0.34);
+    box(parts, 0xff5a4a, -2.32, 0.74, -0.58, 0.14, 0.26, 0.34);
+    const mesh = new THREE.Mesh(mergeParts(parts), solidMat);
+    mesh.castShadow = true;
+    const lane = i % 2 === 0 ? -3.4 : 3.4;
+    const dir = lane < 0 ? 1 : -1;
+    mesh.position.set(-150 + i * 68, 0, lane);
+    mesh.rotation.y = dir > 0 ? 0 : Math.PI;
+    world.add(mesh);
+    HW_CARS.push({ mesh, dir, top: 15 + i * 1.6, cur: 15 + i * 1.6, lane });
+  }
+})();
+let waterPhase = 0;
+function updateWater(dt) {
+  waterPhase += dt;
+  for (let i = 0; i < waterMeshes.length; i++) {
+    const w = waterMeshes[i];
+    w.position.y = w.userData.baseY + Math.sin(waterPhase * 1.15 + i * 0.7) * 0.02;
+  }
+}
+function updateHighwayCars(dt) {
+  const p = mmPos();
+  for (const c of HW_CARS) {
+    const ahead = (p.x - c.mesh.position.x) * c.dir;
+    const sameLane = Math.abs(p.z - c.lane) < 3.6;
+    const stop = sameLane && ahead > 0 && ahead < 15;
+    const target = stop ? 0 : c.top;
+    c.cur += (target - c.cur) * Math.min(1, dt * (stop ? 7 : 1.5));
+    c.mesh.position.x += c.cur * c.dir * dt;
+    if (c.dir > 0 && c.mesh.position.x > 172) c.mesh.position.x = -172;
+    if (c.dir < 0 && c.mesh.position.x < -172) c.mesh.position.x = 172;
+  }
+}
+
+/* ---------- v17.0: الكباري وإشارات المرور ---------- */
+const BRIDGES = [];       /* أسطح مرفوعة: {minX,maxX,minZ,maxZ,y,axis,a,b} */
+function surfaceY(x, z) {
+  let y = 0;
+  for (const b of BRIDGES) {
+    if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) continue;
+    let h = b.y;
+    if (b.axis === 'z') h = b.y * clamp((z - b.a) / (b.b - b.a), 0, 1);
+    else if (b.axis === 'x') h = b.y * clamp((x - b.a) / (b.b - b.a), 0, 1);
+    if (h > y) y = h;
+  }
+  return y;
+}
+function onBridge(x, z) {
+  for (const b of BRIDGES) {
+    if (x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) return b;
+  }
+  return null;
+}
+/* نمنع السقوط من على الكوبري: لو اللاعب على سطح مرفوع، ممنوع يخرج برّه */
+function bridgeClamp(pos, prevX, prevZ) {
+  if (surfaceY(prevX, prevZ) < 0.6) return false;
+  const b = onBridge(prevX, prevZ);
+  if (!b) return false;
+  if (pos.x < b.minX + 0.7 || pos.x > b.maxX - 0.7 || pos.z < b.minZ + 0.7 || pos.z > b.maxZ - 0.7) {
+    pos.x = prevX; pos.z = prevZ;
+    return true;
+  }
+  return false;
+}
+
+(function buildBridges() {
+  const solid = [];
+  const W = 4.2;                                  /* ارتفاع سطح الكوبري */
+  /* كوبري الطريق السريع فوق شارع ٦٠ */
+  const bx0 = 52, bx1 = 68;                       /* سطح الكوبري */
+  box(solid, 0x565c63, (bx0 + bx1) / 2, W, 0, bx1 - bx0, 0.55, 18);
+  box(solid, 0x8f958f, (bx0 + bx1) / 2, W + 0.34, 8.6, bx1 - bx0, 0.34, 0.5);
+  box(solid, 0x8f958f, (bx0 + bx1) / 2, W + 0.34, -8.6, bx1 - bx0, 0.34, 0.5);
+  for (let k = -8; k <= 8; k += 4) {
+    box(solid, 0xd9d2c2, bx0 + 0.4, W + 0.62, k, 0.24, 1.24, 0.24);
+    box(solid, 0xd9d2c2, bx1 - 0.4, W + 0.62, k, 0.24, 1.24, 0.24);
+  }
+  box(solid, 0xf3efe4, bx0 + 0.4, W + 1.18, 0, 0.2, 0.2, 17.6);
+  box(solid, 0xf3efe4, bx1 - 0.4, W + 1.18, 0, 0.2, 0.2, 17.6);
+  box(solid, 0xf3efe4, bx0 + 0.4, W + 0.72, 0, 0.16, 0.16, 17.6);
+  box(solid, 0xf3efe4, bx1 - 0.4, W + 0.72, 0, 0.16, 0.16, 17.6);
+  box(solid, 0xf1ede0, (bx0 + bx1) / 2, W + 0.34, 0, bx1 - bx0, 0.02, 0.3);
+  /* الرامبات */
+  const rampLen = 15, ang = Math.atan2(W, rampLen);
+  const hyp = Math.hypot(rampLen, W);
+  const addRamp = (cx, cz, sign) => {
+    const m = new THREE.Matrix4().makeRotationX(sign * ang);
+    m.setPosition(cx, W / 2, cz);
+    solid.push({ geo: new THREE.BoxGeometry(16, 0.5, hyp), color: 0x565c63, matrix: m });
+  };
+  addRamp((bx0 + bx1) / 2, -16.5, -1);
+  addRamp((bx0 + bx1) / 2, 16.5, 1);
+  /* حواجز الرامبات */
+  [-1, 1].forEach((side) => {
+    const m = new THREE.Matrix4().makeRotationX(side * ang);
+    m.setPosition(bx0 + 0.5, W / 2 + 0.75, side * 16.5);
+    solid.push({ geo: new THREE.BoxGeometry(0.18, 0.9, hyp), color: 0xf3efe4, matrix: m });
+    const m2 = new THREE.Matrix4().makeRotationX(side * ang);
+    m2.setPosition(bx1 - 0.5, W / 2 + 0.75, side * 16.5);
+    solid.push({ geo: new THREE.BoxGeometry(0.18, 0.9, hyp), color: 0xf3efe4, matrix: m2 });
+  });
+  /* كوبري مشاة فوق الطريق السريع عند شارع -٣٠ */
+  const px0 = -31.4, px1 = -28.6, PW = 4.8;
+  box(solid, 0xd9d2c2, (px0 + px1) / 2, PW, 0, px1 - px0, 0.4, 17);
+  [-1, 1].forEach((side) => {
+    box(solid, 0xf3efe4, px0 + 0.12, PW + 0.62, 0, 0.16, 1.05, 17);
+    box(solid, 0xf3efe4, px1 - 0.12, PW + 0.62, 0, 0.16, 1.05, 17);
+    const st = new THREE.Matrix4().makeRotationX(side * Math.atan2(PW, 8));
+    st.setPosition((px0 + px1) / 2, PW / 2, side * 12.5);
+    solid.push({ geo: new THREE.BoxGeometry(px1 - px0, 0.36, Math.hypot(8, PW)), color: 0xd9d2c2, matrix: st });
+    for (let k = 0; k < 5; k++) {
+      const t = k / 4;
+      box(solid, 0xcfc8b8, (px0 + px1) / 2, PW * t * 0.5 + 0.2, side * (8.5 + 8 * (1 - t)), 3, 0.3, 0.6);
+    }
+  });
+  const bm = new THREE.Mesh(mergeParts(solid), solidMat);
+  bm.castShadow = true; bm.receiveShadow = true;
+  world.add(bm);
+
+  BRIDGES.push({ minX: bx0, maxX: bx1, minZ: -9, maxZ: 9, y: W, axis: null });
+  BRIDGES.push({ minX: bx0, maxX: bx1, minZ: -24, maxZ: -9, y: W, axis: 'z', a: -24, b: -9 });
+  BRIDGES.push({ minX: bx0, maxX: bx1, minZ: 9, maxZ: 24, y: W, axis: 'z', a: 24, b: 9 });
+  BRIDGES.push({ minX: px0, maxX: px1, minZ: -8.5, maxZ: 8.5, y: PW, axis: null });
+  BRIDGES.push({ minX: px0, maxX: px1, minZ: -16.5, maxZ: -8.5, y: PW, axis: 'z', a: -16.5, b: -8.5 });
+  BRIDGES.push({ minX: px0, maxX: px1, minZ: 8.5, maxZ: 16.5, y: PW, axis: 'z', a: 16.5, b: 8.5 });
+
+  /* لافتات الكباري */
+  world.add(bigSign('كوبري', bx0 - 4, -12, Math.PI / 2));
+})();
+
+/* إشارات مرور على التقاطعات (٣ InstancedMesh لكل الأضواء) */
+const TL = { spots: [], timer: 0, state: 0 };
+(function buildTrafficLights() {
+  const spots = [[30, 30], [-30, -30], [30, -30], [-30, 30], [0, 30], [0, -30]];
+  const poleParts = [];
+  spots.forEach(([x, z]) => {
+    cyl(poleParts, 0x3b4148, x + 6.6, 2.2, z + 6.6, 0.11, 4.4);
+    box(poleParts, 0x2b3038, x + 6.6, 4.4, z + 6.6, 0.5, 1.4, 0.44);
+  });
+  const pm = new THREE.Mesh(mergeParts(poleParts), solidMat);
+  world.add(pm);
+  const geo = new THREE.SphereGeometry(0.16, 8, 6);
+  const mk = (color) => {
+    const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color }), spots.length);
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    world.add(im);
+    return im;
+  };
+  TL.spots = spots;
+  TL.red = mk(0xff5a4a);
+  TL.amber = mk(0xffc44a);
+  TL.green = mk(0x5ad07a);
+  TL.dummy = new THREE.Object3D();
+})();
+function updateTrafficLights(dt) {
+  TL.timer += dt;
+  if (TL.timer > 6) { TL.timer = 0; TL.state = (TL.state + 1) % 3; }
+  const on = [TL.state === 2, TL.state === 1, TL.state === 0];
+  const ys = [4.78, 4.4, 4.02];
+  const d = TL.dummy;
+  TL.spots.forEach(([x, z], i) => {
+    [[TL.red, 0], [TL.amber, 1], [TL.green, 2]].forEach(([im, k]) => {
+      d.position.set(x + 6.6, ys[k], z + 6.6 + 0.25);
+      d.scale.setScalar(on[k] ? 1 : 0.001);
+      d.updateMatrix();
+      im.setMatrixAt(i, d.matrix);
+      im.instanceMatrix.needsUpdate = true;
+    });
+  });
+}
+
 const collectedStars = new Set();
 
 /* stars */
@@ -2411,7 +2678,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9.15', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.0', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2427,7 +2694,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9.15', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.0', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -3925,7 +4192,7 @@ function updateDayNight() {
   if (fill) fill.intensity = 0.3 + night * 0.38;
   /* القمر والنجوم */
   if (moonDisc) {
-    moonDisc.position.set(-Math.cos(t) * 120, Math.max(-Math.sin(t) * 95, -18), -40);
+    moonDisc.position.set(Math.cos(t) * 340, Math.max(-Math.sin(t) * 280, -40), -110);
     moonDisc.material.opacity = clamp(night * 1.25, 0, 1);
   }
   if (skyStarMat) {
@@ -3933,6 +4200,7 @@ function updateDayNight() {
     if (skyStars) skyStars.position.copy(cam.position);
   }
   if (lampPools) lampPools.material.opacity = night * 0.55;
+  if (typeof placeSun === 'function') placeSun();
   if (sunDisc) sunDisc.visible = dayness > 0.04;
   nightNow = night > 0.55;
   const ch = car.userData.headLight, mh = moto.userData.headLight;
@@ -4346,7 +4614,11 @@ function updateDrive(dt) {
       else if (carState.alt > 0.02) carState.alt = Math.max(0, carState.alt - 1.4 * dt);
     }
     const airborne = V.fly && carState.alt > 2.2;
-    if (!airborne) resolveCollisions(carState.pos, V.radius);
+    if (!airborne) {
+      const px0 = carState.pos.x, pz0 = carState.pos.z;
+      resolveCollisions(carState.pos, V.radius);
+      bridgeClamp(carState.pos, px0, pz0);
+    }
     for (const b of BUMPS) {
       if (airborne) break;
       if (b.cool > 0) b.cool -= dt;
@@ -4370,7 +4642,7 @@ function updateDrive(dt) {
 
   const vm = activeMesh();
   vm.position.copy(carState.pos);
-  if (carState.alt > 0) vm.position.y = carState.alt;
+  vm.position.y = surfaceY(carState.pos.x, carState.pos.z) + (carState.alt || 0);
   if (vm.userData.rotor) {
     const spin = 7 + Math.abs(carState.speed) * 1.3;
     vm.userData.rotor.rotation.y += dt * spin;
@@ -4496,24 +4768,27 @@ function updateWalk(dt) {
   if (Math.abs(walkTurnVel) < 0.02) walkTurnVel = 0;
   if (walkTurnVel !== 0) walkState.yaw += walkTurnVel * dt;
   if (walkVel !== 0) {
+    const prevX = walkState.pos.x, prevZ = walkState.pos.z;
     walkState.pos.x += Math.sin(walkState.yaw) * walkVel * dt;
     walkState.pos.z += Math.cos(walkState.yaw) * walkVel * dt;
     resolveCollisions(walkState.pos, 0.55);
+    bridgeClamp(walkState.pos, prevX, prevZ);
   }
+  const walkY = surfaceY(walkState.pos.x, walkState.pos.z);
   const moving = Math.abs(walkVel) > 0.25;
   const nowMs = performance.now();
   if (moving && nowMs - lastStep > (running ? 170 : 340)) { lastStep = nowMs; noiseBurst(0.07, running ? 820 : 620, 1.6, 0.03); }
   const bobAmp = (running ? 0.11 : 0.06) * Math.min(1, Math.abs(walkVel) / SPEED);
   const bob = moving ? Math.abs(Math.sin(nowMs / (running ? 105 : 170))) * bobAmp : 0.01;
-  avatar.position.set(walkState.pos.x, bob, walkState.pos.z);
+  avatar.position.set(walkState.pos.x, bob + walkY, walkState.pos.z);
   avatar.rotation.y = walkState.yaw;
   avatar.rotation.z = -walkTurnVel * 0.035;
 
   const pose = walkCamPose(walkState.pos.x, walkState.pos.z, walkState.yaw, dt);
-  cam.position.lerp(tmpV.set(pose.x, pose.y, pose.z), 1 - Math.pow(0.0008, dt));
+  cam.position.lerp(tmpV.set(pose.x, pose.y + walkY, pose.z), 1 - Math.pow(0.0008, dt));
   if (pointInSolid(cam.position.x, cam.position.z, 0.3)) cam.position.set(pose.x, pose.y, pose.z);
   if (cam.position.y < 1.4) cam.position.y = 1.4;
-  cam.lookAt(walkState.pos.x, 1.25, walkState.pos.z);
+  cam.lookAt(walkState.pos.x, 1.25 + walkY, walkState.pos.z);
   if (engineGain) engineGain.gain.value = 0;
   updatePrompts(walkState.pos, true);
 }
@@ -4648,6 +4923,8 @@ const PLACES = [
   { id: 'market', name: 'السوبر ماركت', short: 'ماركت', x: 15, z: -8.2, c: '#59bfae' },
   { id: 'school', name: 'المدرسة', short: 'المدرسة', x: 75, z: 47.6, c: '#e8a06f' },
   { id: 'park', name: 'الحديقة', short: 'الحديقة', x: 75, z: -8.2, c: '#c98dff' },
+  { id: 'sea', name: 'البحر', short: 'البحر', x: 139.5, z: 0, c: '#4fb3ff' },
+  { id: 'desert', name: 'الصحرا', short: 'الصحرا', x: -150, z: 20, c: '#e8c76a' },
 ];
 function placeGo(id) {
   const pl = PLACES.find((q) => q.id === id);
@@ -4750,29 +5027,37 @@ function updateNavGuide(dt) {
   }
 }
 
+const MAP_HALF = 180;
 function mmBase() {
-  const px = MM.px, S = Math.round(270 * px);
+  const px = MM.px, S = Math.round(MAP_HALF * 2 * px);
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const g = c.getContext('2d');
   g.fillStyle = '#c9d3ba'; g.fillRect(0, 0, S, S);
+  /* v17.0: البحر والصحرا */
+  g.fillStyle = '#7fc6e8';
+  g.fillRect((144 + MAP_HALF) * px, 0, S - (144 + MAP_HALF) * px, S);
+  g.fillStyle = '#2f86c4';
+  g.fillRect((160 + MAP_HALF) * px, 0, S - (160 + MAP_HALF) * px, S);
+  g.fillStyle = '#e3cf9d';
+  g.fillRect(0, 0, (-140 + MAP_HALF) * px, S);
   /* أرصفة */
   g.fillStyle = '#b9c1ae';
   ROADS.forEach((v) => {
-    g.fillRect((v + 135 - 7) * px, 0, 14 * px, S);
-    g.fillRect(0, (v + 135 - 7) * px, S, 14 * px);
+    g.fillRect((v + MAP_HALF - 7) * px, 0, 14 * px, S);
+    g.fillRect(0, (v + MAP_HALF - 7) * px, S, 14 * px);
   });
   /* شوارع */
   g.fillStyle = '#4b5158';
   ROADS.forEach((v) => {
-    g.fillRect((v + 135 - 5) * px, 0, 10 * px, S);
-    g.fillRect(0, (v + 135 - 5) * px, S, 10 * px);
+    g.fillRect((v + MAP_HALF - 5) * px, 0, 10 * px, S);
+    g.fillRect(0, (v + MAP_HALF - 5) * px, S, 10 * px);
   });
   /* خط منتصف الشارع */
   g.strokeStyle = 'rgba(255,255,255,.30)'; g.lineWidth = 1; g.setLineDash([7, 7]);
   ROADS.forEach((v) => {
-    g.beginPath(); g.moveTo((v + 135) * px, 0); g.lineTo((v + 135) * px, S); g.stroke();
-    g.beginPath(); g.moveTo(0, (v + 135) * px); g.lineTo(S, (v + 135) * px); g.stroke();
+    g.beginPath(); g.moveTo((v + MAP_HALF) * px, 0); g.lineTo((v + MAP_HALF) * px, S); g.stroke();
+    g.beginPath(); g.moveTo(0, (v + MAP_HALF) * px); g.lineTo(S, (v + MAP_HALF) * px); g.stroke();
   });
   g.setLineDash([]);
   /* مباني المدينة من الـ colliders */
@@ -4780,7 +5065,7 @@ function mmBase() {
   for (const c2 of colliders) {
     const w = c2.maxX - c2.minX, d = c2.maxZ - c2.minZ;
     if (w > 80 || d > 80 || w < 1.2 || d < 1.2) continue;
-    g.fillRect((c2.minX + 135) * px, (c2.minZ + 135) * px, w * px, d * px);
+    g.fillRect((c2.minX + MAP_HALF) * px, (c2.minZ + MAP_HALF) * px, w * px, d * px);
   }
   MM.base = c;
   return c;
@@ -4844,13 +5129,13 @@ function mmDraw() {
   const base = MM.base || mmBase();
   const S = base.width;
   const p = mmPos();
-  const pbx = (p.x + 135) * px, pbz = (p.z + 135) * px;
+  const pbx = (p.x + MAP_HALF) * px, pbz = (p.z + MAP_HALF) * px;
   const src = Math.min(MM.win * px, S);
   let sx = pbx - src / 2, sy = pbz - src / 2;
   sx = Math.max(0, Math.min(S - src, sx));
   sy = Math.max(0, Math.min(S - src, sy));
   const k = W / src;
-  const toScr = (x, z) => ({ x: ((x + 135) * px - sx) * k, y: ((z + 135) * px - sy) * k });
+  const toScr = (x, z) => ({ x: ((x + MAP_HALF) * px - sx) * k, y: ((z + MAP_HALF) * px - sy) * k });
 
   g.fillStyle = '#16202b'; g.fillRect(0, 0, W, H);
   g.drawImage(base, sx, sy, src, src, 0, 0, W, H);
@@ -5362,6 +5647,9 @@ function frameBody() {
   else if (mode === 'room') updateRoom();
   updateOnboard(dt);
   updateNavGuide(dt);
+  updateHighwayCars(dt);
+  updateWater(dt);
+  updateTrafficLights(dt);
   if (adhanActive && nearestMosqueDist() > ADHAN_RANGE + 25) stopAdhan();
   roadSafety();
   updateLife(dt);
@@ -5536,6 +5824,9 @@ window.__game = {
   }),
   quizState: () => ({ i: quizState.i, correct: quizState.correct, q: quizState.qs[quizState.i] }),
   chunks: () => [...chunkMap.keys()],
+  perf: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, chunks: chunkMap.size }),
+  surface: (x, z) => ({ y: +surfaceY(x, z).toFixed(2), on: !!onBridge(x, z), avatarY: +avatar.position.y.toFixed(2), carY: +car.position.y.toFixed(2) }),
+  bridges: () => BRIDGES.length,
   chunkOf: (x) => Math.round(x / CHUNK),
   rightAnswerId: () => quizState.qs[quizState.i],
   setClock: (m) => { clockMin = m; updateHudClock(); updateDayNight(); },
