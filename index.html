@@ -41,13 +41,25 @@ body{font-family:'CairoLocal','Cairo','Segoe UI',Tahoma,sans-serif;color:#fff;
 .hidden{display:none !important}
 
 /* ---------- HUD ---------- */
-#hud{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 6px;
-  display:flex;align-items:center;gap:5px;justify-content:space-between;pointer-events:none;z-index:20}
+#hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 44px);left:0;right:0;padding:0 10px;
+  display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:20}
+#hudRow1{display:flex;align-items:center;justify-content:space-between;height:40px;gap:8px;direction:ltr}
+#hudRow1 .hudSide{display:flex;align-items:center;gap:8px;direction:ltr}
+.iconBtn{width:40px;height:40px;min-width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:800;line-height:1;pointer-events:auto}
+#pointPill .num{font-size:11px}
+#goalBar .gtext{display:none}
+#hudRow2{display:flex;align-items:center;gap:6px;height:28px;overflow-x:auto;scrollbar-width:none;direction:ltr}
+#hudRow2::-webkit-scrollbar{display:none}
+#hudRow2 .pill{flex:none;min-height:28px;height:auto;padding:3px 8px;font-size:11px;direction:rtl;line-height:1.3}
+#hudRow2 .pill .num,#hudRow2 .pill .ico{line-height:1.3}
+#hudRow3 .pill{flex:none}
 .hudSide{display:flex;gap:5px;align-items:center}
-.pill{display:inline-flex;align-items:center;gap:5px;background:rgba(10,14,24,.72);
+.pill{display:inline-flex;align-items:center;gap:4px;background:rgba(10,14,24,.72);
   border:1px solid rgba(201,162,39,.55);color:#f7e9b8;border-radius:999px;
-  padding:5px 9px;font-size:13.5px;font-weight:700;line-height:1;backdrop-filter:blur(6px)}
-.pill .ico{font-size:14px;white-space:nowrap}
+  padding:4px 7px;font-size:12px;font-weight:700;line-height:1.35;backdrop-filter:blur(6px);white-space:nowrap}
+.pill .ico{font-size:14px;white-space:nowrap;flex:none}
+.pill .num{flex:none}
 .pill{white-space:nowrap;flex:none}
 #fuelPill{padding:4px 7px;font-size:12px}
 #fuelPill .ico{font-size:10px;opacity:.9}
@@ -126,9 +138,8 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 #actionBtn:active{transform:translateX(-50%) scale(.96)}
 @keyframes pulse{0%,100%{box-shadow:0 10px 26px rgba(0,0,0,.45)}50%{box-shadow:0 10px 34px rgba(201,162,39,.65)}}
 
-#salaamBtn{position:fixed;right:14px;top:56px;height:40px;z-index:26;
-  border-radius:12px;padding:0 12px;font-family:inherit;font-size:13px;font-weight:800;white-space:nowrap;
-  background:rgba(10,14,24,.82);color:#f7e9b8;border:1px solid rgba(201,162,39,.6);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#salaamBtn{pointer-events:auto}
+#salaamBtn.pill{background:linear-gradient(180deg,#c8ecd0,#7cc78a);color:#0f2417;border-color:#7cc78a}
 #salamCard{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 402px);z-index:41;
   background:rgba(10,14,24,.92);border:1px solid rgba(201,162,39,.6);border-radius:16px;padding:12px 16px;
   color:#f7e9b8;font-family:inherit;font-size:16px;font-weight:800;text-align:center;min-width:220px;max-width:calc(100vw - 28px)}
@@ -145,11 +156,13 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   background:linear-gradient(180deg,#eef2f7,#c7d0dc);color:#141c27}
 #parentBtns button.ok{background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02}
 #parentBtns button.bad{background:linear-gradient(180deg,#f0b8b0,#cf6a58);color:#2a0b06}
-#lifeCard{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 196px);z-index:23;width:104px;
+#lifeCard{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 128px);z-index:23;width:124px;
   background:rgba(10,14,24,.72);border:1px solid rgba(242,212,114,.35);border-radius:11px;padding:6px 7px;
   display:flex;flex-direction:column;gap:5px;direction:rtl}
 .lifeRow{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;color:#e9dfc0}
 .lifeRow span{width:26px;flex:none}
+.lifePills{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;margin-top:2px;justify-content:flex-end}
+.lifePill{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;color:#e9dfc0;background:rgba(10,14,24,.55);border:1px solid rgba(242,212,114,.25);border-radius:8px;padding:2px 5px;white-space:nowrap}
 .lifeRow i{flex:1;height:7px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;display:block}
 .lifeRow b{display:block;height:100%;width:80%;border-radius:99px;background:linear-gradient(90deg,#7bd07b,#4fae74)}
 .lifeRow.energy b{background:linear-gradient(90deg,#7cb8ff,#4f7fd0)}
@@ -299,10 +312,11 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 #playNow{width:min(430px,88vw);font-size:23px;padding:17px 18px;border-radius:20px;letter-spacing:.2px}
 #start .rowBtns.small{display:flex;gap:10px;margin-top:12px;justify-content:center;flex-wrap:wrap}
 #moreOpts{display:flex;flex-direction:column;gap:8px;margin-top:10px;align-items:center}
-#goalBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);
-  z-index:23;background:linear-gradient(180deg,#2b3752,#1a2236);color:#ffe9a8;border:2px solid #c9a227;
-  border-radius:16px;padding:9px 15px;font-size:17px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.38);
-  display:flex;align-items:center;gap:8px;max-width:90vw;text-align:center;line-height:1.3}
+#goalBar{position:static;width:40px;height:40px;padding:0;transform:none;
+  background:linear-gradient(180deg,#2b3752,#1a2236);color:#ffe9a8;border:2px solid #c9a227;
+  border-radius:12px;font-size:18px;box-shadow:0 6px 18px rgba(0,0,0,.38);
+  display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#goalBar .gi{font-size:19px;line-height:1}
 #goalBar .gi{font-size:19px;line-height:1}
 body.goalOn #toast{top:calc(env(safe-area-inset-top,0px) + 114px)}
 #goalArrow{position:fixed;z-index:40;width:42px;height:42px;left:50%;top:50%;pointer-events:none;
@@ -310,11 +324,11 @@ body.goalOn #toast{top:calc(env(safe-area-inset-top,0px) + 114px)}
   animation:arrowPulse 1s ease-in-out infinite}
 #goalArrow.hidden{display:none}
 @keyframes arrowPulse{0%,100%{opacity:.95}50%{opacity:.55}}
-#hintHand{position:fixed;z-index:31;pointer-events:none;transform:translate(-50%,-100%);
+#hintHand{position:fixed;z-index:31;pointer-events:none;transform:translate(-100%,-50%);
   filter:drop-shadow(0 3px 6px rgba(0,0,0,.45));animation:handTap 1.15s ease-in-out infinite}
 #hintHand.hidden{display:none}
-@keyframes handTap{0%,100%{transform:translate(-50%,-100%)}45%{transform:translate(-50%,calc(-100% + 11px)) scale(.93)}}
-#hintHand .tapRing{position:absolute;left:50%;bottom:-4px;width:24px;height:24px;margin-left:-12px;border-radius:50%;
+@keyframes handTap{0%,100%{transform:translate(-100%,-50%)}45%{transform:translate(calc(-100% + 11px),-50%) scale(.93)}}
+#hintHand .tapRing{position:absolute;right:-10px;top:50%;margin-top:-12px;width:24px;height:24px;border-radius:50%;
   border:2px solid rgba(255,220,120,.85);animation:ringPulse 1.15s ease-out infinite}
 @keyframes ringPulse{0%{transform:scale(.35);opacity:.95}75%{transform:scale(1.7);opacity:0}100%{opacity:0}}
 .btn:active{filter:brightness(1.2)}
@@ -331,9 +345,9 @@ body.prayerOn #missionBtn{display:none}
 body.panelOn #shopPanel .mpCard{margin-top:auto;margin-bottom:6px;max-height:64vh}
 body.panelOn #toast{z-index:96}
 
-#missionBtn{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:24;
-  display:flex;align-items:center;gap:6px;border:1px solid rgba(201,162,39,.6);border-radius:999px;
-  padding:9px 14px;background:rgba(10,14,24,.82);color:#f7e9b8;font-family:inherit;font-size:14px;font-weight:800;
+#missionBtn{position:static;z-index:24;
+  display:flex;align-items:center;justify-content:center;border:1px solid rgba(201,162,39,.6);border-radius:999px;
+  padding:0;background:rgba(10,14,24,.82);color:#f7e9b8;font-family:inherit;font-size:16px;font-weight:800;
   box-shadow:0 6px 16px rgba(0,0,0,.35)}
 #missionBtn .num{font-size:13px;color:#f2d472}
 #missionsPanel,#stagesScreen,#shopPanel{position:fixed;inset:0;z-index:75;display:flex;flex-direction:column;
@@ -382,47 +396,54 @@ body.panelOn #toast{z-index:96}
 </style>
 </head>
 <body>
-<div id="boot">
+<div id="boot" data-hud="ignore">
   <div class="bootLogo">سلام <b>سيتي</b></div>
-  <div class="bootTxt" id="bootTxt">بيتحمّل…</div>
-  <div class="bootBar"><i id="bootFill"></i></div>
-  <div id="bootErr" class="hidden">
+  <div class="bootTxt" id="bootTxt" data-hud="bootTxt">بيتحمّل…</div>
+  <div class="bootBar"><i id="bootFill" data-hud="bootFill"></i></div>
+  <div id="bootErr" class="hidden" data-hud="bootErr">
     <div class="beTitle">مش قادرين نفتح اللعبة</div>
-    <div class="beMsg" id="beMsg">جهازك أو متصفحك مش بيدعم الجرافيك (WebGL). جرّب تفتح اللينك في Chrome أو من متصفح تاني.</div>
-    <button id="beRetry">حاول تاني</button>
+    <div class="beMsg" id="beMsg" data-hud="beMsg">جهازك أو متصفحك مش بيدعم الجرافيك (WebGL). جرّب تفتح اللينك في Chrome أو من متصفح تاني.</div>
+    <button id="beRetry" data-hud="beRetry">حاول تاني</button>
   </div>
 </div>
-<canvas id="scene"></canvas>
+<canvas id="scene" data-hud="ignore"></canvas>
 
-<div id="hud" class="hidden">
-  <div class="hudSide">
-    <div class="pill"><span class="ico">⭐</span><span class="num" id="starCount">0</span></div>
-    <div class="pill" id="pointPill"><span class="ico">🏆</span><span class="num" id="pointCount">0</span></div>
-    <div class="pill" id="fuelPill"><span class="ico">بنزين</span><span class="num" id="fuelVal">١٠٠٪</span></div>
-    <div class="pill" id="dhikrPill"><span class="ico">📖</span><span class="num" id="dhikrCount">0/3</span></div>
-    <div class="pill" id="hasanatPill"><span class="ico">♥</span><span class="num" id="hasanatVal">0</span></div>
-    <div class="pill" id="moneyPill"><span class="ico">ج.م</span><span class="num" id="moneyVal">0</span></div>
-    <div class="pill" id="fastPill" style="display:none"><span class="ico">صايم</span></div>
-    <div class="pill" id="prayerPill" style="display:none"><span class="ico">🕌</span><span class="num" id="prayerLeft">-</span></div>
+<div id="hud" class="hidden" data-hud="hud">
+  <div id="hudRow1" data-hud="row1">
+    <div class="hudSide" data-hud="row1Left">
+      <button id="homeBtn" class="pill btn iconBtn" aria-label="القائمة" data-hud="menu"><span>☰</span></button>
+      <button id="muteBtn" class="pill btn iconBtn" aria-label="الصوت" data-hud="mute"><span id="muteIco" data-hud="muteIco">🔊</span></button>
+    </div>
+    <div class="hudSide" data-hud="row1Right">
+      <div class="pill iconBtn" id="goalBar" data-hud="goal"></div>
+      <button id="salaamBtn" class="pill btn iconBtn" aria-label="السلام عليكم" data-hud="salaam"><svg id="salaamIco" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="#0f2417" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.4 12.6V6.9a1.25 1.25 0 0 1 2.5 0v4.1"/><path d="M10.9 11V5.6a1.25 1.25 0 0 1 2.5 0V11"/><path d="M13.4 11.2V6.6a1.25 1.25 0 0 1 2.5 0v5.6"/><path d="M15.9 12.2V8.6a1.2 1.2 0 0 1 2.4 0v6.1c0 3.4-2.2 5.8-5.4 5.8-2.6 0-4.2-1.3-5.4-3.6l-2-3.8a1.2 1.2 0 0 1 2-1.3l1.9 2.3"/></g></svg></button>
+    </div>
   </div>
-  <div class="hudSide">
-    <div class="pill" id="clockPill"><span id="clockText" class="num">٤:٢٥ م</span></div>
-    <button id="muteBtn" class="pill btn" aria-label="الصوت"><span id="muteIco">🔊</span></button>
-    <button id="homeBtn" class="pill btn" aria-label="القائمة"><span>☰</span></button>
+  <div id="hudRow2" data-hud="row2" data-scroll="1">
+    <div class="pill" id="pointPill" data-hud="points"><span class="ico">🏆</span><span class="num" id="pointCount" data-hud="pointCount">0</span></div>
+    <div class="pill" id="clockPill" data-hud="clock"><span id="clockText" class="num" data-hud="clockText">٤:٢٥ م</span></div>
+    <div class="pill" id="moneyPill" data-hud="money"><span class="ico">ج.م</span><span class="num" id="moneyVal" data-hud="moneyVal">0</span></div>
+    <div class="pill" id="hasanatPill" data-hud="hasanat"><span class="ico">♥</span><span class="num" id="hasanatVal" data-hud="hasanatVal">0</span></div>
+    <div class="pill" id="missionPill" data-hud="missionPill"><span class="ico">📋</span><span class="num" id="missionBadge" data-hud="missionBadge">٠/٨</span></div>
+    <div class="pill" id="fastPill" style="display:none" data-hud="fast"><span class="ico">صايم</span></div>
+    <div class="pill" id="prayerPill" style="display:none" data-hud="prayer"><span class="ico">🕌</span><span class="num" id="prayerLeft" data-hud="prayerLeft">-</span></div>
   </div>
 </div>
 
-<div id="homeLabel" class="worldLabel hidden">بيتك</div>
+<div id="homeLabel" class="worldLabel hidden" data-hud="ignore">بيتك</div>
 
-<div id="lifeCard" class="hidden">
-  <div class="lifeRow"><span>أكل</span><i><b id="hungerBar"></b></i></div>
-  <div class="lifeRow energy"><span>طاقة</span><i><b id="energyBar"></b></i></div>
+<div id="lifeCard" class="hidden" data-hud="lifeCard">
+  <div class="lifePills"><div class="lifePill" id="fuelPill" data-hud="fuel"><span class="ico">بنزين</span><span class="num" id="fuelVal" data-hud="fuelVal">١٠٠٪</span></div></div>
+  <div class="lifePills"><div class="lifePill" id="dhikrPill" data-hud="dhikr"><span class="ico">📖</span><span class="num" id="dhikrCount" data-hud="dhikrCount">0/3</span></div></div>
+  <div class="lifePills"><div class="lifePill" id="starPill" data-hud="stars"><span class="ico">⭐</span><span class="num" id="starCount" data-hud="starCount">0</span></div></div>
+  <div class="lifeRow"><span>أكل</span><i><b id="hungerBar" data-hud="hungerBar"></b></i></div>
+  <div class="lifeRow energy"><span>طاقة</span><i><b id="energyBar" data-hud="energyBar"></b></i></div>
 </div>
 
-<button id="actionBtn" class="hidden">اركب العربية</button>
-<button id="exitBtn" class="hidden">انزل</button>
+<button id="actionBtn" class="hidden" data-hud="actionBtn">اركب العربية</button>
+<button id="exitBtn" class="hidden" data-hud="exitBtn">انزل</button>
 
-<div id="controls" class="hidden">
+<div id="controls" class="hidden" data-hud="controls">
   <div class="pad">
     <button class="btn steer" data-k="left" aria-label="شمال">◀</button>
     <button class="btn steer" data-k="right" aria-label="يمين">▶</button>
@@ -431,38 +452,38 @@ body.panelOn #toast{z-index:96}
     <button class="btn brake" data-k="brake">فرامل</button>
     <button class="btn gas" data-k="gas">بنزين</button>
   </div>
-  <div id="heliPad" class="hidden">
+  <div id="heliPad" class="hidden" data-hud="heliPad">
     <button class="btn heliUp" data-k="up">طلع ▲</button>
     <button class="btn heliDown" data-k="down">نزل ▼</button>
   </div>
 </div>
 
-<div id="walkPad" class="hidden">
+<div id="walkPad" class="hidden" data-hud="walkPad">
   <button class="btn pad up" data-k="gas" aria-label="قدام">▲</button>
   <button class="btn pad left" data-k="left" aria-label="شمال">◀</button>
   <button class="btn pad down" data-k="brake" aria-label="ورا">▼</button>
   <button class="btn pad right" data-k="right" aria-label="يمين">▶</button>
 </div>
-<div id="homeActs" class="hidden"></div>
-<div id="parentCard" class="hidden">
-  <div id="parentWho">ماما</div>
-  <div id="parentLine">يا حبيبي، كفاية لعب وتعالى ذاكر</div>
-  <div id="parentBtns"></div>
+<div id="homeActs" class="hidden" data-hud="homeActs"></div>
+<div id="parentCard" class="hidden" data-hud="parentCard">
+  <div id="parentWho" data-hud="parentWho">ماما</div>
+  <div id="parentLine" data-hud="parentLine">يا حبيبي، كفاية لعب وتعالى ذاكر</div>
+  <div id="parentBtns" data-hud="parentBtns"></div>
 </div>
-<div id="roomNav" class="hidden">
+<div id="roomNav" class="hidden" data-hud="roomNav">
   <button data-room="living">الصالة</button>
   <button data-room="bedroom">أوضة النوم</button>
   <button data-room="kitchen">المطبخ</button>
   <button data-room="bath">الحمام</button>
   <button data-room="roof">السطح</button>
 </div>
-<button id="litterBtn" class="hidden">ارمي</button>
-<button id="mountBtn" class="hidden">انزل</button>
-<button id="hornBtn" class="hidden">كلاكس</button>
-<button id="salaamBtn" class="hidden">السلام عليكم</button>
-<div id="salamCard" class="hidden"><span id="salamLine">حد سلّم عليك — ردّ السلام</span><i id="salamBar"></i></div>
+<button id="litterBtn" class="hidden" data-hud="litterBtn">ارمي</button>
+<button id="mountBtn" class="hidden" data-hud="mountBtn">انزل</button>
+<button id="hornBtn" class="hidden" data-hud="hornBtn">كلاكس</button>
+<button id="salaamBtn" class="hidden" data-hud="salaamBtn">السلام عليكم</button>
+<div id="salamCard" class="hidden" data-hud="salamCard"><span id="salamLine" data-hud="salamLine">حد سلّم عليك — ردّ السلام</span><i id="salamBar" data-hud="salamBar"></i></div>
 
-<div id="placeBar" class="hidden">
+<div id="placeBar" class="hidden" data-hud="placeBar">
   <button class="placeBtn" data-place="mosque" aria-label="المسجد">
     <span class="pi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="#f2d472" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 21v-7c0-2.6 2.6-3.4 2.6-3.4S3 11.6 3 9.4C3 6.6 6 4.2 9 3.4c-.9 1.6-1 2.7-.4 3.6.5.8 1.4 1.2 2.4 1.2h.9c1 0 1.9-.4 2.4-1.2.6-.9.5-2-.4-3.6 3 .8 6 3.2 6 6 0 2.2-2.6 3.2-2.6 3.2S21 11.4 21 14v7"/><path d="M3 21h18"/><path d="M10 21v-3.2c0-1 .9-1.8 2-1.8s2 .8 2 1.8V21"/></svg></span>
     <span class="pn">المسجد</span>
@@ -493,52 +514,52 @@ body.panelOn #toast{z-index:96}
   </button>
 </div>
 
-<div id="miniMapWrap" class="hidden">
-  <div id="miniMapPanel">
-    <canvas id="miniMapCanvas" width="248" height="248"></canvas>
+<div id="miniMapWrap" class="hidden" data-hud="miniMapWrap">
+  <div id="miniMapPanel" data-hud="miniMapPanel">
+    <canvas id="miniMapCanvas" width="248" height="248" data-hud="miniMapCanvas"></canvas>
   </div>
-  <div id="miniDist" class="num"></div>
-  <div id="miniTurn" class="hidden"></div>
-  <button id="miniToggle" aria-label="اخفاء الخريطة">▾</button>
+  <div id="miniDist" class="num" data-hud="miniDist"></div>
+  <div id="miniTurn" class="hidden" data-hud="miniTurn"></div>
+  <button id="miniToggle" aria-label="اخفاء الخريطة" data-hud="miniToggle">▾</button>
 </div>
-<div id="hospital" class="hidden">
+<div id="hospital" class="hidden" data-hud="hospital">
   <div class="hIco"><svg viewBox="0 0 24 24" fill="#c0392b"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/></svg></div>
   <b>رحت المستشفى</b>
   <span>الحمد لله على السلامة. العربية اتصلحت وهترجع تكمّل مهمتك — بس خد بالك المرة الجاية واهدى في الملفات.</span>
 </div>
-<button id="missionBtn" class="hidden"><span>📋</span><span class="num" id="missionBadge">٠/٨</span></button>
 
-<div id="shopPanel" class="hidden">
+
+<div id="shopPanel" class="hidden" data-hud="shopPanel">
   <div class="mpCard">
-    <div class="mpHead"><span id="shopTitle">السوبر ماركت</span><span class="num" id="shopPoints">٠</span></div>
-    <div id="shopList"></div>
-    <div class="mpBtns"><button id="shopClose" class="primary">تمام</button></div>
+    <div class="mpHead"><span id="shopTitle" data-hud="shopTitle">السوبر ماركت</span><span class="num" id="shopPoints" data-hud="shopPoints">٠</span></div>
+    <div id="shopList" data-hud="shopList"></div>
+    <div class="mpBtns"><button id="shopClose" class="primary" data-hud="shopClose">تمام</button></div>
   </div>
 </div>
 
-<div id="missionsPanel" class="hidden">
+<div id="missionsPanel" class="hidden" data-hud="missionsPanel">
   <div class="mpCard">
-    <div class="mpHead"><span>المرحلة <span class="num" id="stageNum">١</span></span><span class="num" id="stageProg">٠/٨</span></div>
-    <div id="missionList"></div>
+    <div class="mpHead"><span>المرحلة <span class="num" id="stageNum" data-hud="stageNum">١</span></span><span class="num" id="stageProg" data-hud="stageProg">٠/٨</span></div>
+    <div id="missionList" data-hud="missionList"></div>
     <div class="mpBtns">
-      <button id="mpStages">المراحل</button>
-      <button id="mpClose" class="primary">تمام</button>
+      <button id="mpStages" data-hud="mpStages">المراحل</button>
+      <button id="mpClose" class="primary" data-hud="mpClose">تمام</button>
     </div>
   </div>
 </div>
 
-<div id="stagesScreen" class="hidden">
+<div id="stagesScreen" class="hidden" data-hud="stagesScreen">
   <div class="mpCard">
     <div class="mpHead"><span>المراحل</span><span style="font-size:13px;color:#a9bcd4">١٠٠٠ مرحلة</span></div>
-    <div id="stageGrid"></div>
-    <div class="mpBtns"><button id="stClose" class="primary">رجوع</button></div>
+    <div id="stageGrid" data-hud="stageGrid"></div>
+    <div class="mpBtns"><button id="stClose" class="primary" data-hud="stClose">رجوع</button></div>
   </div>
 </div>
 
-<div id="goalBar" class="hidden"></div>
-<div id="goalArrow" class="hidden"><svg viewBox="0 0 24 24" width="42" height="42"><path d="M12 2.5l7.6 9.6h-4.6v9.4H9v-9.4H4.4z" fill="#ffd54a" stroke="#8a6a1f" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
-<div id="toast"></div>
-<div id="hintHand" class="hidden" aria-hidden="true">
+<div id="goalBar" class="hidden" data-hud="goalBar"></div>
+<div id="goalArrow" class="hidden" data-hud="ignore"><svg viewBox="0 0 24 24" width="42" height="42"><path d="M12 2.5l7.6 9.6h-4.6v9.4H9v-9.4H4.4z" fill="#ffd54a" stroke="#8a6a1f" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
+<div id="toast" data-hud="ignore"></div>
+<div id="hintHand" class="hidden" aria-hidden="true" data-hud="ignore">
   <svg viewBox="0 0 44 54" width="42" height="50" fill="none">
     <path d="M20.5 3.5c-3.9 0-7 3.1-7 7v13.2h-2.6c-2.1 0-3.7 1.7-3.7 3.8 0 .8.2 1.5.7 2.2l5.3 8.4c1.6 2.5 4.3 4 7.2 4h7.4c4.6 0 8.3-3.7 8.3-8.3V19c0-2.5-2-4.5-4.5-4.5-.8 0-1.6.2-2.2.6v-2c0-2.5-2-4.5-4.5-4.5-.7 0-1.4.2-2 .5v-1.6c0-3.9-3.1-7-7-7z"
       fill="#ffd98a" stroke="#8a6a1f" stroke-width="2.1" stroke-linejoin="round"/>
@@ -547,37 +568,37 @@ body.panelOn #toast{z-index:96}
   <i class="tapRing"></i>
 </div>
 
-<div id="prayerBar" class="hidden">
-  <span class="pt" id="prayerText">حان وقت الصلاة</span>
-  <button id="prayerGo">فين الجامع؟</button>
-  <button id="prayerLater">فكّرني بعدين</button>
+<div id="prayerBar" class="hidden" data-hud="prayerBar">
+  <span class="pt" id="prayerText" data-hud="prayerText">حان وقت الصلاة</span>
+  <button id="prayerGo" data-hud="prayerGo">فين الجامع؟</button>
+  <button id="prayerLater" data-hud="prayerLater">فكّرني بعدين</button>
 </div>
 
-<div id="prayerStop" class="screen hidden">
+<div id="prayerStop" class="screen hidden" data-hud="prayerStop">
   <h1>الوقت خلص</h1>
   <p>لازم تصلي الأول عشان تكمّل. الجامع قريب — يلا نصلي.</p>
-  <button id="prayerGoNow" class="primary">يلا نصلي</button>
+  <button id="prayerGoNow" class="primary" data-hud="prayerGoNow">يلا نصلي</button>
 </div>
 
-<div id="prayerDone" class="screen hidden">
-  <h1 id="prayerDoneTitle">صليت</h1>
-  <p id="prayerDoneText"></p>
+<div id="prayerDone" class="screen hidden" data-hud="prayerDone">
+  <h1 id="prayerDoneTitle" data-hud="prayerDoneTitle">صليت</h1>
+  <p id="prayerDoneText" data-hud="prayerDoneText"></p>
   <div class="mpBtns">
-    <button id="prayerGive">اتصدّق ٥ نقط</button>
-    <button id="prayerDoneOk" class="primary">تمام</button>
+    <button id="prayerGive" data-hud="prayerGive">اتصدّق ٥ نقط</button>
+    <button id="prayerDoneOk" class="primary" data-hud="prayerDoneOk">تمام</button>
   </div>
 </div>
 
 <!-- اختيار الشخصية: ولد ولا بنت (أول حاجة) -->
-<div id="gender" class="screen hidden">
+<div id="gender" class="screen hidden" data-hud="ignore">
   <h1>انت <b>ولد</b> ولا <b>بنت</b>؟</h1>
   <p>اختار عشان اللعبة تكلّمك صح والشخصية تبقى شبهك. تقدر تغيّرها بعدين من القائمة.</p>
-  <div id="genderList">
-    <button class="genderBtn" id="genderBoy" data-g="boy">
+  <div id="genderList" data-hud="genderList">
+    <button class="genderBtn" id="genderBoy" data-g="boy" data-hud="genderBoy">
       <svg viewBox="0 0 60 80" fill="none" stroke="#f2d472" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="30" cy="20" r="11" fill="#e0b48c" stroke="none"/><path d="M19 17a11 11 0 0 1 22 0c0 2-1 3-1 3H20s-1-1-1-3z" fill="#1f2a3a" stroke="none"/><rect x="20" y="33" width="20" height="22" rx="4" fill="#2f6bd8" stroke="none"/><rect x="23" y="55" width="6" height="19" rx="3" fill="#2b4a7a" stroke="none"/><rect x="31" y="55" width="6" height="19" rx="3" fill="#2b4a7a" stroke="none"/></svg>
       <b>ولد</b><span>شخصية ولد</span>
     </button>
-    <button class="genderBtn" id="genderGirl" data-g="girl">
+    <button class="genderBtn" id="genderGirl" data-g="girl" data-hud="genderGirl">
       <svg viewBox="0 0 60 80" fill="none"><path d="M13 40c0-13 7-22 17-22s17 9 17 22c0 6-1 9-1 12H14c0-3-1-6-1-12z" fill="#7a4fa0"/><path d="M12 50h36l4 26H8z" fill="#8a5fb0"/><ellipse cx="30" cy="24" rx="8.4" ry="9.6" fill="#e8bd93"/><path d="M21.5 17.5c2.5-4 6-5.6 8.5-5.6s6 1.6 8.5 5.6c-2.4-1.4-5.2-2.2-8.5-2.2s-6.1.8-8.5 2.2z" fill="#6b3f93"/><circle cx="26.4" cy="23.4" r="1.05" fill="#3a2b22"/><circle cx="33.6" cy="23.4" r="1.05" fill="#3a2b22"/><path d="M27.6 28.2c.8.7 1.6 1 2.4 1s1.6-.3 2.4-1" stroke="#b98a63" stroke-width="1.1" stroke-linecap="round"/></svg>
       <b>بنت</b><span>بنت محجبة محتشمة</span>
     </button>
@@ -585,74 +606,74 @@ body.panelOn #toast{z-index:96}
 </div>
 
 <!-- بداية اللعبة -->
-<div id="start" class="screen">
+<div id="start" class="screen" data-hud="start">
   <h1>سلام <b>سيتي</b></h1>
-  <div id="credits">
+  <div id="credits" data-hud="credits">
     <span class="ar">تصميم وبرمجة: محمد حسن — صدى الجمهورية</span>
     <span class="en">Designed &amp; developed by Mohamed Hassan — Sada Al-Gomhouriya</span>
   </div>
   <p class="goalLine">امشي في المدينة، واتعلم ذكر جديد في وقته</p>
-  <button id="playNow" class="primary">يلا نلعب</button>
+  <button id="playNow" class="primary" data-hud="playNow">يلا نلعب</button>
   <div class="rowBtns small">
-    <button id="playQuiz" class="ghostBtn">تحدّي الأذكار</button>
-    <button id="moreBtn" class="ghostBtn">إعدادات</button>
+    <button id="playQuiz" class="ghostBtn" data-hud="playQuiz">تحدّي الأذكار</button>
+    <button id="moreBtn" class="ghostBtn" data-hud="moreBtn">إعدادات</button>
   </div>
-  <div id="moreOpts" class="hidden">
-    <button id="qualityBtn">جودة الجرافيك: عالية</button>
-    <button id="genderSwitch" class="ghostBtn">الشخصية: <b id="genderNow">ولد</b> — غيّرها</button>
-    <button id="ramadanBtn" class="ghostBtn">رمضان: <b id="ramadanNow">مقفول</b></button>
+  <div id="moreOpts" class="hidden" data-hud="moreOpts">
+    <button id="qualityBtn" data-hud="qualityBtn">جودة الجرافيك: عالية</button>
+    <button id="genderSwitch" class="ghostBtn" data-hud="genderSwitch">الشخصية: <b id="genderNow" data-hud="genderNow">ولد</b> — غيّرها</button>
+    <button id="ramadanBtn" class="ghostBtn" data-hud="ramadanBtn">رمضان: <b id="ramadanNow" data-hud="ramadanNow">مقفول</b></button>
   </div>
 </div>
 
 <!-- شاشة بداية قصيرة لكل طور -->
-<div id="intro" class="screen hidden">
-  <h1 id="introTitle">الطور الحر</h1>
-  <div class="introCard"><ul id="introList"></ul></div>
-  <button id="introStart" class="primary">ابدأ</button>
-  <button id="introBack" class="ghostBtn">رجوع</button>
+<div id="intro" class="screen hidden" data-hud="intro">
+  <h1 id="introTitle" data-hud="introTitle">الطور الحر</h1>
+  <div class="introCard"><ul id="introList" data-hud="introList"></ul></div>
+  <button id="introStart" class="primary" data-hud="introStart">ابدأ</button>
+  <button id="introBack" class="ghostBtn" data-hud="introBack">رجوع</button>
 </div>
 
 <!-- طور تحدّي الأذكار -->
-<div id="quiz" class="screen hidden">
-  <div class="qTop"><span id="qProgress">سؤال ١ من ٥</span><span id="qScore">🏆 ٠</span></div>
-  <div class="qBar"><i id="qBarFill"></i></div>
-  <div class="qText" id="qText">إيه الذكر اللي تقوله لما…؟</div>
+<div id="quiz" class="screen hidden" data-hud="quiz">
+  <div class="qTop"><span id="qProgress" data-hud="qProgress">سؤال ١ من ٥</span><span id="qScore" data-hud="qScore">🏆 ٠</span></div>
+  <div class="qBar"><i id="qBarFill" data-hud="qBarFill"></i></div>
+  <div class="qText" id="qText" data-hud="qText">إيه الذكر اللي تقوله لما…؟</div>
   <div class="qSub">اختار الإجابة الصح</div>
-  <div id="qOptions"></div>
-  <button id="quizExit" class="ghostBtn" style="margin-top:6px">رجوع للقائمة</button>
+  <div id="qOptions" data-hud="qOptions"></div>
+  <button id="quizExit" class="ghostBtn" style="margin-top:6px" data-hud="quizExit">رجوع للقائمة</button>
 </div>
 
 <!-- نتيجة -->
-<div id="result" class="screen hidden">
-  <h1 id="resTitle">برافو! 🎉</h1>
-  <p id="resText"></p>
+<div id="result" class="screen hidden" data-hud="result">
+  <h1 id="resTitle" data-hud="resTitle">برافو! 🎉</h1>
+  <p id="resText" data-hud="resText"></p>
   <div class="rowBtns">
-    <button id="resAgain" class="primary">العب تاني</button>
-    <button id="resHome" class="ghostBtn">القائمة</button>
+    <button id="resAgain" class="primary" data-hud="resAgain">العب تاني</button>
+    <button id="resHome" class="ghostBtn" data-hud="resHome">القائمة</button>
   </div>
 </div>
 
 <!-- بطاقة الذكر -->
-<div id="card" class="hidden">
+<div id="card" class="hidden" data-hud="ignore">
   <div class="cardBox">
     <div class="cardTop">
-      <div class="cardTitle" id="cardTitle">دعاء الركوب</div>
+      <div class="cardTitle" id="cardTitle" data-hud="cardTitle">دعاء الركوب</div>
       <div class="cardKicker">ذكر جديد</div>
     </div>
-    <div class="cardText" id="cardText"></div>
-    <div class="cardSource" id="cardSource"></div>
-    <div class="cardReciter hidden" id="cardReciter"></div>
-    <div class="cardTip" id="cardTip"></div>
+    <div class="cardText" id="cardText" data-hud="cardText"></div>
+    <div class="cardSource" id="cardSource" data-hud="cardSource"></div>
+    <div class="cardReciter hidden" id="cardReciter" data-hud="cardReciter"></div>
+    <div class="cardTip" id="cardTip" data-hud="cardTip"></div>
     <div class="cardBtns">
-      <button id="cardReplay">اسمع تاني</button>
-      <button id="cardOk">تمام، يلا بينا</button>
+      <button id="cardReplay" data-hud="cardReplay">اسمع تاني</button>
+      <button id="cardOk" data-hud="cardOk">تمام، يلا بينا</button>
     </div>
   </div>
 </div>
 
-<div id="fade"></div>
-<div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
+<div id="fade" data-hud="ignore"></div>
+<div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.1.3"></script>
+<script type="module" src="game.js?v=17.1.6"></script>
 </body>
 </html>

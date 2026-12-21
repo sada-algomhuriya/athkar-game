@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1.3';
+import * as THREE from './vendor/three.module.min.js?v=17.1.6';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2741,7 +2741,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1.3', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1.6', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2757,7 +2757,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1.3', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1.6', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -3355,7 +3355,7 @@ function setGoal(txt, ico) {
     if (el.goalArrow) el.goalArrow.classList.add('hidden');
     return;
   }
-  el.goalBar.innerHTML = (ico ? `<span class="gi">${ico}</span>` : '') + `<span>${arDigits(fem(txt))}</span>`;
+  el.goalBar.innerHTML = (ico ? `<span class="gi">${ico}</span>` : '') + `<span class="gtext">${arDigits(fem(txt))}</span>`;
   el.goalBar.classList.remove('hidden');
   document.body.classList.add('goalOn');
 }
@@ -3366,8 +3366,9 @@ function showHand(sel) {
   if (!t || t.classList.contains('hidden')) { hideHand(); return; }
   const r = t.getBoundingClientRect();
   if (!r.width) { hideHand(); return; }
-  h.style.left = Math.round(r.left + r.width / 2) + 'px';
-  h.style.top = Math.round(r.top - 2) + 'px';
+  /* التلميح جنب العنصر (شماله) مش فوقه */
+  h.style.left = Math.round(r.left - 8) + 'px';
+  h.style.top = Math.round(r.top + r.height / 2) + 'px';
   h.dataset.for = typeof sel === 'string' ? sel : '';
   h.classList.remove('hidden');
 }
