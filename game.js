@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9.3';
+import * as THREE from './vendor/three.module.min.js?v=16.9.4';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -711,7 +711,7 @@ function svcDo(s, it) {
   if (s.id === 'bank') {
     if (it.label.indexOf('حوّش') === 0) {
       savings += 10;
-      score(5, 'الأمانة', 'اتحوّش ١٠ نقط في البنك — الأمانة ٥ حسنات · رصيدك ' + ar(savings));
+      score(5, 'الأمانة', 'اتحوّش ١٠ نقط في البنك — الأمانة ٥ نقاط خير · رصيدك ' + ar(savings));
       if (el.shopPoints) el.shopPoints.textContent = ar(points) + ' نقطة';
       return;
     }
@@ -869,7 +869,7 @@ function updateJob() {
     job.done++;
     missionEvent('deliver');
     addMoney(5);
-    score(10, 'الأمانة', 'وصّلت الطرد في وقته — الأمانة ' + ar(10) + ' حسنات و' + ar(5) + ' جنيه');
+    score(10, 'الأمانة', 'وصّلت الطرد في وقته — الأمانة ' + ar(10) + ' نقاط خير و' + ar(5) + ' جنيه');
     beep(900, 0.1, 'sine', 0.09);
     if (job.done >= job.need) finishJob();
     else { toast('توصيلة ' + ar(job.done) + ' من ' + ar(job.need) + ' — عشرة نقط زيادة', 2200); nextJobTarget(); }
@@ -2294,7 +2294,7 @@ function payBills() {
   billsDue = 0;
   updateMoneyHud();
   saveMoney();
-  score(5, 'الأمانة', 'دفعت فاتورة ' + ar(paid) + ' جنيه في وقتها — الأمانة ' + ar(5) + ' حسنات');
+  score(5, 'الأمانة', 'دفعت فاتورة ' + ar(paid) + ' جنيه في وقتها — الأمانة ' + ar(5) + ' نقاط خير');
 }
 /* الزكاة: ٢.٥٪ من الفلوس لو وصلت النصاب (١٠٠ جنيه في اللعبة) */
 const NISAB = 100;
@@ -2313,7 +2313,7 @@ function payZakat() {
   points += 5;
   updateHud();
   saveScore();
-  toast('طلّعت زكاة ' + ar(z) + ' جنيه — الزكاة ' + ar(15) + ' حسنة و' + ar(5) + ' نقط زيادة', 3800);
+  toast('طلّعت زكاة ' + ar(z) + ' جنيه — الزكاة ' + ar(15) + ' نقطة خير و' + ar(5) + ' نقط زيادة', 3800);
   try { beep(720, 0.12, 'sine', 0.08); beep(1080, 0.14, 'sine', 0.08, 0.12); } catch (e) {}
 }
 
@@ -2369,7 +2369,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9.3', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9.4', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2385,7 +2385,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9.3', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9.4', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -4439,7 +4439,7 @@ function sadaqahGive() {
   if (points < 5) { toast('محتاج ' + ar(5) + ' نقط عشان تتصدّق — اجمع نقط الأول', 2400); return; }
   lastSadaqahDay = dayNum;
   save.sadaqahDay = dayNum;
-  giveValue(5, 8, 'تصدّقت النهاردة — الصدقة ' + ar(8) + ' حسنات');
+  giveValue(5, 8, 'تصدّقت النهاردة — الصدقة ' + ar(8) + ' نقاط خير');
   saveScore();
 }
 
@@ -4455,7 +4455,7 @@ function greetGranny() {
   if (lastRahmDay === dayNum) { toast('سلّمت على ست الكل النهاردة — تاني بكرة', 2000); return; }
   lastRahmDay = dayNum;
   save.rahmDay = dayNum;
-  score(10, 'صلة الرحم', 'وصلت ست الكل وسلّمت عليها — صلة الرحم ' + ar(10) + ' حسنات');
+  score(10, 'صلة الرحم', 'وصلت ست الكل وسلّمت عليها — صلة الرحم ' + ar(10) + ' نقاط خير');
   try { beep(560, 0.1, 'sine', 0.07); beep(840, 0.12, 'sine', 0.07, 0.1); } catch (e) {}
 }
 

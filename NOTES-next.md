@@ -90,3 +90,9 @@
 - buildService now adds 4 side windows (glowParts) so service buildings have lit side faces.
 - Hook crossTest() calls the real roadSafety() path; proved «عديت من الخطوط — سلامتك خمسة».
 - Rule: screenshot proof must be taken AFTER the fix; stale shots caused a false "still broken" report.
+
+## v16.9.3 (2026-12-21 01:29) — shipped
+- Removed last 3 plus signs: gym/library («نقطة زيادة»), stage complete (fusha words via wordsFusha), dinner («أربعة نقط»).
+- Automated scan for Arabic string literals containing '+': only code expressions remain (num+1, i+1). Reuse this scan after any text edit:
+  python3 - <<'PY' with regex on quoted strings + Arabic + '+'.
+- Hooks added: stageDone(n), dinner().
