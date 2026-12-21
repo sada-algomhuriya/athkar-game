@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9.12';
+import * as THREE from './vendor/three.module.min.js?v=16.9.13';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2411,7 +2411,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9.12', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9.13', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2427,7 +2427,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9.12', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9.13', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -5589,6 +5589,7 @@ window.__game = {
   setLife: (h, e) => { if (typeof h === 'number') hunger = h; if (typeof e === 'number') energy = e; lifeBars(); return { hunger, energy }; },
   eat: (n) => { eatFood(n || 30, 'أكلت'); return { hunger: Math.round(hunger), energy: Math.round(energy) }; },
   card: (id) => { showCard(id); return cardOpen; },
+  narration: () => ({ src: (narrator.src || '').split('/').pop(), t: +narrator.currentTime.toFixed(2), paused: narrator.paused, dur: +(narrator.duration || 0).toFixed(2), ready: Object.keys(audioReady).filter((k) => audioReady[k]) }),
   sleepCard: () => { sleepOnBed(); return cardOpen; },
   learnedNow: () => [...learned],
   sky: () => ({ night: +nightNow, starOp: skyStarMat ? +skyStarMat.opacity.toFixed(2) : null, poolOp: lampPools ? +lampPools.material.opacity.toFixed(2) : null, moonOp: moonDisc ? +moonDisc.material.opacity.toFixed(2) : null }),
