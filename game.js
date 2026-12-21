@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9.6';
+import * as THREE from './vendor/three.module.min.js?v=16.9.7';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -320,7 +320,19 @@ function push(list, geo, color, x, y, z, ry = 0) {
   m.setPosition(x, y, z);
   list.push({ geo, color, matrix: m });
 }
-const box = (list, color, x, y, z, w, h, d, ry = 0) => push(list, new THREE.BoxGeometry(w, h, d), color, x, y, z, ry);
+let slabs = [];
+/* الأسطح والمواسي واللافتات الأفقية الكبيرة: بتتسجّل عشان الكاميرا تفضل بعيد عنها */
+const box = (list, color, x, y, z, w, h, d, ry = 0) => {
+  push(list, new THREE.BoxGeometry(w, h, d), color, x, y, z, ry);
+  if (h <= 0.8 && w >= 2.5 && d >= 1.2) {
+    const bot = y - h / 2;
+    if (bot >= 2.0 && bot <= 7.2) {
+      let ww = w, dd = d;
+      if (ry) { const c = Math.abs(Math.cos(ry)), s2 = Math.abs(Math.sin(ry)); ww = w * c + d * s2; dd = w * s2 + d * c; }
+      slabs.push({ minX: x - ww / 2, maxX: x + ww / 2, minZ: z - dd / 2, maxZ: z + dd / 2, y: bot });
+    }
+  }
+};
 const cyl = (list, color, x, y, z, r, h, ry = 0) => push(list, new THREE.CylinderGeometry(r, r, h, 10), color, x, y, z, ry);
 const cone = (list, color, x, y, z, r, h, ry = 0, seg = 7) => push(list, new THREE.ConeGeometry(r, h, seg), color, x, y, z, ry);
 const sph = (list, color, x, y, z, r) => push(list, new THREE.SphereGeometry(r, 12, 8), color, x, y, z, 0);
@@ -488,6 +500,7 @@ BLOCKS.forEach(([cx, cz]) => {
   if (cx === -15 && cz === -15) return;          /* بيت اللاعب */
   if (cx === 15 && cz === 15) return;            /* الجامع */
   if (cx === -15 && cz === 15) return;           /* المحطة */
+  if (cx === 75 && cz === 45) return;            /* قدّام المدرسة — المباني كانت بتسدّ بابها */
   if (SHOP_BLOCKS.some(([sx, sz]) => cx === sx && cz === sz)) return;   /* محلات الخدمات */
   const n = 1 + (hi % 2);
   for (let k = 0; k < n; k++) {
@@ -649,7 +662,6 @@ function buildService(s) {
   box(solidParts, s.roof, s.x, 5.35, s.z, 12.7, 0.45, 12.7);
   box(solidParts, 0x5c4632, s.x, 1.5, s.z + 6.06, 3.2, 3, 0.3);
   box(glowParts, s.sign, s.x, 4.5, s.z + 6.12, 8.4, 1.1, 0.16);
-  box(solidParts, s.sign, s.x, 3.45, s.z + 6.4, 9.4, 0.26, 1.8);
   box(glowParts, 0xbfe6ff, s.x - 3.4, 2.4, s.z + 6.1, 2.4, 1.6, 0.14);
   box(glowParts, 0xbfe6ff, s.x + 3.4, 2.4, s.z + 6.1, 2.4, 1.6, 0.14);
   /* شبابيك جانبية عشان المباني ما تبقاش واجهة مصمتة */
@@ -1031,6 +1043,8 @@ function desertChunk(ci, cj, key, rand) {
 
 function buildChunk(ci, cj) {
   const key = ci + ',' + cj;
+  const slabFrom = slabs.length;
+
   if (chunkMap.has(key)) return;
   const rand = rngFor(ci, cj);
   if (ci >= 4) { seaChunk(ci, cj, key, rand); return; }
@@ -1103,6 +1117,7 @@ function buildChunk(ci, cj) {
     chunkStars.push(m);
   }
 
+  for (let i = slabFrom; i < slabs.length; i++) slabs[i].chunk = key;
   chunkMap.set(key, { group: g, cols, stars: chunkStars, cx: ox, cz: oz });
   cols.forEach((c) => { c.chunk = key; colliders.push(c); });
 }
@@ -1113,6 +1128,7 @@ function unloadChunk(key) {
   world.remove(ch.group);
   ch.group.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
   colliders = colliders.filter((c) => c.chunk !== key);
+  slabs = slabs.filter((sl) => sl.chunk !== key);
   ch.stars.forEach((s) => { world.remove(s); const i = stars.indexOf(s); if (i >= 0) stars.splice(i, 1); });
   chunkMap.delete(key);
 }
@@ -2371,7 +2387,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9.6', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9.7', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2387,7 +2403,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9.6', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9.7', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -3877,6 +3893,37 @@ function camClearT(ax, az, bx, bz) {
   }
   return 1;
 }
+/* أقل منسوب سطح فوق النقطة (أو null) */
+function slabAbove(x, z, y) {
+  let best = null;
+  for (const s of slabs) {
+    if (x > s.minX - 0.3 && x < s.maxX + 0.3 && z > s.minZ - 0.3 && z < s.maxZ + 0.3) {
+      if (s.y > y + 0.02 && (best === null || s.y < best)) best = s.y;
+    }
+  }
+  return best;
+}
+/* نقطة تحت سقف/مظلة قريبة = مش مكان مناسب للكاميرا */
+function slabBlocked(x, z, y) {
+  for (const s of slabs) {
+    if (x > s.minX - 0.3 && x < s.maxX + 0.3 && z > s.minZ - 0.3 && z < s.maxZ + 0.3) {
+      if (y > s.y - 1.7) return true;
+    }
+  }
+  return false;
+}
+/* الكاميرا تفضل تحت أي سقف/مظلة بمسافة كافية عشان السطح ما يقطعش الشاشة */
+function clearOfSlabs(x, z, y, minY) {
+  let cy = y;
+  for (let pass = 0; pass < 2; pass++) {
+    for (const s of slabs) {
+      if (x > s.minX - 0.3 && x < s.maxX + 0.3 && z > s.minZ - 0.3 && z < s.maxZ + 0.3) {
+        if (cy > s.y - 1.0) cy = Math.max(minY, s.y - 1.0);
+      }
+    }
+  }
+  return cy;
+}
 /* أول حيطة على الخط بين اللاعب والكاميرا (بيتجاهل أول ٧٠ سم جنب اللاعب) */
 function camRayT(ax, az, bx, bz, pad) {
   const dx = bx - ax, dz = bz - az;
@@ -3894,14 +3941,20 @@ function camRayT(ax, az, bx, bz, pad) {
 }
 /* كاميرا المشي: تلف حوالين اللاعب لحد ما تلاقي مكان مفتوح وراه، وميلها ثابت */
 function walkCamPose(px, pz, yaw, dt) {
-  let bestOff = 0, bestD = -1;
+  let bestOff = 0, bestD = -1, clearOff = 0, clearD = -1;
   for (const off of CAM_OFFS) {
     const y2 = yaw + off;
     const bx = px - Math.sin(y2) * CAM_DIST, bz = pz - Math.cos(y2) * CAM_DIST;
     const d = CAM_DIST * camRayT(px, pz, bx, bz, 0.5);
+    const fx = d / CAM_DIST;
+    const cx = px + (bx - px) * fx, cz = pz + (bz - pz) * fx;
+    if (!slabBlocked(cx, cz, 1.25 + 0.35 * d)) {
+      if (d > clearD) { clearD = d; clearOff = off; }
+      if (d >= CAM_DIST * 0.8) { clearOff = off; clearD = d; break; }
+    }
     if (d > bestD) { bestD = d; bestOff = off; }
-    if (d >= CAM_DIST * 0.8) { bestOff = off; bestD = d; break; }
   }
+  if (clearD >= 0) { bestOff = clearOff; bestD = clearD; }
   const k = dt ? Math.min(1, dt * 4.5) : 1;
   walkCamOff += (bestOff - walkCamOff) * k;
   const y2 = yaw + walkCamOff;
@@ -3909,17 +3962,30 @@ function walkCamPose(px, pz, yaw, dt) {
   let d = CAM_DIST * camRayT(px, pz, bx, bz, 0.5);
   const safe = safeCamPoint(px, pz, bx, bz, Math.max(d, 1.6) / CAM_DIST);
   d = Math.min(d, CAM_DIST * safe.t);
-  d = clamp(d, 1.35, CAM_DIST);
+  d = clamp(d, 0.9, CAM_DIST);
   const f = d / CAM_DIST;
   let x = px + (bx - px) * f, z = pz + (bz - pz) * f;
   let camY = 1.25 + 0.35 * d + Math.max(0, 2.8 - d) * 0.4;
   camY = clamp(camY, 1.5, 4.1);
-  if (pointInSolid(x, z, 0.28)) {
-    /* حالة نادرة: اللاعب نفسه جوه حيطة — كاميرا قريبة من فوق ورا */
-    x = px - Math.sin(y2) * 1.9; z = pz - Math.cos(y2) * 1.9;
-    camY = 3.0;
-    if (pointInSolid(x, z, 0.12)) { x = px - Math.sin(y2) * 0.9; z = pz - Math.cos(y2) * 0.9; camY = 3.3; }
+  /* لو ورا اللاعب مفيش مكان (حيطة لازقة أو جوه مبنى): دوّر حواليه */
+  if (d < 1.8 || pointInSolid(x, z, 0.3)) {
+    let found = null;
+    for (let k = 0; k < 12 && !found; k++) {
+      const a = y2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
+      for (const r of [4.6, 3.4, 2.3]) {
+        const qx = px - Math.sin(a) * r, qz = pz - Math.cos(a) * r;
+        if (!pointInSolid(qx, qz, 0.35) && camRayT(px, pz, qx, qz, 0.45) > 0.92) { found = { x: qx, z: qz, d: r }; break; }
+      }
+    }
+    if (found) {
+      x = found.x; z = found.z; d = found.d;
+      camY = clamp(1.25 + 0.35 * d + Math.max(0, 2.8 - d) * 0.4, 1.5, 4.1);
+    } else {
+      /* آخر حل: من فوق اللاعب بالظبط — اللاعب يبان والشاشة ما تبقاش جوه حيطة */
+      x = px; z = pz; camY = 3.6;
+    }
   }
+  camY = clearOfSlabs(x, z, camY, 1.55);
   return { x, y: camY, z };
 }
 /* مكان آمن للكاميرا: يقرّب من اللاعب لحد ما يخرج من أي مبنى */
@@ -4035,6 +4101,7 @@ function updateDrive(dt) {
       cy2 = Math.min(height + (1 - ct) * 2.4, height + 2.8);
     }
   }
+  cy2 = clearOfSlabs(cx2, cz2, cy2, 2.4);
   tmpV.set(cx2, cy2, cz2);
   cam.position.lerp(tmpV, 1 - Math.pow(0.0015, dt));
   if (pointInSolid(cam.position.x, cam.position.z, 0.35)) cam.position.set(cx2, cy2, cz2);
@@ -4589,7 +4656,7 @@ function buildSchool() {
   add(0x9a5a3b, SCHOOL.x, 7.35, SCHOOL.z, 16.6, 0.5, 12.6);
   add(0x5c4632, SCHOOL.x, 1.6, SCHOOL.z + 6.05, 4.2, 3.2, 0.3);
   add(0x4f8fd0, SCHOOL.x, 5.4, SCHOOL.z + 6.1, 11, 1.4, 0.16, true);
-  add(0x4f8fd0, SCHOOL.x, 4.1, SCHOOL.z + 6.35, 12, 0.26, 1.6);
+  add(0x4f8fd0, SCHOOL.x, 4.6, SCHOOL.z + 6.35, 12, 0.26, 1.6);
   for (let i = -1; i <= 1; i++) {
     add(0xbfe6ff, SCHOOL.x + i * 4.8, 3.4, SCHOOL.z + 6.02, 2.4, 1.8, 0.14, true);
   }
@@ -4980,7 +5047,23 @@ window.__game = {
   walkPos: () => ({ x: walkState.pos.x, z: walkState.pos.z, yaw: walkState.yaw }),
   camDbg: () => { const q = walkCamPose(walkState.pos.x, walkState.pos.z, walkState.yaw, 0); return { pose: { x: +q.x.toFixed(2), y: +q.y.toFixed(2), z: +q.z.toFixed(2) }, off: +walkCamOff.toFixed(2), cam: { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) }, mode }; },
   camSnap: () => { snapWalkCam(); return 1; },
-  camCheck: () => { const v = tmpV.set(avatar.position.x, 1.0, avatar.position.z).project(cam); const inside = pointInSolid(cam.position.x, cam.position.z, 0); return { ndc: { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2) }, inside, dist: +cam.position.distanceTo(avatar.position).toFixed(2), cam: { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) } }; },
+  collidersAt: (x, z, pad) => colliders.filter((c) => x > c.minX - (pad || 0) && x < c.maxX + (pad || 0) && z > c.minZ - (pad || 0) && z < c.maxZ + (pad || 0)).map((c) => [+c.minX.toFixed(1), +c.maxX.toFixed(1), +c.minZ.toFixed(1), +c.maxZ.toFixed(1)]),
+  camAudit: (list) => {
+    const out = [];
+    const px = walkState.pos.x, pz = walkState.pos.z, py = walkState.yaw, po = walkCamOff;
+    for (const [x, z, yaw] of list) {
+      if (pointInSolid(x, z, 0.1)) continue;
+      walkCamOff = 0;
+      const q = walkCamPose(x, z, yaw, 0);
+      const low = slabAbove(q.x, q.z, q.y);
+      const band = low !== null && low - q.y < 1.15;
+      const inside = pointInSolid(q.x, q.z, 0.05);
+      if (band || inside) out.push({ x, z, yaw, camY: +q.y.toFixed(2), slab: low, inside });
+    }
+    walkState.pos.x = px; walkState.pos.z = pz; walkState.yaw = py; walkCamOff = po;
+    return { checked: list.length, bad: out.length, slabs: slabs.length, sample: out.slice(0, 8) };
+  },
+  camCheck: () => { const v = tmpV.set(avatar.position.x, 1.0, avatar.position.z).project(cam); const inside = pointInSolid(cam.position.x, cam.position.z, 0.05); return { ndc: { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2) }, inside, dist: +cam.position.distanceTo(avatar.position).toFixed(2), cam: { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) } }; },
   camPos: () => ({ x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) }),
   keysNow: () => ({ ...keys }),
   ui: () => ({

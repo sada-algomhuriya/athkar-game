@@ -118,3 +118,11 @@
 - Hooks added: goHome(), camSnap(), camCheck() (ndc of the player + inside-solid flag + distance).
 - Verified with camCheck at 3 spots: camera outside all colliders (inside:false), player NDC (0,-0.05) centred, distance 6.66 = 5.8 horizontal + 3.28 height.
 - Test notes: headless SwiftShader runs ~1 fps with ?hq=1, so the camera lerp needs seconds to settle in tests — call camSnap() before shooting or the shot shows a mid-lerp camera (this caused a false "still broken" earlier).
+
+## v16.9.7 (2026-12-21 02:19) — ready to ship
+- Root cause of the brown band at the corner: every shop had a decorative canopy slab (9.4 x 1.8 at y=3.45, underside 3.32) over its door — exactly the walk camera's height (3.28). When the camera slid sideways along the wall it ended 4cm under it and the slab cut the screen.
+- Fixes: (1) removed the shop canopy slab (the sign above the door stays). (2) school canopy raised 4.1 -> 4.6 (above camera height). (3) every big horizontal surface is now auto-registered as a `slab` (box() registers thin+wide boxes with underside 2.0-7.2m): the camera never sits under a slab closer than 1.7m, never at a slab's own height, and prefers another yaw offset when a candidate is under/near one (slabBlocked in the sweep). Drive camera gets the same clamp (clearOfSlabs, min 2.4).
+- Also fixed: two static-city buildings sat on the school's entrance (block 75,45) — the door was buried inside a building. BLOCKS skip added.
+- Side-search fallback (when the space behind the player is a wall): 12 angles x 3 radii, requires both a free point AND a clear line to the player; last resort is straight above the player.
+- Verification: camAudit() over 460 positions (rings around mosque, home, school, cinema + all 12 services) -> 0 bad (camera outside every collider, no slab within 1.15m above it). Walked under the school canopy with real key input.
+- Hooks: camSnap(), camCheck(), camAudit(list), collidersAt(x,z,pad), services().
