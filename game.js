@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.0.1';
+import * as THREE from './vendor/three.module.min.js?v=17.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -10,6 +10,7 @@ const el = {
   moneyVal: $('moneyVal'), moneyPill: $('moneyPill'),
   ramadanBtn: $('ramadanBtn'), ramadanNow: $('ramadanNow'), fastPill: $('fastPill'),
   homeLabel: $('homeLabel'), actionBtn: $('actionBtn'), controls: $('controls'), toast: $('toast'),
+  salaamBtn: $('salaamBtn'), salamCard: $('salamCard'), salamLine: $('salamLine'), salamBar: $('salamBar'),
   roomNav: $('roomNav'), hospital: $('hospital'), heliPad: $('heliPad'),
   missionList: $('missionList'), stageNum: $('stageNum'), stageProg: $('stageProg'),
   missionsPanel: $('missionsPanel'), stagesScreen: $('stagesScreen'), stageGrid: $('stageGrid'),
@@ -398,6 +399,8 @@ let carBounce = 0;
   });
   /* خطوط عبور المشاة عند التقاطعات الرئيسية */
   const zebra = mat(0xf1ede0);
+  if (!window.__ZEBRAS) window.__ZEBRAS = [];
+  const ZB = window.__ZEBRAS;
   [[0, 0], [30, 30], [-30, -30], [0, 30], [-30, 0]].forEach(([cx, cz]) => {
     for (let k = -3; k <= 3; k++) {
       const s1 = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF * 1.7, 0.02, 0.5), zebra);
@@ -407,6 +410,9 @@ let carBounce = 0;
       s2.position.set(cx + 8.2 + k * 0.9, 0.115, cz);
       world.add(s2);
     }
+    /* منطقة خطوط العبور (للحساب): محور z بيعدّي شارع x=cx، ومحور x بيعدّي شارع z=cz */
+    ZB.push({ axis: 'z', roadAt: cx, x: cx, z: cz + 8.2, half: ROAD_HALF * 0.85, band: 2.9 });
+    ZB.push({ axis: 'x', roadAt: cz, x: cx + 8.2, z: cz, half: ROAD_HALF * 0.85, band: 2.9 });
   });
 })();
 
@@ -1631,10 +1637,13 @@ function buildAvatar(kind) {
     head.position.y = 1.68; head.castShadow = true; g.add(head);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.345, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x1f2a3a));
     cap.position.y = 1.72; g.add(cap);
+    const armsB = [];
     [-0.42, 0.42].forEach((x) => {
       const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.6, 6), skin);
       arm.position.set(x, 1.08, 0); arm.rotation.z = x > 0 ? 0.16 : -0.16; g.add(arm);
+      armsB.push(arm);
     });
+    g.userData.arms = armsB;
     g.userData.body = body;
     g.userData.kind = 'boy';
     return g;
@@ -1654,12 +1663,15 @@ function buildAvatar(kind) {
   drape.position.set(0, 1.34, -0.03); g.add(drape);
   const face = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 10), skin);
   face.position.set(0, 1.65, 0.10); face.scale.set(1, 1.06, 0.72); g.add(face);
+  const armsG = [];
   [-0.36, 0.36].forEach((x) => {
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.62, 6), mat(dressCol));
     arm.position.set(x, 1.06, 0); arm.rotation.z = x > 0 ? 0.14 : -0.14; g.add(arm);
+    armsG.push(arm);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), skin);
     hand.position.set(x + (x > 0 ? 0.05 : -0.05), 0.76, 0); g.add(hand);
   });
+  g.userData.arms = armsG;
   g.userData.body = torso;
   g.userData.dress = dress;
   g.userData.kind = 'girl';
@@ -2711,7 +2723,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.0.1', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2727,7 +2739,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.0.1', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -3022,6 +3034,7 @@ function placeAvatar() {
   walkState.yaw = yaw + side * (Math.PI / 2);
   avatar.position.copy(walkState.pos);
   avatar.rotation.y = walkState.yaw;
+
 }
 placeAvatar();
 
@@ -4815,6 +4828,10 @@ function updateWalk(dt) {
   const bob = moving ? Math.abs(Math.sin(nowMs / (running ? 105 : 170))) * bobAmp : 0.01;
   avatar.position.set(walkState.pos.x, bob + walkY, walkState.pos.z);
   avatar.rotation.y = walkState.yaw;
+  if (avatar.userData.arms && avatar.userData.arms[1]) {
+    const wv = Math.max(0, waveUntil - performance.now()) / 1300;
+    avatar.userData.arms[1].rotation.z = -0.16 - (wv > 0 ? (1.45 + Math.sin(performance.now() / 85) * 0.42) * Math.min(1, wv * 3) : 0);
+  }
   avatar.rotation.z = -walkTurnVel * 0.035;
 
   const pose = walkCamPose(walkState.pos.x, walkState.pos.z, walkState.yaw, dt);
@@ -5282,25 +5299,60 @@ function mmNav() {
 
 /* ---------- سلامة الطريق (قيم) ---------- */
 let lastCrossAt = -1e9, lastPaveAt = -1e9;
-function onCrossing(p) {
-  const nearX = ROADS.some((v) => Math.abs(p.x - v) < 5);
-  const nearZ = ROADS.some((v) => Math.abs(p.z - v) < 5);
-  return nearX && nearZ;
+const ZEBRAS = (window.__ZEBRAS = window.__ZEBRAS || []);
+function zebraAt(p) {
+  for (const zb of ZEBRAS) {
+    if (zb.axis === 'z') {
+      if (Math.abs(p.x - zb.x) <= zb.half && Math.abs(p.z - zb.z) <= zb.band) return zb;
+    } else if (Math.abs(p.z - zb.z) <= zb.half && Math.abs(p.x - zb.x) <= zb.band) return zb;
+  }
+  return null;
+}
+/* الطفل واقف على الأسفلت نفسه (مش على الرصيف) */
+function onRoadway(p) {
+  return ROADS.some((v) => Math.abs(p.x - v) < 5) || ROADS.some((v) => Math.abs(p.z - v) < 5);
 }
 function offRoad(p) {
   return !ROADS.some((v) => Math.abs(p.x - v) < 7.5 || Math.abs(p.z - v) < 7.5);
 }
+let zebraState = null;        /* {band, side} — عشان نعرف إنه عدّى من ناحية لناحية */
+let lastJayAt = -1e9;
 function roadSafety() {
   const now = performance.now();
   if (mode === 'walk') {
-    if (onCrossing(walkState.pos) && now - lastCrossAt > 26000) {
-      lastCrossAt = now;
-      score(5, 'سلامتك', 'عديت من الخطوط — سلامتك خمسة');
+    const p = walkState.pos;
+    const zb = zebraAt(p);
+    const axisVal = (q, b) => (b.axis === 'z' ? q.z : q.x);
+    if (zb) {
+      const side = Math.sign(axisVal(p, zb) - zb.roadAt);
+      if (!zebraState || zebraState.band !== zb) zebraState = { band: zb, side, t: now };
+      else if (side) zebraState.side = side;
+      return;
+    }
+    if (zebraState) {
+      const b = zebraState.band;
+      const s2 = Math.sign(axisVal(p, b) - b.roadAt);
+      if (s2 && zebraState.side && s2 !== zebraState.side && now - zebraState.t < 9000) {
+        zebraState = null;
+        if (now - lastCrossAt > 14000) {
+          lastCrossAt = now;
+          score(3, 'سلامتك', 'عدّيت من الخطوط البيضا — برافو');
+          try { beep(660, 0.09, 'sine', 0.06); } catch (e) {}
+        }
+        return;
+      }
+      if (now - zebraState.t < 9000) return;   /* لسه بيعدّي — منغير تنبيه */
+      zebraState = null;
+    }
+    /* عبور من نص الشارع بره الخطوط: تنبيه هادي، من غير أي خصم */
+    if (onRoadway(p) && now - lastJayAt > 45000) {
+      lastJayAt = now;
+      toast('الأحسن تعدّي من الخطوط البيضا', 2200);
     }
   } else if (mode === 'drive') {
     if (!(VEH[activeVehicle].fly && carState.alt > 2) && offRoad(carState.pos) && Math.abs(carState.speed) > 2.2 && now - lastPaveAt > 10000) {
       lastPaveAt = now;
-      score(-5, 'سلامة الطريق', 'سواقة على الرصيف — خصم خمسة من سلامة الطريق · ارجع للشارع');
+      score(-5, 'سلامة الطريق', 'سواقة على الرصيف — ارجع للشارع');
     }
   }
 }
@@ -5319,6 +5371,220 @@ function greetElder() {
   score(5, 'احترام الكبير', 'سلّمت على العم — احترام الكبير خمسة');
   try { beep(520, 0.1, 'sine', 0.07); } catch (e) {}
 }
+
+/* ---------- v17.1: أصوات المدينة (توليد بـ Web Audio — مفيش ملفات ولا حقوق) ---------- */
+let sndAmb = null;
+let ambLast = 0;
+function ambInit() {
+  if (sndAmb || !actx || muted) return;
+  const buf = actx.createBuffer(1, Math.floor(actx.sampleRate * 2), actx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const layer = (type, freq, q) => {
+    const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = actx.createGain(); g.gain.value = 0.0001;
+    src.connect(f); f.connect(g); g.connect(actx.destination);
+    try { src.start(); } catch (e) {}
+    return g;
+  };
+  sndAmb = {
+    wave: layer('lowpass', 480, 0.7),
+    chatter: layer('bandpass', 950, 0.8),
+    cafe: layer('bandpass', 1600, 1.1),
+    birdT: 0, hornT: 0,
+  };
+}
+function ambChirp(vol) {
+  if (!actx || muted) return;
+  const base = 1700 + Math.random() * 900;
+  for (let k = 0; k < 3; k++) {
+    const t = actx.currentTime + k * 0.075;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(base + k * 140, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t); o.stop(t + 0.08);
+  }
+}
+function ambHorn(vol) {
+  if (!actx || muted) return;
+  const t0 = actx.currentTime;
+  [0, 0.18].forEach((off, i) => {
+    const t = t0 + off;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'square'; o.frequency.value = 300 + Math.random() * 90;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (i ? 0.2 : 0.14));
+    o.connect(g); g.connect(actx.destination);
+    o.start(t); o.stop(t + 0.25);
+  });
+}
+function updateCityAmbience(dt) {
+  const now = performance.now();
+  if (now - ambLast < 250) return;
+  const step = (now - ambLast) / 1000;
+  ambLast = now;
+  if (muted) { if (sndAmb) { sndAmb.wave.gain.value = 0.0001; sndAmb.chatter.gain.value = 0.0001; sndAmb.cafe.gain.value = 0.0001; } return; }
+  if (!sndAmb) ambInit();
+  if (!sndAmb || !actx) return;
+  const p = (mode === 'walk' || mode === 'drive') ? (mode === 'walk' ? walkState.pos : carState.pos) : null;
+  if (!p) return;
+  const T = actx.currentTime;
+  const ramp = (g, v) => g.gain.setTargetAtTime(Math.max(0.0001, v), T, 0.5);
+  /* موج البحر: بيقوى كل ما تقرب من الكورنيش */
+  const dSea = Math.max(0, 152 - p.x);
+  ramp(sndAmb.wave, clamp(1 - dSea / 60, 0, 1) * 0.045);
+  /* كلام ناس: بيقوى لو فيه حد قريب */
+  const near = pedsNear(14);
+  ramp(sndAmb.chatter, near.length ? clamp(0.035 - near[0].d * 0.0018, 0, 0.035) : 0.0001);
+  /* المقهى */
+  const dCafe = Math.hypot(p.x - 15, p.z - 45);
+  ramp(sndAmb.cafe, clamp(1 - dCafe / 22, 0, 1) * 0.03);
+  /* عصافير: بالنهار وبعيد عن الزحمة */
+  if (nightNow < 0.45) {
+    sndAmb.birdT -= step;
+    if (sndAmb.birdT <= 0) { sndAmb.birdT = 7 + Math.random() * 11; ambChirp(0.012 + Math.random() * 0.008); }
+  }
+  /* كلاكسات بعيدة: على الشوارع بس، ومستوى واطي */
+  const onStreet = ROADS.some((v) => Math.abs(p.x - v) < 9 || Math.abs(p.z - v) < 9);
+  sndAmb.hornT -= step;
+  if (sndAmb.hornT <= 0) { sndAmb.hornT = 14 + Math.random() * 18; if (onStreet) ambHorn(0.008); }
+}
+try { if (typeof window !== 'undefined') window.addEventListener('pointerdown', () => { try { ambInit(); } catch (e) {} }, { once: true }); } catch (e) {}
+
+/* ---------- v17.1: حركة السلام ---------- */
+const bubbleTexCache = {};
+function bubbleTexture(t) {
+  if (bubbleTexCache[t]) return bubbleTexCache[t];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 144;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,0.97)';
+  const r = 44;
+  g.beginPath();
+  g.moveTo(r, 2); g.lineTo(512 - r, 2); g.quadraticCurveTo(510, 2, 510, r);
+  g.lineTo(510, 144 - r); g.quadraticCurveTo(510, 142, 510 - r, 142);
+  g.lineTo(r, 142); g.quadraticCurveTo(2, 142, 2, 144 - r);
+  g.lineTo(2, r); g.quadraticCurveTo(2, 2, r, 2); g.closePath(); g.fill();
+  g.fillStyle = '#16202c'; g.font = 'bold 72px system-ui, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(t, 256, 74);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  bubbleTexCache[t] = tex;
+  return tex;
+}
+const bubbles = [];
+function showBubble(obj, text, ms) {
+  try {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTexture(text), transparent: true, depthTest: false }));
+    sp.scale.set(1.55, 0.44, 1);
+    sp.renderOrder = 999;
+    sp.position.set(obj.position.x, 2.85, obj.position.z);
+    world.add(sp);
+    bubbles.push({ sp, obj, until: performance.now() + (ms || 1800) });
+  } catch (e) {}
+}
+function updateBubbles() {
+  const now = performance.now();
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i];
+    b.sp.position.x = b.obj.position.x;
+    b.sp.position.z = b.obj.position.z;
+    b.sp.position.y = (b.obj === avatar ? 2.95 : 2.8);
+    if (now > b.until) { world.remove(b.sp); b.sp.material.dispose(); bubbles.splice(i, 1); }
+  }
+}
+function speakAr(t) {
+  if (muted) return false;
+  try {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = 'ar-SA'; u.rate = 0.9; u.pitch = 1.15; u.volume = 0.9;
+    const vs = speechSynthesis.getVoices() || [];
+    const v = vs.find((x) => /^ar/i.test(x.lang));
+    if (v) u.voice = v;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+function salaamChime() { try { beep(700, 0.08, 'sine', 0.05); beep(880, 0.1, 'sine', 0.045, 0.09); } catch (e) {} }
+let waveUntil = 0;
+let lastSalaamAt = -1e9;
+let lastSalaamGainAt = -1e9;
+let nextGreetAt = performance.now() + 28000;
+let salamState = null;
+function pedsNear(r) {
+  const p = walkState.pos, out = [];
+  for (const q of peds) {
+    const d = Math.hypot(q.mesh.position.x - p.x, q.mesh.position.z - p.z);
+    if (d < r) out.push({ q, d });
+  }
+  return out.sort((a, b) => a.d - b.d);
+}
+function salaamSay() {
+  const now = performance.now();
+  if (now - lastSalaamAt < 1700) return;
+  lastSalaamAt = now;
+  waveUntil = now + 1300;
+  showBubble(avatar, 'السلام عليكم', 1700);
+  if (!speakAr('السلام عليكم')) salaamChime();
+  const near = pedsNear(9).slice(0, 3);
+  if (!near.length) return;
+  near.forEach(({ q }, i) => {
+    setTimeout(() => { showBubble(q.mesh, 'وعليكم السلام', 1900); }, 260 + i * 200);
+  });
+  if (now - lastSalaamGainAt > 9000) {
+    lastSalaamGainAt = now;
+    score(2, 'السلام', 'سلّمت على الناس — السلام يزيد البركة');
+  }
+}
+function salaamReply() {
+  if (!salamState) { salaamSay(); return; }
+  const ped = salamState.ped;
+  salamState = null;
+  if (el.salaamBtn) el.salaamBtn.textContent = 'السلام عليكم';
+  waveUntil = performance.now() + 1000;
+  showBubble(avatar, 'وعليكم السلام', 1700);
+  if (!speakAr('وعليكم السلام ورحمة الله')) salaamChime();
+  if (ped) showBubble(ped.mesh, 'الله يسعدك', 1500);
+  score(2, 'السلام', 'ردّيت السلام — ربنا يكرمك');
+}
+function salaamIncoming() {
+  const near = pedsNear(12);
+  if (!near.length) return;
+  const ped = near[0].q;
+  showBubble(ped.mesh, 'السلام عليكم', 2400);
+  try { beep(600, 0.1, 'sine', 0.05); } catch (e) {}
+  salamState = { until: performance.now() + 6000, ped };
+  toast('حد سلّم عليك — ردّ السلام', 6000);
+  if (el.salaamBtn) el.salaamBtn.textContent = 'وعليكم السلام';
+}
+function updateSalaam() {
+  const now = performance.now();
+  const playing = mode === 'walk' && !cardOpen && !onb.active;
+  if (el.salaamBtn) el.salaamBtn.classList.toggle('hidden', !playing);
+  updateBubbles();
+  if (salamState) {
+    const left = salamState.until - now;
+    if (el.salamBar) el.salamBar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / 6000)) + ')';
+    if (left <= 0) {
+      salamState = null;
+      if (el.salaamBtn) el.salaamBtn.textContent = 'السلام عليكم';
+      score(-2, 'السلام', 'معلش — السلام بيرد، خليك جاهز المرة الجاية');
+    }
+    return;
+  }
+  if (playing && !parentState.open && now > nextGreetAt) {
+    nextGreetAt = now + 24000 + Math.random() * 12000;
+    salaamIncoming();
+  }
+}
+if (el.salaamBtn) el.salaamBtn.addEventListener('click', (e) => { e.preventDefault(); salaamReply(); });
 
 /* ---------- صندوق الصدقة ---------- */
 const sadaqahGroup = new THREE.Group();
@@ -5624,6 +5890,8 @@ try { if (localStorage.getItem('salamsity.mini') === '0') mmSetCollapsed(true); 
 if (el.miniToggle) el.miniToggle.addEventListener('click', () => { mmSetCollapsed(!MM.collapsed); });
 
 function frame() {
+  try { updateSalaam(); } catch (e) {}
+  try { updateCityAmbience(0); } catch (e) {}
   requestAnimationFrame(frame);
   try { frameBody(); } catch (e) { console.warn('frame error', e && e.message); }
 }
@@ -5992,7 +6260,17 @@ window.__game = {
   pedPos: (i) => { const m = peds[i] && peds[i].mesh; return m ? { x: m.position.x, z: m.position.z } : null; },
   pedNear: () => { const q = nearestPed(walkState.pos); return q ? { x: +q.mesh.position.x.toFixed(1), z: +q.mesh.position.z.toFixed(1) } : null; },
   salam: () => { greetPed(); return { points, toast: el.toast.textContent }; },
+  salaam: () => ({ open: !!salamState, bubbles: bubbles.length, btn: el.salaamBtn ? !el.salaamBtn.classList.contains('hidden') : null, label: el.salaamBtn ? el.salaamBtn.textContent : null, card: el.salamCard ? !el.salamCard.classList.contains('hidden') : null, peds: pedsNear(9).length }),
+  salaamSay: () => { salaamSay(); return 1; },
+  snd: () => ({ on: !!sndAmb, wave: sndAmb ? +sndAmb.wave.gain.value.toFixed(4) : null, chatter: sndAmb ? +sndAmb.chatter.gain.value.toFixed(4) : null, cafe: sndAmb ? +sndAmb.cafe.gain.value.toFixed(4) : null, muted }),
+  salaamDbg: () => ({ onb: !!onb.active, step: onb.step, mode, cardOpen }),
+  onbSkip: () => { onb.active = false; onb.step = 0; return true; },
+  salaamTap: () => { salaamReply(); return 1; },
+  salaamIncoming: () => { salaamIncoming(); return 1; },
   crossTest: () => { lastCrossAt = 0; walkState.pos.set(0, 0, 0); roadSafety(); return el.toast.textContent; },
+  zebras: () => ZEBRAS.length,
+  road: () => { roadSafety(); return { toast: el.toast.textContent, points, zebra: zebraState ? { axis: zebraState.band.axis, side: zebraState.side } : null }; },
+  jay: () => ({ last: Math.round((performance.now() - lastJayAt) / 1000), cross: Math.round((performance.now() - lastCrossAt) / 1000) }),
   stageDone: (n) => { completeStage(n || 1); return el.toast.textContent; },
   dinner: () => { window.__ateDinner = false; eatDinner(); return el.toast.textContent; },
   jobStart: () => { startJob(); return !!job.active; },
