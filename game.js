@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.3';
+import * as THREE from './vendor/three.module.min.js?v=17.4.4';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -46,6 +46,26 @@ const AR_D = '٠١٢٣٤٥٦٧٨٩';
 const ar = (n) => String(n).split('').map((c) => (/\d/.test(c) ? AR_D[+c] : c)).join('');
 /* أي رقم لاتيني في نص بيتحول عربي-هندي عشان الشكل يبقى موحّد */
 const arDigits = (s) => (typeof s === 'string' ? s.replace(/[0-9]/g, (c) => AR_D[+c]) : s);
+/* صيغة العدد بالعربي: ١ مفرد، ٢ مثنى، ٣–١٠ جمع، ١١+ مفرد منصوب */
+function countPhrase(n, f) {
+  const k = n % 100;
+  if (n === 1) return f.one;
+  if (n === 2) return f.two;
+  if (k >= 3 && k <= 10) return ar(n) + ' ' + f.few;
+  return ar(n) + ' ' + f.many;
+}
+const P_STAR = { one: 'نجمة واحدة', two: 'نجمتين', few: 'نجوم', many: 'نجمة' };
+const P_PRAY = { one: 'صلاة واحدة', two: 'صلاتين', few: 'صلوات', many: 'صلاة' };
+const P_DELIV = { one: 'توصيلة واحدة', two: 'توصيلتين', few: 'توصيلات', many: 'توصيلة' };
+const P_QUIZ = { one: 'سؤال واحد', two: 'سؤالين', few: 'أسئلة', many: 'سؤال' };
+const P_TRASH = { one: 'زبالة واحدة', two: 'زبلتين', few: 'زبالات', many: 'زبلة' };
+const missionTitle = {
+  stars: (n) => 'اجمع ' + countPhrase(n, P_STAR),
+  pray: (n) => (n <= 1 ? 'صلّي في الجامع في وقت الصلاة' : 'صلّي ' + countPhrase(n, P_PRAY) + ' في الجامع'),
+  deliver: (n) => 'وصّل ' + countPhrase(n, P_DELIV) + ' للعلامة الذهبية',
+  quiz: (n) => 'جاوب ' + countPhrase(n, P_QUIZ) + ' صح في تحدي الأذكار',
+  clean: (n) => 'نظّف الشارع: لمّ ' + countPhrase(n, P_TRASH) + ' وارميهم في السلة',
+};
 /* الأرقام الصغيرة في الرسايل بتتكتب بالكلمات — أوضح للطفل */
 const AR_WORDS = ['صفر', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة', 'عشرة',
   'حداشر', 'اتناشر', 'تلاتاشر', 'أربعتاشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'تمانية عشر', 'تسعة عشر', 'عشرين'];
@@ -722,7 +742,11 @@ const purchases = {};
 function buildService(s) {
   box(solidParts, s.wall, s.x, 2.6, s.z, 12, 5.2, 12);
   box(solidParts, s.roof, s.x, 5.35, s.z, 12.7, 0.45, 12.7);
-  box(solidParts, 0x5c4632, s.x, 1.5, s.z + 6.06, 3.2, 3, 0.3);
+  box(solidParts, 0x8a6a44, s.x, 1.5, s.z + 6.06, 3.2, 3, 0.3);
+  /* نور دافي فوق الباب عشان المدخل ما يبقاش مستطيل أسود */
+  box(glowParts, 0xffe2a8, s.x, 2.86, s.z + 6.12, 2.7, 0.2, 0.12);
+  box(solidParts, 0xc9a26a, s.x - 1.35, 1.5, s.z + 6.12, 0.22, 3, 0.16);
+  box(solidParts, 0xc9a26a, s.x + 1.35, 1.5, s.z + 6.12, 0.22, 3, 0.16);
   box(glowParts, s.sign, s.x, 4.5, s.z + 6.12, 8.4, 1.1, 0.16);
   box(glowParts, 0xbfe6ff, s.x - 3.4, 2.4, s.z + 6.1, 2.4, 1.6, 0.14);
   box(glowParts, 0xbfe6ff, s.x + 3.4, 2.4, s.z + 6.1, 2.4, 1.6, 0.14);
@@ -1669,6 +1693,8 @@ function buildAvatar(kind) {
     head.position.y = 1.68; head.castShadow = true; g.add(head);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.345, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x1f2a3a));
     cap.position.y = 1.72; g.add(cap);
+    head.userData.headPart = true; cap.userData.headPart = true;
+    g.userData.headParts = [head, cap];
     const armsB = [];
     [-0.42, 0.42].forEach((x) => {
       const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.6, 6), skin);
@@ -1695,6 +1721,8 @@ function buildAvatar(kind) {
   drape.position.set(0, 1.34, -0.03); g.add(drape);
   const face = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 10), skin);
   face.position.set(0, 1.65, 0.10); face.scale.set(1, 1.06, 0.72); g.add(face);
+  head.userData.headPart = true; hood.userData.headPart = true; drape.userData.headPart = true; face.userData.headPart = true;
+  g.userData.headParts = [head, hood, drape, face];
   const armsG = [];
   [-0.36, 0.36].forEach((x) => {
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.62, 6), mat(dressCol));
@@ -2306,7 +2334,11 @@ function loadSave() {
   } catch (e) { return cloneDefault(); }
 }
 let save = loadSave();
-function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+function persist() {
+  try { if (typeof points === 'number') save.points = points; } catch (e) {}
+  try { if (typeof hasanat === 'number') save.hasanat = hasanat; } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+}
 
 function missionRng(seed) {
   let x = (seed * 2654435761) % 4294967296;
@@ -2321,24 +2353,24 @@ function makeMission(kind, stage, r) {
   const diff = 1 + stage * 0.07;
   if (kind === 'stars') {
     const n = 3 + Math.round(diff * 2 + r() * 4);
-    return { type: 'stars', need: n, title: `اجمع ${ar(n)} نجوم` };
+    return { type: 'stars', need: n, title: missionTitle.stars(n) };
   }
   if (kind === 'pray') {
     const n = 1 + Math.floor(r() * (1 + stage * 0.04));
-    return { type: 'pray', need: n, title: n > 1 ? `صلّي ${ar(n)} صلوات في الجامع` : 'صلّي في الجامع في وقت الصلاة' };
+    return { type: 'pray', need: n, title: missionTitle.pray(n) };
   }
   if (kind === 'deliver') {
     const n = 1 + Math.floor(r() * 3);
-    return { type: 'deliver', need: n, title: `وصّل ${ar(n)} توصيلات للعلامة الذهبية` };
+    return { type: 'deliver', need: n, title: missionTitle.deliver(n) };
   }
   if (kind === 'quiz') {
     const n = 1 + Math.floor(r() * 3);
-    return { type: 'quiz', need: n, title: `جاوب ${ar(n)} سؤال صح في تحدي الأذكار` };
+    return { type: 'quiz', need: n, title: missionTitle.quiz(n) };
   }
   if (kind === 'roof') return { type: 'roof', title: 'اطلع السطح واتفرج على المدينة' };
   if (kind === 'kitchen') return { type: 'kitchen', title: 'اتعشى مع العيلة في المطبخ' };
   if (kind === 'night') return { type: 'night', title: 'سوق بالعربية بالليل' };
-  if (kind === 'clean') return { type: 'clean', need: 3, title: 'نظّف الشارع: لمّ ٣ زبالات وارميهم في السلة' };
+  if (kind === 'clean') return { type: 'clean', need: 3, title: missionTitle.clean(3) };
   if (kind === 'ride') return { type: 'card', id2: 'ride', title: 'اركب واقرأ دعاء الركوب' };
   if (kind === 'salam') return { type: 'card', id2: 'home-salam', title: 'ادخل البيت وقول «سلام البيت»' };
   if (kind === 'clothes') return { type: 'card', id2: 'new-clothes', title: 'غيّر هدومك عند الدولاب' };
@@ -2379,10 +2411,7 @@ function stageMissions(stage) {
   });
   merged.forEach((m) => {
     const n = m.need || 1;
-    if (m.type === 'stars') m.title = `اجمع ${ar(n)} نجوم`;
-    else if (m.type === 'pray') m.title = n > 1 ? `صلّي ${ar(n)} صلوات في الجامع` : 'صلّي في الجامع في وقت الصلاة';
-    else if (m.type === 'deliver') m.title = `وصّل ${ar(n)} توصيلات للعلامة الذهبية`;
-    else if (m.type === 'quiz') m.title = `جاوب ${ar(n)} سؤال صح في تحدي الأذكار`;
+    if (missionTitle[m.type]) m.title = missionTitle[m.type](n);
   });
   return merged.map((m, i) => Object.assign(m, { id: `s${stage}m${i}` }));
 }
@@ -2506,21 +2535,26 @@ function renderMissions() {
     const done = cur >= need;
     const row = document.createElement('div');
     row.className = 'mRow' + (done ? ' done' : '');
-    row.innerHTML = `<span class="mCheck">${done ? '✓' : ''}</span><span class="mTxt">${m.title}</span><span class="mNum">${need > 1 ? ar(cur) + '/' + ar(need) : ''}</span>`;
+    row.innerHTML = `<span class="mCheck">${done ? '✓' : ''}</span><span class="mTxt">${m.title}</span><span class="mNum">${need > 1 ? ar(cur) + ' من ' + ar(need) : ''}</span>`;
     el.missionList.appendChild(row);
   });
 }
 
+/* قفل مرسوم SVG بدل الإيموجي (الإيموجي بيطلع مربع فاضي على أجهزة كتير) */
+const LOCK_SVG = '<svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true">' +
+  '<path d="M7.2 10.2V7.4a4.8 4.8 0 0 1 9.6 0v2.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>' +
+  '<rect x="4.6" y="10" width="14.8" height="10.4" rx="2.6" fill="currentColor"/></svg>';
 function renderStages() {
   if (!el.stageGrid) return;
   el.stageGrid.innerHTML = '';
+  if (save.stage > save.unlockedStage) save.unlockedStage = save.stage; /* المرحلة الحالية مفتوحة دايمًا */
   const top = Math.max(12, Math.min(1000, save.unlockedStage + 8));
   for (let n = 1; n <= top; n++) {
-    const locked = n > save.unlockedStage;
     const cur = n === save.stage;
+    const locked = n > save.unlockedStage && !cur;
     const b = document.createElement('button');
-    b.className = 'stCell' + (locked ? ' locked' : '') + (cur ? ' cur' : '');
-    b.innerHTML = locked ? `<span>${ar(n)}</span><i>🔒</i>` : `<span>${ar(n)}</span>`;
+    b.className = 'stCell' + (cur ? ' cur' : (locked ? ' locked' : ' open'));
+    b.innerHTML = `<span>${ar(n)}</span>` + (locked ? `<i>${LOCK_SVG}</i>` : '');
     if (!locked) b.addEventListener('click', () => {
       save.stage = n;
       persist();
@@ -2556,9 +2590,10 @@ function lockReason(modeName) {
 /* ------------------------------------------------------------------ */
 let ADHKAR = { adhkar: [] };
 const byId = {};
-const learned = new Set();
+const learned = new Set((save && Array.isArray(save.learned)) ? save.learned : []);
+function saveLearned() { try { save.learned = [...learned]; persist(); } catch (e) {} }
 let starsCollected = 0;
-let points = 0;
+let points = (save && typeof save.points === 'number') ? Math.max(0, save.points) : 0;
 /* ---------- حسناتك: نظام القيم (خير وشر) ---------- */
 let hasanat = (save && typeof save.hasanat === 'number') ? save.hasanat : 0;
 let dayNum = (save && typeof save.dayNum === 'number') ? save.dayNum : 0;
@@ -2720,6 +2755,7 @@ function rollDay() {
   toast('فاتورة جديدة ' + ar(20) + ' جنيه — ادفعها من البنك', 3200);
 }
 function saveScore() {
+  save.points = points;
   save.hasanat = hasanat;
   save.dayNum = dayNum;
   persist();
@@ -2756,7 +2792,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.3', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.4.4', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2772,7 +2808,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.3', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.4.4', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -3306,6 +3342,7 @@ function showCard(id, onClose) {
   if (sessionSeen.has(id)) {
     /* ظهر في الجلسة دي قبل كده: من غير ما يوقف اللعب، بس المهمة والتعلّم يتحسبوا */
     learned.add(id);
+    saveLearned();
     updateHud();
     missionEvent('card', id);
     if (cb) cb();
@@ -3315,6 +3352,7 @@ function showCard(id, onClose) {
   try { el.toast.classList.remove('show'); } catch (e) {}
   const isNew = !learned.has(id);
   learned.add(id);
+  saveLearned();
   updateHud();
   missionEvent('card', id);
   cardOpen = true;
@@ -3469,6 +3507,11 @@ el.resHome.addEventListener('click', () => goMenu());
 el.resAgain.addEventListener('click', () => startQuiz());
 el.homeBtn.addEventListener('click', () => goMenu());
 if (el.missionBtn) el.missionBtn.addEventListener('click', () => { initAudio(); openMissions(); });
+/* كارت المهام في الهود كان شكله موجود بس من غير ما يفتح حاجة — بقى يفتح لوحة المهام */
+try {
+  const mp = document.getElementById('missionPill');
+  if (mp) { mp.style.cursor = 'pointer'; mp.addEventListener('click', () => { initAudio(); openMissions(); }); }
+} catch (e) {}
 if (el.mpClose) el.mpClose.addEventListener('click', closeMissions);
 if (el.mpStages) el.mpStages.addEventListener('click', () => { closeMissions(); openStages(); });
 if (el.stClose) el.stClose.addEventListener('click', () => el.stagesScreen.classList.add('hidden'));
@@ -4851,13 +4894,13 @@ function walkCamPose(px, pz, yaw, dt) {
   let d = CAM_DIST * camRayT(px, pz, bx, bz, 0.5);
   const safe = safeCamPoint(px, pz, bx, bz, Math.max(d, 1.6) / CAM_DIST);
   d = Math.min(d, CAM_DIST * safe.t);
-  d = clamp(d, 0.9, CAM_DIST);
+  d = clamp(d, 1.6, CAM_DIST);
   const f = d / CAM_DIST;
   let x = px + (bx - px) * f, z = pz + (bz - pz) * f;
   let camY = 1.25 + 0.35 * d + Math.max(0, 2.8 - d) * 0.4;
   camY = clamp(camY, 1.5, 4.1);
   /* لو ورا اللاعب مفيش مكان (حيطة لازقة أو جوه مبنى): دوّر حواليه */
-  if (d < 1.8 || pointInSolid(x, z, 0.3)) {
+  if (d < 1.75 || pointInSolid(x, z, 0.3)) {
     let found = null;
     for (let k = 0; k < 12 && !found; k++) {
       const a = y2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
@@ -4871,7 +4914,7 @@ function walkCamPose(px, pz, yaw, dt) {
       camY = clamp(1.25 + 0.35 * d + Math.max(0, 2.8 - d) * 0.4, 1.5, 4.1);
     } else {
       /* آخر حل: من فوق اللاعب بالظبط — اللاعب يبان والشاشة ما تبقاش جوه حيطة */
-      x = px; z = pz; camY = 3.6;
+      x = px; z = pz; camY = 5.6;
     }
   }
   camY = clearOfSlabs(x, z, camY, 1.55);
@@ -5100,6 +5143,12 @@ function updateWalk(dt) {
   if (pointInSolid(cam.position.x, cam.position.z, 0.3)) cam.position.set(pose.x, pose.y, pose.z);
   if (cam.position.y < 1.4) cam.position.y = 1.4;
   cam.lookAt(walkState.pos.x, 1.25 + walkY, walkState.pos.z);
+  /* كاميرا فوق الراس بالظبط (مفيش مكان ورا اللاعب): نخفي الشعر/الوش عشان ما يغطّيش الشاشة */
+  if (avatar.userData.headParts) {
+    const hd = Math.hypot(cam.position.x - walkState.pos.x, cam.position.z - walkState.pos.z);
+    const near = hd < 1.3 || (hd < 1.9 && cam.position.y > 2.9);
+    for (const hp of avatar.userData.headParts) hp.visible = !near;
+  }
   if (engineGain) engineGain.gain.value = 0;
   updatePrompts(walkState.pos, true);
 }
@@ -5121,6 +5170,84 @@ function nearestPed(p) {
   }
   return best;
 }
+
+/* ------------------------------------------------------------------ */
+/* مهام القيم — كل مكان فيه مهام صغيرة بتعلّم قيمة، وبطاقة قصيرة بعدها */
+const VALUE_MISSIONS = [
+  { id: 'v_home_help', place: 'البيت', x: HOME.x, z: HOME.z + 4.6, r: 9, label: 'ساعد ماما في البيت', points: 3,
+    title: 'بر الوالدين', text: 'لما تساعد ماما من غير ما تطلب منك حاجة، بتبقى بار بأمك. المساعدة الصغيرة بتفرق.' },
+  { id: 'v_home_salam', place: 'البيت', x: HOME.x + 3, z: HOME.z + 4.6, r: 9, label: 'سلّم على أهلك', points: 2,
+    title: 'السلام في البيت', text: 'لما تدخل البيت وتسلّم، بتحسّ أهلك إنك جاي بحب. السلام بيفتح القلوب.' },
+  { id: 'v_market_amanah', place: 'السوبر ماركت', x: 15, z: -15, r: 9, label: 'رجّع الباقي الزيادة', points: 3,
+    title: 'الأمانة', text: 'لو البايع رجّعلك فلوس زيادة، رجّعها. الأمانة إنك تعمل الصح وانت لوحدك.' },
+  { id: 'v_market_esraf', place: 'السوبر ماركت', x: 15, z: -15, r: 9, label: 'اختار اللي تحتاجه بس', points: 2,
+    title: 'عدم الإسراف', text: 'خد اللي انت محتاجه بس. اللي زيادة بيتوه، واللي محتاج يستفيد بيه.' },
+  { id: 'v_mosque_quiet', place: 'المسجد', x: MOSQUE.x, z: MOSQUE.doorZ - 1.4, r: 9, label: 'ادخل الجامع بهدوء', points: 3,
+    title: 'آداب المسجد', text: 'الجامع بيت الله، بنتكلم بصوت واطي وبنسيب المكان نضيف عشان كل الناس تصلي مرتاحين.' },
+  { id: 'v_mosque_tahiya', place: 'المسجد', x: MOSQUE.x + 2, z: MOSQUE.doorZ - 1.4, r: 9, label: 'صلّي تحية المسجد', points: 3,
+    title: 'تحية المسجد', text: 'لما تدخل الجامع، بتصلّي ركعتين قبل ما تقعد. ده احترام للمكان.' },
+  { id: 'v_school_teacher', place: 'المدرسة', x: 75, z: 47.6, r: 9, label: 'احترم المعلم', points: 3,
+    title: 'احترام المعلم', text: 'المعلم بيتعب عشان تتعلم. لما تسمع كلامه وتشكره، بتحترمه وبتحترم نفسك.' },
+  { id: 'v_school_study', place: 'المدرسة', x: 77, z: 47.6, r: 9, label: 'ذاكر درسك', points: 2,
+    title: 'المذاكرة', text: 'المذاكرة شوية كل يوم أحسن من كتير في آخر يوم. اللي بيتعلم النهاردة بيبقى أقوى بكرة.' },
+  { id: 'v_park_clean', place: 'الحديقة', x: 75, z: -8.2, r: 9, label: 'ارمِ الزبالة في السلة', points: 3,
+    title: 'النظافة', text: 'الحديقة بتاعتنا كلنا. لما ترمي الزبالة في السلة، بتخليها حلوة ليك وللناس.' },
+  { id: 'v_park_kind', place: 'الحديقة', x: 72, z: -8.2, r: 9, label: 'ارفق بالحيوان', points: 2,
+    title: 'الرفق بالحيوان', text: 'القطة والكلب بيفهموا الطيبة. قرّب لهم أكل وهدوء بدل ما تخضّهم.' },
+  { id: 'v_street_salam', place: 'الشارع', x: 0, z: 12, r: 8, label: 'سلّم على اللي في الشارع', points: 2,
+    title: 'السلام', text: 'السلام عليكم بتبدأ بيها صحبة حلوة، حتى لو مش عارف اللي قدامك.' },
+  { id: 'v_street_elder', place: 'الشارع', x: -6, z: 12, r: 8, label: 'احترم الكبير', points: 3,
+    title: 'احترام الكبير', text: 'لما تشوف حد كبير، سيب له الطريق وسلّم عليه. ده أدب بيخلّي الناس تحبك.' },
+  { id: 'v_street_harm', place: 'الشارع', x: 6, z: 12, r: 8, label: 'شيل الأذى من الطريق', points: 3,
+    title: 'إماطة الأذى', text: 'لو لقيت حاجة بتأذي الناس في الطريق (زجاج، حجر، قشرة موز)، شيلها. حاجة صغيرة بتحمي ناس كتير.' },
+  { id: 'v_sea_clean', place: 'البحر', x: 139.5, z: 0, r: 12, label: 'سيب البحر نضيف', points: 3,
+    title: 'نظافة البحر', text: 'البحر نعمة. لما تسيب مكانك نضيف، اللي بعدك هيستمتع زيك.' },
+  { id: 'v_sea_esraf', place: 'البحر', x: 136, z: 3, r: 12, label: 'متسرفش في الأكل', points: 2,
+    title: 'عدم الإسراف', text: 'خد قد ما تحتاج، وسيب الباقي لحد محتاج. الإسراف بيضيّع النعمة.' },
+];
+let valuesDone = new Set((save && Array.isArray(save.values)) ? save.values : []);
+function saveValues() { try { save.values = [...valuesDone]; persist(); } catch (e) {} }
+function valueLeft() { return VALUE_MISSIONS.filter((m) => !valuesDone.has(m.id)); }
+function nearestValueMission(p, maxD) {
+  let best = null, bd = 1e9;
+  const cap = typeof maxD === 'number' ? maxD : 1e9;
+  for (const m of VALUE_MISSIONS) {
+    if (valuesDone.has(m.id)) continue;
+    const d = Math.hypot(p.x - m.x, p.z - m.z);
+    if (d < Math.min(m.r, cap) && d < bd) { bd = d; best = m; }
+  }
+  return best;
+}
+function showValueCard(m) {
+  if (!m) return;
+  cardOpen = true;
+  el.cardTitle.textContent = arDigits(m.title);
+  el.cardText.textContent = arDigits(m.text);
+  if (el.cardText2) { el.cardText2.textContent = ''; el.cardText2.classList.add('hidden'); }
+  el.cardSource.textContent = 'قيمة من سلام سيتي — ' + m.place;
+  if (el.cardReciter) el.cardReciter.classList.add('hidden');
+  el.cardTip.textContent = '';
+  try { document.querySelector('.cardKicker').textContent = 'قيمة حلوة'; } catch (e) {}
+  el.cardOk.textContent = 'تمام، فهمت';
+  if (el.cardReplay) el.cardReplay.classList.add('hidden');
+  try { const box = document.querySelector('.cardBox'); if (box) box.classList.remove('long'); } catch (e) {}
+  el.card.classList.remove('hidden');
+  cardCloseCb = () => {
+    if (!valuesDone.has(m.id)) {
+      valuesDone.add(m.id);
+      saveValues();
+      points += m.points;
+      updateHud();
+      saveScore();
+      toast('+ ' + ar(m.points) + ' نقاط — ' + m.title, 2600);
+      beep(880, 0.12, 'sine', 0.1);
+    }
+  };
+  if (cardTimer) clearTimeout(cardTimer);
+  cardTimer = setTimeout(() => { if (cardOpen) closeCard(true); }, 9000);
+  beep(760, 0.12, 'sine', 0.1);
+}
+
 function updatePrompts(p, slow) {
   if (cardOpen || mode === 'paused' || mode === 'prayer' || mode === 'room') return;
   if (onb.active) {
@@ -5174,7 +5301,8 @@ function updatePrompts(p, slow) {
     } else if (actionFn !== enterVehicle) {
       setAction(`اركب ${VEH_NAME[activeVehicle]}`, enterVehicle);
     }
-  } else if (slow && dMosque < 9) {
+  } else if (slow && dMosque < 9 && !nearestService(p)) {
+    /* لو فيه محل أقرب من الجامع، الزرار يخص المحل مش الجامع */
     if (actionFn !== enterMosque) setAction(prayerDue ? 'ادخل الجامع وصلّي' : 'ادخل الجامع', enterMosque);
   } else if (slow && dStation < 10) {
     if (actionFn !== openStation) setAction('محطة البنزين', openStation);
@@ -5183,6 +5311,9 @@ function updatePrompts(p, slow) {
     setAction('لمّ الزبالة', () => pickupLitter(l));
   } else if (slow && nearestBin(p)) {
     setAction(carried > 0 ? 'ارمِ في السلة' : 'سلة زبالة', binDeposit);
+  } else if (slow && el.card.classList.contains('hidden') && nearestValueMission(p, 5.5)) {
+    const vm = nearestValueMission(p);
+    if (actionFn !== showValueCard) setAction(vm.label, () => showValueCard(vm));
   } else if (slow && nearestService(p) && el.shopPanel.classList.contains('hidden')) {
     const svc = nearestService(p);
     if (actionFn !== svc.act) setAction('ادخل ' + svc.name, svc.act);
@@ -6501,6 +6632,20 @@ window.__game = {
   walkTo: (x, z, yaw) => { walkState.pos.set(x, 0, z); if (typeof yaw === 'number') walkState.yaw = yaw; },
   walkPos: () => ({ x: walkState.pos.x, z: walkState.pos.z, yaw: walkState.yaw }),
   camDbg: () => { const q = walkCamPose(walkState.pos.x, walkState.pos.z, walkState.yaw, 0); return { pose: { x: +q.x.toFixed(2), y: +q.y.toFixed(2), z: +q.z.toFixed(2) }, off: +walkCamOff.toFixed(2), cam: { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) }, mode }; },
+  camProbe: (px, pz, yaw) => {
+    const y2 = yaw + 0;
+    const bx = px - Math.sin(y2) * CAM_DIST, bz = pz - Math.cos(y2) * CAM_DIST;
+    const raw = CAM_DIST * camRayT(px, pz, bx, bz, 0.5);
+    const cands = [];
+    for (let k = 0; k < 12; k++) {
+      const a = y2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
+      for (const r of [4.6, 3.4, 2.3]) {
+        const qx = px - Math.sin(a) * r, qz = pz - Math.cos(a) * r;
+        cands.push({ k, r, solid: pointInSolid(qx, qz, 0.35), ray: +camRayT(px, pz, qx, qz, 0.45).toFixed(2) });
+      }
+    }
+    return { dist: CAM_DIST, raw: +raw.toFixed(2), playerSolid: pointInSolid(px, pz, 0.3), clear: cands.filter((c) => !c.solid && c.ray > 0.92).slice(0, 6), n: cands.filter((c) => !c.solid && c.ray > 0.92).length };
+  },
   camSnap: () => { snapWalkCam(); return 1; },
   collidersAt: (x, z, pad) => colliders.filter((c) => x > c.minX - (pad || 0) && x < c.maxX + (pad || 0) && z > c.minZ - (pad || 0) && z < c.maxZ + (pad || 0)).map((c) => [+c.minX.toFixed(1), +c.maxX.toFixed(1), +c.minZ.toFixed(1), +c.maxZ.toFixed(1)]),
   camAudit: (list) => {
@@ -6623,6 +6768,11 @@ window.__game = {
   setVals: (o) => { if (o && typeof o.points === 'number') points = o.points; if (o && typeof o.hasanat === 'number') hasanat = o.hasanat; if (o && typeof o.wallet === 'number') wallet = o.wallet; updateHud(); return { points, hasanat, wallet }; },
   replaceNow: () => { const before = el.toast.getBoundingClientRect(); placeToastSafe(); const r = el.toast.getBoundingClientRect(); return { before: [Math.round(before.left), Math.round(before.top), Math.round(before.right), Math.round(before.bottom)], after: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], ow: el.toast.offsetWidth, oh: el.toast.offsetHeight }; },
   toastDbg: () => { const t = el.toast.getBoundingClientRect(); const out = {}; ['hud','lifeCard','miniMapWrap','walkPad','actionBtn','mountBtn','litterBtn','placeBar','prayerBar','goalBar'].forEach((id) => { const e = document.getElementById(id); if (!e) { out[id] = 'missing'; return; } const r = e.getBoundingClientRect(); out[id] = [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), e.classList.contains('hidden') ? 'hidden' : 'on']; }); return { toast: [Math.round(t.left), Math.round(t.top), Math.round(t.right), Math.round(t.bottom)], style: { top: el.toast.style.top, left: el.toast.style.left }, show: el.toast.classList.contains('show'), boxes: out }; },
+  valueLeft: () => valueLeft().map((m) => ({ id: m.id, place: m.place, label: m.label, title: m.title })),
+  valueState: () => ({ done: [...valuesDone], left: valueLeft().length, total: VALUE_MISSIONS.length, points }),
+  doValue: (id) => { const m = VALUE_MISSIONS.find((x) => x.id === id); if (!m) return 'no mission'; showValueCard(m); return m.title; },
+  closeValue: () => { if (cardOpen) { closeCard(); return 'closed'; } return 'notopen'; },
+  nearValue: (x, z) => { const m = nearestValueMission({ x, z }); return m ? m.id : null; },
   roomTest: (v) => { try { setRoomView(v); } catch (e) { return 'ERR ' + e.message; } return v; },
   homeActs: () => Array.prototype.map.call(document.querySelectorAll('#homeActs button'), (b) => b.textContent),
   cardNow: () => ({ open: cardOpen, title: (document.getElementById('cardTitle') || {}).textContent, text: ((document.getElementById('cardText') || {}).textContent || '').slice(0, 120) }),
@@ -6776,7 +6926,7 @@ window.__game = {
   stage: () => save.stage,
   stageInfo: () => ({ num: save.stage, missions: currentStage().missions, counts: stageCounts(save.stage), unlockedStage: save.unlockedStage, unlocked: save.unlocked }),
   stageCompleteNow: () => stageComplete(save.stage),
-  jumpStage: (n) => { save.stage = n; persist(); placeMissionMarker(); renderMissions(); renderStages(); },
+  jumpStage: (n) => { save.stage = n; save.unlockedStage = Math.max(save.unlockedStage, n); persist(); placeMissionMarker(); renderMissions(); renderStages(); },
   doEvent: (t, pl) => missionEvent(t, pl),
   marker: () => (missionMarker && missionMarker.visible ? { x: missionMarker.position.x, z: missionMarker.position.z } : null),
   save: () => save,
