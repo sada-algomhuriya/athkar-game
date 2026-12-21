@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1.14';
+import * as THREE from './vendor/three.module.min.js?v=17.1.15';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2649,7 +2649,7 @@ let wallet = (save && typeof save.wallet === 'number') ? save.wallet : 40;
 let billsDue = (save && typeof save.billsDue === 'number') ? save.billsDue : 0;
 function saveMoney() { save.wallet = wallet; save.billsDue = billsDue; persist(); }
 function updateMoneyHud() {
-  if (el.moneyVal) el.moneyVal.textContent = ar(wallet);
+  if (el.moneyVal) el.moneyVal.textContent = ar(Math.max(0, wallet)) + ' ج.م';
   if (el.moneyPill) el.moneyPill.classList.toggle('due', billsDue > 0);
 }
 function addMoney(n, msg) {
@@ -2742,7 +2742,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1.14', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1.15', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2758,7 +2758,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1.14', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1.15', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -3063,18 +3063,113 @@ let lastSqueal = 0;
 let lastStep = 0;
 let lastPuff = 0, lastHeliDust = 0;
 let toastLockUntil = 0;
-function layoutToastTop() {
-  if (!document.body.classList.contains('prayerOn')) return;
-  let bottom = 0;
-  try {
-    const bar = el.prayerBar && !el.prayerBar.classList.contains('hidden') ? el.prayerBar.getBoundingClientRect() : null;
-    if (bar) bottom = Math.max(bottom, bar.bottom);
-    const life = document.getElementById('lifeCard');
-    if (life && !life.classList.contains('hidden')) bottom = Math.max(bottom, life.getBoundingClientRect().bottom);
-    if (el.hud) bottom = Math.max(bottom, el.hud.getBoundingClientRect().bottom);
-    document.documentElement.style.setProperty('--toastTop', Math.round(bottom + 10) + 'px');
-  } catch (e) {}
+function placeToastSafe() {
+  if (!el.toast) return;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const R = (id) => {
+    const e = document.getElementById(id);
+    if (!e || e.classList.contains('hidden')) return null;
+    if (getComputedStyle(e).display === 'none') return null;
+    const r = e.getBoundingClientRect();
+    return (r.width < 2 || r.height < 2) ? null : r;
+  };
+  /* المناطق المحجوزة للهود: بندبرها دايماً حتى لو لسه مش ظاهرة، عشان التوست ميتحطش فوقها
+     بعدين تظهر فوقه. الأعمدة دي ثابتة في اللعبة (يمين: كارت الحياة + الخريطة، شمال: شريط الأماكن) */
+  const reserved = [
+    { left: vw - 142, top: 118, right: vw, bottom: Math.round(vh * 0.70) },   /* كارت الحياة + الخريطة */
+    { left: 0, top: 186, right: 76, bottom: Math.round(vh * 0.80) },          /* شريط الأماكن */
+    { left: 0, top: Math.round(vh - 282), right: vw, bottom: vh },            /* أزرار الفعل + البادات تحت */
+    { left: 0, top: 0, right: vw, bottom: 118 },                              /* صف البِيلز */
+  ];
+  const blockers = reserved.concat(['hud', 'lifeCard', 'miniMapWrap', 'walkPad', 'actionBtn', 'mountBtn', 'litterBtn',
+    'exitBtn', 'hornBtn', 'placeBar', 'prayerBar', 'goalBar', 'missionBtn', 'controls', 'card', 'parentCard', 'roomNav']
+    .map(R).filter(Boolean));
+  const hits = (l, t, r, b) => blockers.some((x) => Math.min(r, x.right) - Math.max(l, x.left) > 0
+    && Math.min(b, x.bottom) - Math.max(t, x.top) > 0);
+  /* أول صف فيه مكان = أعلى مكان آمن، وبعدها الأقرب لنص الشاشة */
+  const solve = (bw, bh) => {
+    let best = null;
+    for (let y = 56; y + bh <= vh - 10; y += 4) {
+      for (let x = 8; x + bw <= vw - 8; x += 4) {
+        if (hits(x, y, x + bw, y + bh)) continue;
+        const score = Math.abs((x + bw / 2) - vw / 2);
+        if (!best || score < best.score) best = { x, y, score };
+      }
+      if (best) break;
+    }
+    return best;
+  };
+  const apply = (x, y, w) => {
+    el.toast.style.left = Math.round(x + w / 2) + 'px';
+    el.toast.style.top = Math.round(y) + 'px';
+  };
+  /* التوست الطويل محتاج عرض أقل عشان يلاقي فراغ بين البارات — بنجرب عروض من الأوسع للأضيق */
+  const widths = [300, 270, 240, 215, 195, 175, 160, 145, 132].filter((w) => w <= vw - 16);
+  let done = false;
+  for (const w of widths) {
+    el.toast.style.maxWidth = w + 'px';
+    const bw = Math.max(110, Math.round(el.toast.offsetWidth || w));
+    const bh = Math.max(40, Math.round(el.toast.offsetHeight || 70));
+    const best = solve(bw, bh);
+    if (!best) continue;
+    apply(best.x, best.y, bw);
+    done = true;
+    break;
+  }
+  if (!done) {
+    el.toast.style.maxWidth = Math.min(280, vw - 20) + 'px';
+    apply(8, 56, Math.min(280, vw - 20));
+  }
+  /* تحقق نهائي بالـ rect الحقيقي — لو لسه فيه تقاطع نضيّق ونعيد */
+  const rr = el.toast.getBoundingClientRect();
+  if (hits(rr.left, rr.top, rr.right, rr.bottom)) {
+    for (const w of [175, 160, 145, 132]) {
+      if (w > vw - 16) continue;
+      el.toast.style.maxWidth = w + 'px';
+      const bw = Math.max(110, Math.round(el.toast.offsetWidth || w));
+      const bh = Math.max(40, Math.round(el.toast.offsetHeight || 70));
+      const best = solve(bw, bh);
+      if (!best) continue;
+      apply(best.x, best.y, bw);
+      const r2 = el.toast.getBoundingClientRect();
+      if (!hits(r2.left, r2.top, r2.right, r2.bottom)) break;
+    }
+  }
 }
+function layoutToastTop() { try { placeToastSafe(); } catch (e) {} }
+/* توقيع هندسي لكل العناصر اللي ممكن تزاحم التوست: بيتغيّر أول ما حاجة تتحرك أو تظهر */
+function toastSignature() {
+  if (!el.toast) return '';
+  const parts = [el.toast.offsetWidth, el.toast.offsetHeight, window.innerWidth, window.innerHeight];
+  ['hud', 'lifeCard', 'miniMapWrap', 'walkPad', 'actionBtn', 'mountBtn', 'litterBtn', 'placeBar',
+    'prayerBar', 'goalBar', 'controls', 'card'].forEach((id) => {
+    const e = document.getElementById(id);
+    if (!e) { parts.push(id, 'x'); return; }
+    const r = e.getBoundingClientRect();
+    parts.push(id, e.classList.contains('hidden') ? 'h' : 'v', Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height));
+  });
+  return parts.join(',');
+}
+let toastRAF = 0;
+let toastSig = '';
+function toastWatchStart() {
+  if (toastRAF) cancelAnimationFrame(toastRAF);
+  toastSig = '';
+  const tick = () => {
+    toastRAF = 0;
+    if (!el.toast || !el.toast.classList.contains('show')) return;
+    const sig = toastSignature();
+    if (sig !== toastSig) {
+      toastSig = sig;
+      try { placeToastSafe(); } catch (e) {}
+      toastSig = toastSignature();
+    }
+    toastRAF = requestAnimationFrame(tick);
+  };
+  toastRAF = requestAnimationFrame(tick);
+}
+window.addEventListener('resize', () => { try { placeToastSafe(); } catch (e) {} });
+window.addEventListener('orientationchange', () => { try { placeToastSafe(); } catch (e) {} });
 let lastToastAt = 0;
 function toastLater(msg, delay, ms) { setTimeout(() => toast(msg, ms), delay); }
 function toast(msg, ms = 1800, opts) {
@@ -3083,12 +3178,16 @@ function toast(msg, ms = 1800, opts) {
   if (!(opts && opts.force) && now < toastLockUntil) return;
   /* الكارت مفتوح: مفيش رسالة تغطي على نصه */
   if (cardOpen && !(opts && opts.force)) return;
-  if (document.body.classList.contains('prayerOn')) layoutToastTop();
   lastToastAt = performance.now();
   el.toast.textContent = wordsSmall(arDigits(fem(msg)));
   el.toast.classList.add('show');
+  try { placeToastSafe(); } catch (e) {}
+  /* الهود/الكارت ممكن يظهروا بعد التوست بلحظة — بنعيد الحساب بعد الرسم */
+  /* طول ما التوست ظاهر بنراقب أي عنصر بيتحرك أو يظهر ونعيد الحساب فوراً */
+  toastWatchStart();
+  setTimeout(() => { try { if (el.toast.classList.contains('show')) placeToastSafe(); } catch (e) {} }, 400);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.toast.classList.remove('show'), ms);
+  toastTimer = setTimeout(() => { el.toast.classList.remove('show'); }, ms);
 }
 
 function setAction(label, fn) {
@@ -3106,8 +3205,9 @@ el.actionBtn.addEventListener('click', () => {
 function updateHud() {
   updateFuelHud();
   el.starCount.textContent = ar(starsCollected);
-  el.pointCount.textContent = ar(points);
-  if (el.hasanatVal) el.hasanatVal.textContent = ar(hasanat);
+  /* مفيش رقم سالب قدام طفل: الخصم شغال في الحساب الداخلي، واللي يظهر ٠ */
+  el.pointCount.textContent = ar(Math.max(0, points));
+  if (el.hasanatVal) el.hasanatVal.textContent = ar(Math.max(0, hasanat));
   updateMoneyHud();
   el.dhikrCount.textContent = `${ar(learned.size)}/${ar(ADHKAR.adhkar.length)}`;
 }
@@ -6201,6 +6301,11 @@ window.__game = {
   granny: () => { greetGranny(); return { points, hasanat, done: lastRahmDay === dayNum }; },
   setDay: (n) => { dayNum = n; save.dayNum = n; saveScore(); return WEEK_AR[weekdayIdx()]; },
   money: () => ({ wallet, bills: billsDue, points, hasanat }),
+  setVals: (o) => { if (o && typeof o.points === 'number') points = o.points; if (o && typeof o.hasanat === 'number') hasanat = o.hasanat; if (o && typeof o.wallet === 'number') wallet = o.wallet; updateHud(); return { points, hasanat, wallet }; },
+  replaceNow: () => { const before = el.toast.getBoundingClientRect(); placeToastSafe(); const r = el.toast.getBoundingClientRect(); return { before: [Math.round(before.left), Math.round(before.top), Math.round(before.right), Math.round(before.bottom)], after: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], ow: el.toast.offsetWidth, oh: el.toast.offsetHeight }; },
+  toastDbg: () => { const t = el.toast.getBoundingClientRect(); const out = {}; ['hud','lifeCard','miniMapWrap','walkPad','actionBtn','mountBtn','litterBtn','placeBar','prayerBar','goalBar'].forEach((id) => { const e = document.getElementById(id); if (!e) { out[id] = 'missing'; return; } const r = e.getBoundingClientRect(); out[id] = [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), e.classList.contains('hidden') ? 'hidden' : 'on']; }); return { toast: [Math.round(t.left), Math.round(t.top), Math.round(t.right), Math.round(t.bottom)], style: { top: el.toast.style.top, left: el.toast.style.left }, show: el.toast.classList.contains('show'), boxes: out }; },
+  toastShow: (m, ms) => { toast(String(m), ms || 1800, { force: true }); return el.toast.textContent; },
+  hudText: () => ({ points: el.pointCount ? el.pointCount.textContent : null, money: el.moneyVal ? el.moneyVal.textContent : null, hasanat: el.hasanatVal ? el.hasanatVal.textContent : null }),
   payBills: () => { payBills(); return { wallet, bills: billsDue, points, hasanat }; },
   addMoney: (n) => { addMoney(n || 10); return wallet; },
   newDay: () => { rollDay(); return { day: dayNum, bills: billsDue, hasanat }; },
