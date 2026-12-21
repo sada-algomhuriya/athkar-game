@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9.9';
+import * as THREE from './vendor/three.module.min.js?v=16.9.10';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2411,7 +2411,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9.9', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9.10', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2427,7 +2427,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9.9', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9.10', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2441,6 +2441,45 @@ async function loadAdhkar() {
 const audioReady = {};
 const narrator = new Audio();
 narrator.preload = 'auto';
+
+/* ------------------------------------------------------------------ */
+/* v16.9.10: الأذان — صوت واحد بس، مرة واحدة، وبيقف لوحده              */
+/* ------------------------------------------------------------------ */
+const adhanAudio = new Audio();
+adhanAudio.preload = 'auto';
+const ADHAN_MAX_MS = 90000;      /* سقف أمان: لو الملف معلّق يتقفل عند ٩٠ ثانية */
+const ADHAN_RANGE = 75;          /* أبعد من كده مفيش أذان خالص */
+let adhanActive = false;
+let adhanTimer = 0;
+let adhanStoppedAt = 0;
+let adhanPlays = 0;
+function adhanPlayerPos() {
+  return (mode === 'drive') ? carState.pos : walkState.pos;
+}
+function nearestMosqueDist() {
+  const p = adhanPlayerPos();
+  return Math.hypot(p.x - MOSQUE.x, p.z - MOSQUE.z);
+}
+function stopAdhan() {
+  if (adhanTimer) { clearTimeout(adhanTimer); adhanTimer = 0; }
+  if (!adhanActive && !adhanAudio.src) return;
+  adhanActive = false;
+  adhanStoppedAt = performance.now();
+  try { adhanAudio.onended = null; adhanAudio.onerror = null; } catch (e) {}
+  try { adhanAudio.pause(); adhanAudio.currentTime = 0; } catch (e) {}
+  try { adhanAudio.removeAttribute('src'); adhanAudio.load(); } catch (e) {}
+}
+function adhanStateNow() {
+  return {
+    active: adhanActive,
+    paused: adhanAudio.paused,
+    t: +(adhanAudio.currentTime || 0).toFixed(2),
+    src: (adhanAudio.src || '').split('/').pop(),
+    near: +nearestMosqueDist().toFixed(1),
+    audios: document.querySelectorAll('audio').length,
+    plays: adhanPlays,
+  };
+}
 let muted = false;
 let actx = null, engineOsc = null, engineGain = null, engineFilter = null;
 
@@ -2534,6 +2573,7 @@ function speakFallback(text) {
 }
 
 function playDhikrAudio(d) {
+  if (adhanActive) stopAdhan();
   stopNarration();
   if (muted) return;
   if (audioReady[d.id]) {
@@ -2814,7 +2854,7 @@ if (el.prayerGive) el.prayerGive.addEventListener('click', () => {
 el.muteBtn.addEventListener('click', () => {
   muted = !muted;
   el.muteIco.textContent = muted ? '🔇' : '🔊';
-  if (muted) stopNarration();
+  if (muted) { stopNarration(); stopAdhan(); }
   if (engineGain) engineGain.gain.value = 0;
 });
 
@@ -2908,6 +2948,7 @@ function refreshMenuLocks() {
 
 function goMenu() {
   refreshMenuLocks();
+  stopAdhan();
   stopNarration();
   if (el.card) el.card.classList.add('hidden');
   cardOpen = false;
@@ -3647,18 +3688,30 @@ function firePrayerInner() {
 }
 
 function playAdhan(name) {
-  stopNarration();
+  /* واحد بس في أي لحظة: لو فيه أذان شغّال، الأذان الجديد بيتلغي خالص */
+  if (adhanActive) return;
   if (muted) return;
-  if (audioReady['adhan']) {
-    narrator.src = 'audio/game-adhan.mp3';
-    const pr = narrator.play();
-    if (pr && pr.catch) pr.catch(() => speakFallback(`الله أكبر، حان وقت صلاة ${name}`));
-  } else {
-    speakFallback(`الله أكبر، الله أكبر، حان وقت صلاة ${name}`);
-  }
+  /* بعيد عن الجامع = مفيش أذان */
+  if (nearestMosqueDist() > ADHAN_RANGE) return;
+  /* استنى لحظة صغيرة بعد آخر أذان عشان ما يبقاش فيه صوتين ملزوقين */
+  if (performance.now() - adhanStoppedAt < 1500) return;
+  stopNarration();
+  if (!audioReady['adhan']) { speakFallback(`الله أكبر، حان وقت صلاة ${name}`); return; }
+  adhanActive = true;
+  adhanPlays++;
+  adhanAudio.volume = 0.85;
+  adhanAudio.src = 'audio/game-adhan.mp3';
+  try { adhanAudio.currentTime = 0; } catch (e) {}
+  adhanAudio.onended = () => stopAdhan();
+  adhanAudio.onerror = () => stopAdhan();
+  const pr = adhanAudio.play();
+  if (pr && pr.catch) pr.catch(() => stopAdhan());
+  if (adhanTimer) clearTimeout(adhanTimer);
+  adhanTimer = setTimeout(() => stopAdhan(), ADHAN_MAX_MS);
 }
 
 function enterMosque() {
+  stopAdhan();
   navMosque = false; navPoint = null; MM.key = '';
   window.__prayerPrevMode = (mode === 'walk' || mode === 'drive') ? mode : 'walk';
   fade(() => completePrayer('mosque'));
@@ -3702,7 +3755,6 @@ function completePrayer(place) {
     el.prayerDoneText.innerHTML = `تقبل الله<br>${starWord(starReward)} و${wordsFusha(ar(reward))} نقطة`;
     el.prayerDone.classList.remove('hidden');
     window.__prayerDoneAt = performance.now();
-    if (!muted) { try { const full = new Audio('audio/game-adhan-full.mp3'); full.volume = 0.9; full.play().catch(() => {}); } catch (e) {} }
     beep(660, 0.14, 'sine', 0.12);
     beep(880, 0.14, 'sine', 0.12, 0.14);
     beep(1170, 0.24, 'sine', 0.12, 0.28);
@@ -3713,7 +3765,7 @@ function completePrayer(place) {
 function closePrayerDone() {
   try {
     el.prayerDone.classList.add('hidden');
-    if (window.__lastPrayerPlace === 'mosque') { window.__lastPrayerPlace = null; setTimeout(() => { try { showCard('mosque-in'); } catch (e) {} }, 400); }
+    if (window.__lastPrayerPlace === 'mosque') { window.__lastPrayerPlace = null; stopAdhan(); setTimeout(() => { try { showCard('mosque-in'); } catch (e) {} }, 400); }
     window.__prayerDoneAt = 0;
     if (mode !== 'walk' && mode !== 'drive') mode = window.__prayerPrevMode === 'drive' ? 'drive' : 'walk';
     if (mode === 'drive') {
@@ -5153,6 +5205,7 @@ function frameBody() {
   else if (mode === 'walk') updateWalk(dt);
   else if (mode === 'room') updateRoom();
   updateOnboard(dt);
+  if (adhanActive && nearestMosqueDist() > ADHAN_RANGE + 25) stopAdhan();
   roadSafety();
   updateLife(dt);
   if (mode === 'room') {
@@ -5309,6 +5362,9 @@ window.__game = {
     walkState.pos.x = px; walkState.pos.z = pz; walkState.yaw = py; walkCamOff = po;
     return { checked: list.length, bad: out.length, slabs: slabs.length, sample: out.slice(0, 8) };
   },
+  adhan: () => adhanStateNow(),
+  enterMosqueNow: () => { try { enterMosque(); } catch (e) { return 'ERR ' + e.message; } return adhanStateNow(); },
+  stopAdhan: () => { stopAdhan(); return adhanStateNow(); },
   camPoseAt: (x, z, yaw) => { const o = walkCamOff; walkCamOff = 0; const q = walkCamPose(x, z, yaw, 0); walkCamOff = o; return { x: +q.x.toFixed(2), y: +q.y.toFixed(2), z: +q.z.toFixed(2) }; },
   camCheck: () => { const v = tmpV.set(avatar.position.x, 1.0, avatar.position.z).project(cam); const inside = pointInSolid(cam.position.x, cam.position.z, 0.05); return { ndc: { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2) }, inside, dist: +cam.position.distanceTo(avatar.position).toFixed(2), cam: { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) } }; },
   camPos: () => ({ x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) }),
