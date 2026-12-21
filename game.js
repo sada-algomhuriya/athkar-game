@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1.10';
+import * as THREE from './vendor/three.module.min.js?v=17.1.12';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2742,7 +2742,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1.10', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1.12', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2758,9 +2758,9 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1.10', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1.12', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
-      audioReady['adhan'] = false;   /* مفيش ملف أذان — الجرس المحايد بدله */
+      audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
   } catch (e) { audioReady['adhan'] = false; }
 }
@@ -4054,18 +4054,24 @@ function firePrayerInner() {
 }
 
 function playAdhan(name) {
-  /* مفيش صوت أذان: مفيش تسجيل مؤذن موثّق بترخيص واضح. بدله نغمة جرس محايدة + إشعار مكتوب */
+  if (adhanActive) return;
   if (muted) return;
   if (nearestMosqueDist() > ADHAN_RANGE) return;
   if (performance.now() - adhanStoppedAt < 1500) return;
   stopNarration();
-  try {
-    beep(880, 0.18, 'sine', 0.09);
-    beep(660, 0.24, 'sine', 0.085, 0.22);
-    beep(880, 0.3, 'sine', 0.07, 0.52);
-  } catch (e) {}
-  toast('حان الآن وقت صلاة ' + name, 3600);
+  if (!audioReady['adhan']) { toast('حان الآن وقت صلاة ' + name, 3200); return; }
+  adhanActive = true;
   adhanPlays++;
+  adhanAudio.volume = 0.85;
+  adhanAudio.src = 'audio/game-adhan.mp3';
+  try { adhanAudio.currentTime = 0; } catch (e) {}
+  adhanAudio.onended = () => stopAdhan();
+  adhanAudio.onerror = () => stopAdhan();
+  const pr = adhanAudio.play();
+  if (pr && pr.catch) pr.catch(() => stopAdhan());
+  if (adhanTimer) clearTimeout(adhanTimer);
+  adhanTimer = setTimeout(() => stopAdhan(), ADHAN_MAX_MS);
+  toast('حان الآن وقت صلاة ' + name, 3200);
 }
 
 function enterMosque() {
@@ -4161,8 +4167,7 @@ function prayerTimeUp() {
       clockMin = Math.max(clockMin, PRAYERS[wasIdx].at + 6);
       if (!save.missed[key]) {
         save.missed[key] = 1;
-        /* مفيش أي خصم على عبادة فايتة — تنبيه لطيف بس */
-        toast('صلاة ' + nm + ' مستنياك — ' + (isGirl() ? 'صلي في أوضتك' : 'فين الجامع؟'), 2600);
+        score(-10, 'الصلاة', (np) => 'فوتت صلاة ' + nm + ' — خصم ' + ar(10) + ' نقاط · الصلاة فريضة، ولسه تقدر تصليها دلوقتي');
       } else {
         toast('صلاة ' + nm + ' مستنياك — ' + (isGirl() ? 'صلي في أوضتك' : 'فين الجامع؟'), 2200);
       }
