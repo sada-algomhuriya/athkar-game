@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.0';
+import * as THREE from './vendor/three.module.min.js?v=17.0.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -1131,6 +1131,39 @@ function desertChunk(ci, cj, key, rand) {
       push(solid, new THREE.SphereGeometry(1, 8, 6), 0x9b9284, rx, 0.35, rz, 0);
       solid[solid.length - 1].geo.scale(1.6 + rand() * 1.4, 1.1 + rand(), 1.4 + rand());
     }
+    /* ---------- نقطة الوصول: واحة صغيرة (نخيل + خيمة + جمل كرتوني) ---------- */
+    const ax = ox + 32, az = oz + 18;
+    const palmAt = (px, pz, hh) => {
+      cyl(solid, 0x9c7a4a, px, hh / 2, pz, 0.26, hh);
+      for (let q = 0; q < 6; q++) {
+        const a = (q / 6) * Math.PI * 2;
+        const leaf = new THREE.ConeGeometry(0.64, 3.7, 4);
+        leaf.rotateZ(Math.PI / 2.4); leaf.rotateY(a);
+        push(solid, leaf, 0x3f8a3d, px + Math.cos(a) * 1.2, hh + 0.05, pz + Math.sin(a) * 1.2, 0);
+      }
+      sph(solid, 0xb98a3f, px + 0.25, hh - 0.4, pz, 0.33);
+    };
+    palmAt(ax - 5, az + 7, 6.4);
+    palmAt(ax + 2.6, az + 10.5, 5.6);
+    palmAt(ax - 1.6, az + 15, 7.1);
+    palmAt(ax - 9.5, az + 11, 5.2);
+    /* خيمة بدوية */
+    box(solid, 0xf0e2c8, ax + 7.5, 1.2, az + 13.5, 4.8, 2.4, 4.4);
+    push(solid, new THREE.ConeGeometry(3.7, 1.9, 4), 0xc96f4a, ax + 7.5, 3.3, az + 13.5, Math.PI / 4);
+    box(solid, 0x8a5a34, ax + 7.5, 0.6, az + 15.8, 1.2, 1.2, 0.12);
+    /* جمل كرتوني بسيط */
+    const cx0 = ax - 10.5, cz0 = az + 19;
+    box(solid, 0xd9b06a, cx0, 1.78, cz0, 2.3, 1.05, 0.95);
+    sph(solid, 0xd9b06a, cx0 - 0.1, 2.5, cz0, 0.6);
+    box(solid, 0xd9b06a, cx0 + 1.3, 2.28, cz0, 0.55, 1.5, 0.5);
+    box(solid, 0xcaa15f, cx0 + 1.42, 3.12, cz0, 0.98, 0.5, 0.46);
+    box(solid, 0xb08a4e, cx0 - 1.35, 2.1, cz0, 0.35, 0.7, 0.35);
+    [[-0.78, 0.34], [-0.78, -0.34], [0.78, 0.34], [0.78, -0.34]].forEach(([lx, lz]) => {
+      cyl(solid, 0xcaa15f, cx0 + lx, 0.62, cz0 + lz, 0.16, 1.24);
+    });
+    /* تل صخري صغير أقرب للوصول */
+    push(solid, new THREE.ConeGeometry(9, 7, 6), 0xc2a479, ax - 20, 3.5, az + 24, 0.4);
+    push(solid, new THREE.ConeGeometry(6, 4.4, 6), 0xb09367, ax - 13, 2.2, az + 27, 0.9);
   }
   for (let k = 0; k < 3; k++) {
     const px = ox - 34 + rand() * 68, pz = oz - 34 + rand() * 68;
@@ -2678,7 +2711,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.0', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.0.1', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2694,7 +2727,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.0', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.0.1', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
