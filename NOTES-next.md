@@ -126,3 +126,13 @@
 - Side-search fallback (when the space behind the player is a wall): 12 angles x 3 radii, requires both a free point AND a clear line to the player; last resort is straight above the player.
 - Verification: camAudit() over 460 positions (rings around mosque, home, school, cinema + all 12 services) -> 0 bad (camera outside every collider, no slab within 1.15m above it). Walked under the school canopy with real key input.
 - Hooks: camSnap(), camCheck(), camAudit(list), collidersAt(x,z,pad), services().
+
+## v16.9.8 (2026-12-21 02:38) — أول ٣٠ ثانية + نعومة + تفاصيل شارع
+- شاشة البداية اتبسّطت: اسم + سطر هدف واحد + زرار كبير «يلا نلعب» + زرارين صغيرين (تحدي الأذكار / إعدادات). الطور الحر بيدخل على طول من غير شاشة شرح.
+- تعليم أول ٣٠ ثانية (onb): نجمة على ٤٫٢م قدام الولد + حلقة على الأرض + سهم فوقها + شريط هدف فوق «روح للنجمة» + إيد صغيرة بتدوس على ▲. أول ما يوصل: +٣ نقاط خير + رنة + ومضة حلقة + رسالة ٤٫٢ ثانية، وبعدها الهدف يتحول للعربية «اركب العربية» مع إيد على الزرار الكبير. أي حركة أو رُكوب = خلص التعليم، وبيتسجل save.onb.
+- سهم على طرف الشاشة بيودّي على الهدف لما يبقى بره الكادر (projection + زاوية).
+- الكاميرا في أول اللحظة بتختار اتجاه يقف فيه الكاميرا ورا الولد (onbFaceCamera) بدل ما تبقى جنبه.
+- مشي ناعم: walkVel/walkTurnVel بيتدرّجوا (dt*9 / dt*11)، ميل بسيط في الجسم مع اللف، والـbob بيتناسب مع السرعة.
+- دخول البيت: الكاميرا بتدخل بحركة انسياب (setRoomView(v, glide)) بدل ما تنط.
+- تفاصيل الشارع: أصص زرع على الرصيف كل ٢٦م (من غير كوليدر ولا أي سطح — مش بتعمل عائق للكاميرا).
+- تحقق: camAudit على ٦٦٤ نقطة → ٠ مشاكل، صفر أخطاء كونسول.

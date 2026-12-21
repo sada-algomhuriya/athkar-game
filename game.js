@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9.7';
+import * as THREE from './vendor/three.module.min.js?v=16.9.8';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -37,6 +37,8 @@ const el = {
   qText: $('qText'), qOptions: $('qOptions'), quizExit: $('quizExit'),
   result: $('result'), resTitle: $('resTitle'), resText: $('resText'),
   resAgain: $('resAgain'), resHome: $('resHome'), fade: $('fade'),
+  playNow: $('playNow'), playQuiz: $('playQuiz'), moreBtn: $('moreBtn'), moreOpts: $('moreOpts'),
+  goalBar: $('goalBar'), hintHand: $('hintHand'), goalArrow: $('goalArrow'),
 };
 
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
@@ -929,6 +931,28 @@ const homeArrow = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 4), mat(0xf2d4
 homeArrow.position.set(HOME.x, 8.6, HOME.doorZ + 0.2);
 homeArrow.rotation.x = Math.PI;
 world.add(homeArrow);
+
+/* ---------- v16.9.8: أصص زرع على الرصيف (تفاصيل من غير عوائق) ---------- */
+(function streetPlanters() {
+  const seen = new Set();
+  const potY = 0.26;
+  ROADS.forEach((v) => {
+    for (let k = -CITY + 13; k <= CITY - 13; k += 26) {
+      [[v + 6.35, k], [v - 6.35, k], [k, v + 6.35], [k, v - 6.35]].forEach(([x, z]) => {
+        const key = Math.round(x / 2) + ':' + Math.round(z / 2);
+        if (seen.has(key)) return;
+        if (treeSpots.some(([tx, tz]) => Math.abs(tx - x) < 3.4 && Math.abs(tz - z) < 3.4)) return;
+        if (Math.abs(x - HOME.x) < 9 && Math.abs(z - HOME.z) < 12) return;
+        if (Math.abs(x - MOSQUE.x) < 9 && Math.abs(z - MOSQUE.z) < 11) return;
+        seen.add(key);
+        cyl(solidParts, 0xb0764f, x, potY + 0.24, z, 0.27, 0.48);
+        cyl(solidParts, 0xc98d61, x, potY + 0.5, z, 0.3, 0.07);
+        sph(solidParts, 0x4f9d4a, x, potY + 0.74, z, 0.32);
+        sph(solidParts, 0x6fbf5f, x + 0.11, potY + 0.88, z - 0.08, 0.18);
+      });
+    }
+  });
+})();
 
 const solidMesh = new THREE.Mesh(mergeParts(solidParts), solidMat);
 solidMesh.castShadow = true; solidMesh.receiveShadow = true;
@@ -2387,7 +2411,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9.7', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9.8', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2403,7 +2427,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9.7', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9.8', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2608,6 +2632,7 @@ let actionFn = null;
 const keys = { gas: false, brake: false, left: false, right: false, up: false, down: false };
 const carState = { pos: new THREE.Vector3(HOME.x, 0, HOME.z + 9.5), yaw: 0, speed: 0, alt: 0 };
 const walkState = { pos: new THREE.Vector3(HOME.x + 2.7, 0, HOME.z + 9.5), yaw: -0.7 };
+let walkVel = 0, walkTurnVel = 0;
 let walkCamOff = 0;
 const CAM_DIST = 5.8;
 const CAM_OFFS = [0, 0.34, -0.34, 0.68, -0.68, 1.0, -1.0, 1.3, -1.3, 1.55, -1.55];
@@ -2846,6 +2871,15 @@ el.introStart.addEventListener('click', () => {
   else if (m === 'quiz') startQuiz();
 });
 el.introBack.addEventListener('click', () => goMenu());
+if (el.playNow) el.playNow.addEventListener('click', () => { initAudio(); beep(700, 0.1, 'triangle', 0.11); startFree(); });
+if (el.playQuiz) el.playQuiz.addEventListener('click', () => {
+  initAudio(); beep(560, 0.05, 'triangle', 0.06);
+  el.introTitle.textContent = INTRO.quiz.title;
+  el.introList.innerHTML = INTRO.quiz.lines.map((l) => `<li>${l}</li>`).join('');
+  el.intro.dataset.mode = 'quiz';
+  showScreen('intro');
+});
+if (el.moreBtn) el.moreBtn.addEventListener('click', () => { initAudio(); beep(520, 0.04, 'triangle', 0.05); el.moreOpts.classList.toggle('hidden'); });
 el.quizExit.addEventListener('click', () => goMenu());
 el.resHome.addEventListener('click', () => goMenu());
 el.resAgain.addEventListener('click', () => startQuiz());
@@ -2898,7 +2932,193 @@ function forcePlayable() {
   } catch (e) {}
 }
 
+/* ------------------------------------------------------------------ */
+/* v16.9.8: أول ٣٠ ثانية — هدف واضح وإيد بتعلّم                       */
+/* ------------------------------------------------------------------ */
+const onb = { active: false, step: 0, t: 0, stepAt: 0, flash: 0, target: new THREE.Vector3(), spot: null, handTimer: null };
+const onbTmp = new THREE.Vector3();
+const onbMarker = (() => {
+  const g = new THREE.Group();
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0),
+    new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xd39a00, emissiveIntensity: 1.05, roughness: 0.25, metalness: 0.3 }));
+  star.position.y = 2.15;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.07, 8, 26),
+    new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.9 }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.09;
+  const arw = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.56, 4),
+    new THREE.MeshStandardMaterial({ color: 0xf2d472, emissive: 0x6b5310, emissiveIntensity: 0.7 }));
+  arw.rotation.x = Math.PI;
+  arw.position.y = 3.05;
+  g.add(star, ring, arw);
+  g.visible = false;
+  world.add(g);
+  return { g, star, ring, arw };
+})();
+
+function setGoal(txt, ico) {
+  if (!el.goalBar) return;
+  if (!txt) {
+    el.goalBar.classList.add('hidden');
+    document.body.classList.remove('goalOn');
+    if (el.goalArrow) el.goalArrow.classList.add('hidden');
+    return;
+  }
+  el.goalBar.innerHTML = (ico ? `<span class="gi">${ico}</span>` : '') + `<span>${arDigits(fem(txt))}</span>`;
+  el.goalBar.classList.remove('hidden');
+  document.body.classList.add('goalOn');
+}
+function showHand(sel) {
+  const h = el.hintHand;
+  if (!h) return;
+  const t = typeof sel === 'string' ? document.querySelector(sel) : sel;
+  if (!t || t.classList.contains('hidden')) { hideHand(); return; }
+  const r = t.getBoundingClientRect();
+  if (!r.width) { hideHand(); return; }
+  h.style.left = Math.round(r.left + r.width / 2) + 'px';
+  h.style.top = Math.round(r.top - 2) + 'px';
+  h.dataset.for = typeof sel === 'string' ? sel : '';
+  h.classList.remove('hidden');
+}
+function hideHand() {
+  if (el.hintHand) el.hintHand.classList.add('hidden');
+  clearTimeout(onb.handTimer);
+}
+function onbPickSpot() {
+  const px = walkState.pos.x, pz = walkState.pos.z;
+  for (const off of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7]) {
+    for (const d of [4.2, 3.6, 5.2, 6.0]) {
+      const a = walkState.yaw + off;
+      const x = px + Math.sin(a) * d, z = pz + Math.cos(a) * d;
+      if (pointInSolid(x, z, 0.9)) continue;
+      if (camRayT(px, pz, x, z, 0.45) < 0.9) continue;
+      return { x, z };
+    }
+  }
+  return { x: px + Math.sin(walkState.yaw) * 4, z: pz + Math.cos(walkState.yaw) * 4 };
+}
+function onbFaceCamera() {
+  /* نختار اتجاه يقف فيه الكاميرا ورا الولد (مش جنبه) عشان أول نظرة تبقى واضحة */
+  const px = walkState.pos.x, pz = walkState.pos.z;
+  let best = walkState.yaw, bestScore = 1e9;
+  for (const dy of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.6, -1.6, 2.1, -2.1, 2.7, -2.7]) {
+    const y = walkState.yaw + dy;
+    const pose = walkCamPose(px, pz, y, 0.016);
+    const bx = Math.sin(y), bz = Math.cos(y);
+    const vx = pose.x - px, vz = pose.z - pz;
+    const L = Math.hypot(vx, vz) || 1;
+    const off = Math.acos(clamp(-(vx * bx + vz * bz) / L, -1, 1));
+    const sx = px + bx * 4.2, sz = pz + bz * 4.2;
+    const free = !pointInSolid(sx, sz, 0.9) && camRayT(px, pz, sx, sz, 0.45) > 0.9;
+    const score = off + (free ? 0 : 4) + Math.abs(dy) * 0.35;
+    if (score < bestScore) { bestScore = score; best = y; }
+  }
+  return best;
+}
+function startOnboard() {
+  onb.active = true; onb.step = 1; onb.t = 0; onb.flash = 0; onb.stepAt = performance.now();
+  walkState.yaw = onbFaceCamera();
+  avatar.rotation.y = walkState.yaw;
+  onb.spot = onbPickSpot();
+  onb.target.set(onb.spot.x, 0, onb.spot.z);
+  onbMarker.g.position.set(onb.spot.x, 0, onb.spot.z);
+  onbMarker.star.visible = true;
+  onbMarker.ring.visible = true;
+  onbMarker.ring.material.opacity = 0.9;
+  onbMarker.arw.visible = true;
+  onbMarker.g.visible = true;
+  if (missionMarker) missionMarker.visible = false;
+  setAction(null);
+  setGoal('روح للنجمة', '⭐');
+  onb.handShown = false;
+  onb.handTimer = setTimeout(() => { if (onb.step === 1) hideHand(); }, 16000);
+  snapWalkCam();
+}
+function onbStep1Done() {
+  if (onb.step !== 1) return;
+  onb.step = 2;
+  onb.stepAt = performance.now();
+  onb.flash = 0.65;
+  hideHand();
+  try { beep(1040, 0.09, 'sine', 0.1); setTimeout(() => beep(1340, 0.12, 'sine', 0.09), 110); } catch (e) {}
+  score(3, '', 'كسبت ٣ نقاط خير — أول نجمة');
+  toast('كسبت ٣ نقاط خير — أول نجمة', 4200);
+  onbMarker.star.visible = false;
+  onbMarker.arw.visible = true;
+  onbMarker.g.position.set(car.position.x, 0, car.position.z);
+  onb.target.set(car.position.x, 0, car.position.z);
+  setGoal('اركب العربية');
+  if (el.goalBar) el.goalBar.dataset.txt = 'اركب العربية';
+  setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle);
+  onb.handShown = false;
+  onb.handTimer = setTimeout(() => { if (onb.step === 2) hideHand(); }, 14000);
+}
+function onbFinish() {
+  if (!onb.active) return;
+  onb.active = false; onb.step = 0;
+  onbMarker.g.visible = false;
+  hideHand();
+  setGoal(null);
+  if (missionMarker) missionMarker.visible = true;
+  save.onb = 1;
+  persist();
+  toast('تمام! دلوقتي امشي في المدينة واتعلم ذكر جديد', 2400);
+}
+function updateOnboard(dt) {
+  if (!onb.active) return;
+  onb.t += dt;
+  const b = Math.sin(onb.t * 2.4);
+  onbMarker.star.position.y = 2.15 + b * 0.12;
+  onbMarker.star.rotation.y += dt * 1.6;
+  onbMarker.arw.position.y = 3.05 + b * 0.18;
+  onbMarker.arw.rotation.y += dt * 1.1;
+  if (onb.flash > 0) {
+    onb.flash = Math.max(0, onb.flash - dt);
+    const k = 1 - onb.flash / 0.65;
+    onbMarker.ring.visible = true;
+    onbMarker.ring.scale.setScalar(1 + k * 2.6);
+    onbMarker.ring.material.opacity = 0.9 * (1 - k);
+    if (onb.flash === 0) { onbMarker.ring.visible = false; onbMarker.ring.scale.setScalar(1); onbMarker.ring.material.opacity = 0.9; }
+  } else {
+    onbMarker.ring.scale.setScalar(1 + b * 0.05);
+  }
+  /* سهم على طرف الشاشة بيودّي على الهدف لو مش باين */
+  if (el.goalArrow && mode !== 'room') {
+    const v = onbTmp.set(onb.target.x, 1.4, onb.target.z).project(cam);
+    const onScreen = v.z < 1 && Math.abs(v.x) < 0.82 && Math.abs(v.y) < 0.72;
+    if (onScreen) el.goalArrow.classList.add('hidden');
+    else {
+      let ax = v.x, ay = v.y;
+      if (v.z > 1) { ax = -ax; ay = -ay; }
+      const ang = Math.atan2(ax, ay);
+      const R = Math.min(window.innerWidth, window.innerHeight);
+      el.goalArrow.style.left = Math.round(window.innerWidth / 2 + Math.sin(ang) * R * 0.36) + 'px';
+      el.goalArrow.style.top = Math.round(window.innerHeight / 2 - Math.cos(ang) * R * 0.3) + 'px';
+      el.goalArrow.style.transform = `translate(-50%,-50%) rotate(${ang}rad)`;
+      el.goalArrow.classList.remove('hidden');
+    }
+  }
+  if (onb.step === 1) {
+    if (!onb.handShown && !el.walkPad.classList.contains('hidden')) { onb.handShown = true; showHand('#walkPad .up'); }
+    if (mode === 'walk' && Math.hypot(walkState.pos.x - onb.target.x, walkState.pos.z - onb.target.z) < 1.6) onbStep1Done();
+  } else if (onb.step === 2) {
+    const btnOn = !el.actionBtn.classList.contains('hidden');
+    if (!onb.handShown && performance.now() - onb.stepAt > 900 && btnOn) { onb.handShown = true; showHand('#actionBtn'); }
+    if (!btnOn && el.hintHand && el.hintHand.dataset.for === '#actionBtn') hideHand();
+    const far = Math.hypot(walkState.pos.x - car.position.x, walkState.pos.z - car.position.z) > 6;
+    const wantGoal = far ? 'ارجع للعربية' : 'اركب العربية';
+    if (el.goalBar && el.goalBar.dataset.txt !== wantGoal) { el.goalBar.dataset.txt = wantGoal; setGoal(wantGoal); }
+    onbMarker.g.position.set(car.position.x, 0, car.position.z);
+    onb.target.set(car.position.x, 0, car.position.z);
+    if (performance.now() - onb.stepAt > 100000) onbFinish();
+  }
+}
+
 function startFree() {
+  /* لسه أول مرة؟ (بنحسبها قبل ما المهام تتسجّل في الحفظ) */
+  const freshKid = !save.onb && !save.seenPlay;
+  save.seenPlay = 1;
+  persist();
   forcePlayable();
   renderMissions();
   placeMissionMarker();
@@ -2916,8 +3136,11 @@ function startFree() {
   car.rotation.y = 0;
   avatar.visible = true;
   placeAvatar();
-  setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle);
-  toast('دوس «اركب» واقرأ دعاء الركوب', 2400);
+  if (freshKid) startOnboard();
+  else {
+    setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle);
+    toast('دوس «اركب» واقرأ دعاء الركوب', 2400);
+  }
 }
 
 function enterHome() {
@@ -2928,7 +3151,7 @@ function enterHome() {
     el.controls.classList.add('hidden');
     el.homeLabel.classList.add('hidden');
     roomAvatar.visible = true;
-    setRoomView('bedroom');
+    setRoomView('bedroom', true);
     setAction('غيّر هدومك', changeClothes);
     showCard('home-salam', { label: 'اتفرج على البيت' });
   });
@@ -3060,7 +3283,7 @@ const ROOM_AVATAR = {
   kitchen: [9.2, -0.6],
   bath: [1.35, 2.3],
 };
-function setRoomView(v) {
+function setRoomView(v, glide) {
   if (v !== 'roof' && !ROOM_VIEWS[v]) v = 'living';
   roomView = v;
   document.querySelectorAll('#roomNav button').forEach((b) => {
@@ -3079,8 +3302,13 @@ function setRoomView(v) {
   roomTarget.look.set(c.look[0], c.look[1], c.look[2]);
   roomCam.fov = (v === 'bath') ? 68 : 60;
   roomCam.updateProjectionMatrix();
-  roomCam.position.copy(roomTarget.pos);
-  if (typeof roomLookNow !== 'undefined') { roomLookNow.copy(roomTarget.look); roomCam.lookAt(roomLookNow); }
+  if (glide) {
+    roomCam.position.set(c.pos[0] * 0.92, c.pos[1] + 1.15, c.pos[2] + 2.9);
+    if (typeof roomLookNow !== 'undefined') { roomLookNow.set(c.look[0], c.look[1] + 0.35, c.look[2]); roomCam.lookAt(roomLookNow); }
+  } else {
+    roomCam.position.copy(roomTarget.pos);
+    if (typeof roomLookNow !== 'undefined') { roomLookNow.copy(roomTarget.look); roomCam.lookAt(roomLookNow); }
+  }
   roomAvatar.visible = true;
   const av = ROOM_AVATAR[v] || [0, 0];
   roomAvatar.position.set(av[0], v === 'bath' ? -40 : 0, av[1]);
@@ -3304,6 +3532,7 @@ function swapVehicle() {
 }
 
 function enterVehicle() {
+  if (onb.active && onb.step === 2) onbFinish();
   avatar.visible = false;
   animateDoor(false);
   mode = 'drive';
@@ -3793,7 +4022,7 @@ function notePress(k) {
 }
 document.querySelectorAll('#controls .btn, #walkPad .btn').forEach((btn) => {
   const k = btn.dataset.k;
-  const on = (e) => { if (e && e.cancelable) e.preventDefault(); initAudio(); keys[k] = true; btn.classList.add('on'); notePress(k); };
+  const on = (e) => { if (e && e.cancelable) e.preventDefault(); initAudio(); keys[k] = true; btn.classList.add('on'); notePress(k); if (onb.active) hideHand(); };
   const off = (e) => { if (e && e.cancelable) e.preventDefault(); keys[k] = false; btn.classList.remove('on'); runAt[k] = 0; };
   btn.addEventListener('touchstart', on, { passive: false });
   btn.addEventListener('touchend', off, { passive: false });
@@ -4175,17 +4404,25 @@ function updateWalk(dt) {
   const SPEED = (running ? 6.8 : 3.6) * tired, TURN = running ? 3.1 : 2.5;
   const fwd = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
   const turn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
-  if (turn !== 0) walkState.yaw += turn * TURN * dt;
-  if (fwd !== 0) {
-    walkState.pos.x += Math.sin(walkState.yaw) * fwd * SPEED * dt;
-    walkState.pos.z += Math.cos(walkState.yaw) * fwd * SPEED * dt;
+  /* v16.9.8: مشي ولف ناعمين — سرعة ولف بيتدرّجوا بدل ما يبدأوا فجأة */
+  walkVel += (fwd * SPEED - walkVel) * Math.min(1, dt * 9);
+  walkTurnVel += (turn * TURN - walkTurnVel) * Math.min(1, dt * 11);
+  if (Math.abs(walkVel) < 0.03) walkVel = 0;
+  if (Math.abs(walkTurnVel) < 0.02) walkTurnVel = 0;
+  if (walkTurnVel !== 0) walkState.yaw += walkTurnVel * dt;
+  if (walkVel !== 0) {
+    walkState.pos.x += Math.sin(walkState.yaw) * walkVel * dt;
+    walkState.pos.z += Math.cos(walkState.yaw) * walkVel * dt;
     resolveCollisions(walkState.pos, 0.55);
   }
+  const moving = Math.abs(walkVel) > 0.25;
   const nowMs = performance.now();
-  if (fwd !== 0 && nowMs - lastStep > (running ? 170 : 340)) { lastStep = nowMs; noiseBurst(0.07, running ? 820 : 620, 1.6, 0.03); }
-  const bob = fwd !== 0 ? Math.abs(Math.sin(nowMs / (running ? 105 : 170))) * (running ? 0.11 : 0.06) : 0.01;
+  if (moving && nowMs - lastStep > (running ? 170 : 340)) { lastStep = nowMs; noiseBurst(0.07, running ? 820 : 620, 1.6, 0.03); }
+  const bobAmp = (running ? 0.11 : 0.06) * Math.min(1, Math.abs(walkVel) / SPEED);
+  const bob = moving ? Math.abs(Math.sin(nowMs / (running ? 105 : 170))) * bobAmp : 0.01;
   avatar.position.set(walkState.pos.x, bob, walkState.pos.z);
   avatar.rotation.y = walkState.yaw;
+  avatar.rotation.z = -walkTurnVel * 0.035;
 
   const pose = walkCamPose(walkState.pos.x, walkState.pos.z, walkState.yaw, dt);
   cam.position.lerp(tmpV.set(pose.x, pose.y, pose.z), 1 - Math.pow(0.0008, dt));
@@ -4215,6 +4452,14 @@ function nearestPed(p) {
 }
 function updatePrompts(p, slow) {
   if (cardOpen || mode === 'paused' || mode === 'prayer' || mode === 'room') return;
+  if (onb.active) {
+    if (onb.step === 1) { if (actionFn) setAction(null); return; }
+    const dCar = Math.hypot(p.x - carState.pos.x, p.z - carState.pos.z);
+    if (dCar < 4.6) {
+      if (actionFn !== enterVehicle) setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle);
+    } else if (actionFn) setAction(null);
+    return;
+  }
   if (mode === 'drive') {
     /* وانت سايق مفيش أزرار مشي تبان — بس زرار انزل */
     if (actionFn) setAction(null);
@@ -4907,6 +5152,7 @@ function frameBody() {
   if (mode === 'drive' && !accident.on) updateDrive(dt);
   else if (mode === 'walk') updateWalk(dt);
   else if (mode === 'room') updateRoom();
+  updateOnboard(dt);
   roadSafety();
   updateLife(dt);
   if (mode === 'room') {
@@ -5206,5 +5452,7 @@ window.__game = {
   save: () => save,
   setVehicle: (v) => { if (v !== activeVehicle) swapVehicle(); },
   setRoomView: (v) => setRoomView(v),
+  onb: () => ({ active: onb.active, step: onb.step, target: { x: onb.target.x, z: onb.target.z }, goal: el.goalBar && !el.goalBar.classList.contains('hidden') ? el.goalBar.textContent : null, hand: el.hintHand && !el.hintHand.classList.contains('hidden') ? el.hintHand.dataset.for : null, done: !!save.onb }),
+  goal: (txt) => { setGoal(txt || null, '⭐'); return true; },
   roomPos: () => ({ x: roomCam.position.x, y: roomCam.position.y, z: roomCam.position.z }),
 };

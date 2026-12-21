@@ -269,6 +269,32 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   background:#080b12;color:#c9a227;font-size:18px;font-weight:800;text-align:center;padding:30px}
 @media (orientation:landscape) and (max-height:460px){ #rotate{display:flex} }
 
+/* ---------- v16.9.8: هدف واضح + إيد بتعلّم ---------- */
+#start .goalLine{font-size:20px;font-weight:800;line-height:1.45;margin:8px 0 14px;color:#f4f6fa;
+  max-width:min(520px,88vw);text-align:center}
+#playNow{width:min(430px,88vw);font-size:23px;padding:17px 18px;border-radius:20px;letter-spacing:.2px}
+#start .rowBtns.small{display:flex;gap:10px;margin-top:12px;justify-content:center;flex-wrap:wrap}
+#moreOpts{display:flex;flex-direction:column;gap:8px;margin-top:10px;align-items:center}
+#goalBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translateX(-50%);
+  z-index:23;background:linear-gradient(180deg,#2b3752,#1a2236);color:#ffe9a8;border:2px solid #c9a227;
+  border-radius:16px;padding:9px 15px;font-size:17px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.38);
+  display:flex;align-items:center;gap:8px;max-width:90vw;text-align:center;line-height:1.3}
+#goalBar .gi{font-size:19px;line-height:1}
+body.goalOn #toast{top:calc(env(safe-area-inset-top,0px) + 114px)}
+#goalArrow{position:fixed;z-index:40;width:42px;height:42px;left:50%;top:50%;pointer-events:none;
+  transform:translate(-50%,-50%) rotate(0deg);filter:drop-shadow(0 3px 7px rgba(0,0,0,.45));
+  animation:arrowPulse 1s ease-in-out infinite}
+#goalArrow.hidden{display:none}
+@keyframes arrowPulse{0%,100%{opacity:.95}50%{opacity:.55}}
+#hintHand{position:fixed;z-index:31;pointer-events:none;transform:translate(-50%,-100%);
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.45));animation:handTap 1.15s ease-in-out infinite}
+#hintHand.hidden{display:none}
+@keyframes handTap{0%,100%{transform:translate(-50%,-100%)}45%{transform:translate(-50%,calc(-100% + 11px)) scale(.93)}}
+#hintHand .tapRing{position:absolute;left:50%;bottom:-4px;width:24px;height:24px;margin-left:-12px;border-radius:50%;
+  border:2px solid rgba(255,220,120,.85);animation:ringPulse 1.15s ease-out infinite}
+@keyframes ringPulse{0%{transform:scale(.35);opacity:.95}75%{transform:scale(1.7);opacity:0}100%{opacity:0}}
+.btn:active{filter:brightness(1.2)}
+
 #hospital{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:14px;background:rgba(8,12,20,.86);text-align:center;padding:28px}
 #hospital .hIco{width:96px;height:96px;border-radius:24px;background:linear-gradient(180deg,#f4f7fa,#cfd8e3);
@@ -452,7 +478,17 @@ body.panelOn #toast{z-index:96}
   </div>
 </div>
 
+<div id="goalBar" class="hidden"></div>
+<div id="goalArrow" class="hidden"><svg viewBox="0 0 24 24" width="42" height="42"><path d="M12 2.5l7.6 9.6h-4.6v9.4H9v-9.4H4.4z" fill="#ffd54a" stroke="#8a6a1f" stroke-width="1.5" stroke-linejoin="round"/></svg></div>
 <div id="toast"></div>
+<div id="hintHand" class="hidden" aria-hidden="true">
+  <svg viewBox="0 0 44 54" width="42" height="50" fill="none">
+    <path d="M20.5 3.5c-3.9 0-7 3.1-7 7v13.2h-2.6c-2.1 0-3.7 1.7-3.7 3.8 0 .8.2 1.5.7 2.2l5.3 8.4c1.6 2.5 4.3 4 7.2 4h7.4c4.6 0 8.3-3.7 8.3-8.3V19c0-2.5-2-4.5-4.5-4.5-.8 0-1.6.2-2.2.6v-2c0-2.5-2-4.5-4.5-4.5-.7 0-1.4.2-2 .5v-1.6c0-3.9-3.1-7-7-7z"
+      fill="#ffd98a" stroke="#8a6a1f" stroke-width="2.1" stroke-linejoin="round"/>
+    <path d="M13.5 23.7v-6.2M20.5 20v-6M27.5 21v-6" stroke="#c99a3a" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+  </svg>
+  <i class="tapRing"></i>
+</div>
 
 <div id="prayerBar" class="hidden">
   <span class="pt" id="prayerText">حان وقت الصلاة</span>
@@ -491,38 +527,24 @@ body.panelOn #toast{z-index:96}
   </div>
 </div>
 
-<!-- بداية اللعبة: اختيار الطور -->
+<!-- بداية اللعبة -->
 <div id="start" class="screen">
   <h1>سلام <b>سيتي</b></h1>
   <div id="credits">
     <span class="ar">تصميم وبرمجة: محمد حسن — صدى الجمهورية</span>
     <span class="en">Designed &amp; developed by Mohamed Hassan — Sada Al-Gomhouriya</span>
   </div>
-  <p>سوّق في المدينة، اجمع النجوم، واتعلم الذكر في وقته — من غير أي عنف.</p>
-  <div id="modeList">
-    <button class="modeBtn" data-mode="free">
-      <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="#f2d472" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 16v-3l2-5h14l2 5v3"/><path d="M3 16h18"/><circle cx="7.5" cy="17.5" r="1.6"/><circle cx="16.5" cy="17.5" r="1.6"/><path d="M5 8h14"/></svg></span>
-      <span class="mt"><b>طور حر</b><span>سوّق في الحي واتعلم الأذكار</span></span>
-    </button>
-    <button class="modeBtn" data-mode="quiz">
-      <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="#f2d472" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2 1-1.2 1.9"/><circle cx="12" cy="17.2" r="0.9" fill="#f2d472" stroke="none"/></svg></span>
-      <span class="mt"><b>تحدّي الأذكار</b><span>إيه الذكر اللي تقوله لما…؟</span></span>
-    </button>
-    <button class="modeBtn soon" data-mode="race">
-      <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="#9aa7b8" stroke-width="1.8" stroke-linecap="round"><path d="M6 21V3"/><path d="M6 4h11l-2.5 3.5L17 11H6"/></svg></span>
-      <span class="mt"><b>سباق النجوم</b><span>مسار ووقت ونجوم</span></span>
-      <span class="badge">قريبًا</span>
-    </button>
-    <button class="modeBtn soon" data-mode="chase">
-      <span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="#9aa7b8" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="9" rx="6" ry="7"/><path d="M12 16c0 2-1 3-1 5"/></svg></span>
-      <span class="mt"><b>مطاردة لطيفة</b><span>اجمع الحاجات ووصل بيتك</span></span>
-      <span class="badge">قريبًا</span>
-    </button>
+  <p class="goalLine">امشي في المدينة، واتعلم ذكر جديد في وقته</p>
+  <button id="playNow" class="primary">يلا نلعب</button>
+  <div class="rowBtns small">
+    <button id="playQuiz" class="ghostBtn">تحدّي الأذكار</button>
+    <button id="moreBtn" class="ghostBtn">إعدادات</button>
   </div>
-  <div id="playHint">اختر طور عشان تبدأ</div>
-  <button id="qualityBtn">جودة الجرافيك: عالية</button>
-  <button id="genderSwitch" class="ghostBtn">الشخصية: <b id="genderNow">ولد</b> — غيّرها</button>
-  <button id="ramadanBtn" class="ghostBtn">رمضان: <b id="ramadanNow">مقفول</b></button>
+  <div id="moreOpts" class="hidden">
+    <button id="qualityBtn">جودة الجرافيك: عالية</button>
+    <button id="genderSwitch" class="ghostBtn">الشخصية: <b id="genderNow">ولد</b> — غيّرها</button>
+    <button id="ramadanBtn" class="ghostBtn">رمضان: <b id="ramadanNow">مقفول</b></button>
+  </div>
 </div>
 
 <!-- شاشة بداية قصيرة لكل طور -->
@@ -573,6 +595,6 @@ body.panelOn #toast{z-index:96}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=16.9.7"></script>
+<script type="module" src="game.js?v=16.9.8"></script>
 </body>
 </html>
