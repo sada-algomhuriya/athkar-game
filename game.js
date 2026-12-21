@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1.18';
+import * as THREE from './vendor/three.module.min.js?v=17.1.19';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2742,7 +2742,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1.18', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1.19', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2758,7 +2758,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1.18', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1.19', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -2787,6 +2787,7 @@ let adhanPlays = 0;
    — متحرّر من ساعة اللعبة، وساعة اللعبة بتتزامن مع وقت الصلاة لما الأذان يشتغل */
 const PRAYER_CADENCE_MS = 15 * 60 * 1000;
 const PRAYER_FIRST_MS = 4 * 60 * 1000;      /* أول صلاة بعد ٤ دقايق لعب */
+const PRAYER_BAR_TOP_GAP = 8;               /* مسافة ثابتة بين الهود وشريط الصلاة */
 let prayerNextAtMs = 0;
 /* شبكة أمان: نفس الفاصل كحد أدنى بين أي أذان والتالي */
 const ADHAN_MIN_GAP_MS = PRAYER_CADENCE_MS;
@@ -3213,11 +3214,55 @@ function toast(msg, ms = 1800, opts) {
   toastTimer = setTimeout(() => { el.toast.classList.remove('show'); }, ms);
 }
 
+/* زرار الفعل: عرضه محسوب من مساحة الأزرار اللي على اليمين — ممنوع يتداخل مع أي زرار */
+function fitActionBtn() {
+  const btn = el.actionBtn;
+  if (!btn || btn.classList.contains('hidden')) return;
+  const vw = window.innerWidth;
+  let minLeft = vw - 12;
+  ['litterBtn', 'mountBtn', 'exitBtn', 'hornBtn'].forEach((id) => {
+    const e = document.getElementById(id);
+    if (!e || e.classList.contains('hidden')) return;
+    const r = e.getBoundingClientRect();
+    if (r.width > 2 && r.height > 2 && r.left < minLeft) minLeft = r.left;
+  });
+  let maxW = Math.min(vw - 24, 2 * (minLeft - 10) - vw);
+  const leftCol = document.getElementById('placeBar');
+  if (leftCol && !leftCol.classList.contains('hidden')) {
+    const lr = leftCol.getBoundingClientRect();
+    if (lr.width > 2) maxW = Math.min(maxW, 2 * (vw / 2 - lr.right - 10));
+  }
+  maxW = Math.max(132, Math.round(maxW));
+  btn.style.maxWidth = maxW + 'px';
+  btn.style.whiteSpace = 'normal';
+}
+let actionFitRAF = 0;
+let actionFitSig = '';
+function actionFitWatch() {
+  if (actionFitRAF) cancelAnimationFrame(actionFitRAF);
+  actionFitSig = '';
+  const tick = () => {
+    actionFitRAF = 0;
+    if (!el.actionBtn || el.actionBtn.classList.contains('hidden')) return;
+    const sig = [window.innerWidth, window.innerHeight].concat(['litterBtn', 'mountBtn', 'exitBtn', 'hornBtn', 'placeBar'].map((id) => {
+      const e = document.getElementById(id);
+      if (!e) return 'x';
+      const r = e.getBoundingClientRect();
+      return (e.classList.contains('hidden') ? 'h' : 'v') + Math.round(r.left) + ',' + Math.round(r.width);
+    })).join('|');
+    if (sig !== actionFitSig) { actionFitSig = sig; try { fitActionBtn(); } catch (e) {} }
+    actionFitRAF = requestAnimationFrame(tick);
+  };
+  actionFitRAF = requestAnimationFrame(tick);
+}
+let actionFrozen = false;
 function setAction(label, fn) {
+  if (actionFrozen) return;
   if (!label) { el.actionBtn.classList.add('hidden'); actionFn = null; return; }
   el.actionBtn.textContent = arDigits(fem(label));
   el.actionBtn.classList.remove('hidden');
   actionFn = fn;
+  try { fitActionBtn(); actionFitWatch(); } catch (e) {}
 }
 el.actionBtn.addEventListener('click', () => {
   initAudio();
@@ -4135,7 +4180,7 @@ function showPrayerBar() {
   const placeBar = () => {
     try {
       const hudB = el.hud ? el.hud.getBoundingClientRect().bottom : 0;
-      el.prayerBar.style.top = Math.round(hudB + 8) + 'px';
+      el.prayerBar.style.top = Math.round(hudB + PRAYER_BAR_TOP_GAP) + 'px';
     } catch (e) {}
   };
   placeBar();
@@ -4595,10 +4640,11 @@ window.addEventListener('mouseup', () => {
   document.querySelectorAll('#controls .btn.on').forEach((b) => b.classList.remove('on'));
 });
 window.addEventListener('resize', () => {
+  try { fitActionBtn(); } catch (e) {}
   try {
     if (!el.prayerBar.classList.contains('hidden')) {
       const hudB = el.hud ? el.hud.getBoundingClientRect().bottom : 0;
-      el.prayerBar.style.top = Math.round(hudB + 6) + 'px';
+      el.prayerBar.style.top = Math.round(hudB + PRAYER_BAR_TOP_GAP) + 'px';
     }
   } catch (e) {}
   layoutToastTop();
@@ -6383,6 +6429,9 @@ window.__game = {
   setVals: (o) => { if (o && typeof o.points === 'number') points = o.points; if (o && typeof o.hasanat === 'number') hasanat = o.hasanat; if (o && typeof o.wallet === 'number') wallet = o.wallet; updateHud(); return { points, hasanat, wallet }; },
   replaceNow: () => { const before = el.toast.getBoundingClientRect(); placeToastSafe(); const r = el.toast.getBoundingClientRect(); return { before: [Math.round(before.left), Math.round(before.top), Math.round(before.right), Math.round(before.bottom)], after: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], ow: el.toast.offsetWidth, oh: el.toast.offsetHeight }; },
   toastDbg: () => { const t = el.toast.getBoundingClientRect(); const out = {}; ['hud','lifeCard','miniMapWrap','walkPad','actionBtn','mountBtn','litterBtn','placeBar','prayerBar','goalBar'].forEach((id) => { const e = document.getElementById(id); if (!e) { out[id] = 'missing'; return; } const r = e.getBoundingClientRect(); out[id] = [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), e.classList.contains('hidden') ? 'hidden' : 'on']; }); return { toast: [Math.round(t.left), Math.round(t.top), Math.round(t.right), Math.round(t.bottom)], style: { top: el.toast.style.top, left: el.toast.style.left }, show: el.toast.classList.contains('show'), boxes: out }; },
+  setActionTest: (t) => { setAction(t, () => {}); return el.actionBtn.textContent; },
+  freezeAction: (t) => { actionFrozen = false; setAction(t, () => {}); actionFrozen = true; return el.actionBtn.textContent; },
+  actionRects: () => { const o = {}; ['actionBtn','litterBtn','mountBtn','exitBtn','hornBtn','walkPad','controls','placeBar'].forEach((id) => { const e = document.getElementById(id); if (!e) { o[id] = null; return; } const r = e.getBoundingClientRect(); o[id] = [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), e.classList.contains('hidden') ? 'h' : 'v']; }); return o; },
   toastShow: (m, ms) => { toast(String(m), ms || 1800, { force: true }); return el.toast.textContent; },
   hudText: () => ({ points: el.pointCount ? el.pointCount.textContent : null, money: el.moneyVal ? el.moneyVal.textContent : null, hasanat: el.hasanatVal ? el.hasanatVal.textContent : null }),
   payBills: () => { payBills(); return { wallet, bills: billsDue, points, hasanat }; },
