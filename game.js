@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9.10';
+import * as THREE from './vendor/three.module.min.js?v=16.9.12';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -38,7 +38,7 @@ const el = {
   result: $('result'), resTitle: $('resTitle'), resText: $('resText'),
   resAgain: $('resAgain'), resHome: $('resHome'), fade: $('fade'),
   playNow: $('playNow'), playQuiz: $('playQuiz'), moreBtn: $('moreBtn'), moreOpts: $('moreOpts'),
-  goalBar: $('goalBar'), hintHand: $('hintHand'), goalArrow: $('goalArrow'),
+  goalBar: $('goalBar'), hintHand: $('hintHand'), goalArrow: $('goalArrow'), placeBar: $('placeBar'),
 };
 
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
@@ -2411,7 +2411,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9.10', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9.12', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2427,7 +2427,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9.10', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9.12', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -2704,8 +2704,22 @@ function snapDriveCam() {
   } catch (e) { console.warn('snapDriveCam', e && e.message); }
 }
 function placeAvatar() {
-  walkState.pos.set(car.position.x + 2.7, 0, car.position.z + 1.5);
-  walkState.yaw = -0.7;
+  const yaw = carState.yaw || 0;
+  const sx = Math.cos(yaw), sz = -Math.sin(yaw);   /* جانب العربية */
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  let spot = null;
+  for (const off of [2.6, -2.6, 3.4, -3.4]) {
+    for (const fw of [0, 1.6, -1.6]) {
+      const x = car.position.x + sx * off + fx * fw;
+      const z = car.position.z + sz * off + fz * fw;
+      if (!pointInSolid(x, z, 0.6)) { spot = { x, z }; break; }
+    }
+    if (spot) break;
+  }
+  if (!spot) spot = { x: car.position.x + 2.7, z: car.position.z + 1.5 };
+  walkState.pos.set(spot.x, 0, spot.z);
+  const side = ((spot.x - car.position.x) * sx + (spot.z - car.position.z) * sz) > 0 ? 1 : -1;
+  walkState.yaw = yaw + side * (Math.PI / 2);
   avatar.position.copy(walkState.pos);
   avatar.rotation.y = walkState.yaw;
 }
@@ -3109,6 +3123,13 @@ function updateOnboard(dt) {
   if (!onb.active) return;
   onb.t += dt;
   const b = Math.sin(onb.t * 2.4);
+  const dCamOnb = Math.hypot(cam.position.x - onbMarker.g.position.x, cam.position.z - onbMarker.g.position.z);
+  const onbK = Math.max(0, Math.min(1, (dCamOnb - 3.6) / 3));
+  onbMarker.star.scale.setScalar(onbK);
+  onbMarker.arw.scale.setScalar(onbK);
+  if (onbMarker.ring) onbMarker.ring.material.opacity = 0.9 * onbK;
+  onbMarker.star.visible = onbK > 0.03 && onb.step === 1;
+  onbMarker.arw.visible = onbK > 0.03 && onb.step === 1;
   onbMarker.star.position.y = 2.15 + b * 0.12;
   onbMarker.star.rotation.y += dt * 1.6;
   onbMarker.arw.position.y = 3.05 + b * 0.18;
@@ -3133,8 +3154,15 @@ function updateOnboard(dt) {
       if (v.z > 1) { ax = -ax; ay = -ay; }
       const ang = Math.atan2(ax, ay);
       const R = Math.min(window.innerWidth, window.innerHeight);
-      el.goalArrow.style.left = Math.round(window.innerWidth / 2 + Math.sin(ang) * R * 0.36) + 'px';
-      el.goalArrow.style.top = Math.round(window.innerHeight / 2 - Math.cos(ang) * R * 0.3) + 'px';
+      let ax2 = window.innerWidth / 2 + Math.sin(ang) * R * 0.36;
+      let ay2 = window.innerHeight / 2 - Math.cos(ang) * R * 0.3;
+      /* متغطّيش الميني-ماب ولا شريط الأماكن */
+      const mmR = el.miniWrap && !el.miniWrap.classList.contains('hidden') ? el.miniWrap.getBoundingClientRect() : null;
+      if (mmR && ax2 > mmR.left - 24 && ax2 < mmR.right + 24 && ay2 > mmR.top - 24 && ay2 < mmR.bottom + 24) ay2 = mmR.top - 34;
+      const pbR = el.placeBar && !el.placeBar.classList.contains('hidden') ? el.placeBar.getBoundingClientRect() : null;
+      if (pbR && ax2 > pbR.left - 24 && ax2 < pbR.right + 24 && ay2 > pbR.top - 24 && ay2 < pbR.bottom + 24) ax2 = pbR.right + 34;
+      el.goalArrow.style.left = Math.round(ax2) + 'px';
+      el.goalArrow.style.top = Math.round(ay2) + 'px';
       el.goalArrow.style.transform = `translate(-50%,-50%) rotate(${ang}rad)`;
       el.goalArrow.classList.remove('hidden');
     }
@@ -4608,6 +4636,115 @@ const MM = {
 let navMosque = false;    /* «فين الجامع؟» */
 let navPoint = null;      /* نقطة ملاحة يدوية */
 
+/* ---------------- v16.9.11: أماكن المدينة على الجنب ---------------- */
+const PLACES = [
+  { id: 'mosque', name: 'المسجد', short: 'المسجد', x: MOSQUE.x, z: MOSQUE.doorZ - 1, c: '#f2d472' },
+  { id: 'home', name: 'البيت', short: 'البيت', x: HOME.x, z: HOME.z + 4.6, c: '#7cb8ff' },
+  { id: 'market', name: 'السوبر ماركت', short: 'ماركت', x: 15, z: -8.2, c: '#59bfae' },
+  { id: 'school', name: 'المدرسة', short: 'المدرسة', x: 75, z: 47.6, c: '#e8a06f' },
+  { id: 'park', name: 'الحديقة', short: 'الحديقة', x: 75, z: -8.2, c: '#c98dff' },
+];
+function placeGo(id) {
+  const pl = PLACES.find((q) => q.id === id);
+  if (!pl) return;
+  navMosque = false;
+  navPoint = { x: pl.x, z: pl.z, label: pl.name };
+  MM.key = '';
+  initAudio();
+  try { beep(720, 0.08, 'triangle', 0.09); } catch (e) {}
+  document.querySelectorAll('.placeBtn').forEach((b) => b.classList.toggle('on', b.dataset.place === id));
+  toast('يلا بينا — ' + pl.name, 1800);
+}
+function clearNav() {
+  navPoint = null; navMosque = false; MM.key = '';
+  MM.route = null; MM.target = null; MM.dist = 0; MM.turn = '';
+  try { el.miniDist.textContent = ''; el.miniTurn.classList.add('hidden'); } catch (e) {}
+  document.querySelectorAll('.placeBtn').forEach((b) => b.classList.remove('on'));
+}
+document.querySelectorAll('.placeBtn').forEach((b) => {
+  b.addEventListener('click', (e) => { if (e && e.cancelable) e.preventDefault(); placeGo(b.dataset.place); });
+});
+
+/* علامة فوق المكان + سهم على الأرض */
+const navMark = new THREE.Group();
+(function buildNavMark() {
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xd39a00, emissiveIntensity: 0.9, roughness: 0.35 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 4.6, 7), gold);
+  pole.position.y = 2.3;
+  const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), gold);
+  head.position.y = 4.75;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.11, 8, 26), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.85 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1;
+  navMark.add(pole, head, ring);
+  navMark.userData.head = head;
+  navMark.userData.ring = ring;
+  navMark.visible = false;
+  world.add(navMark);
+})();
+const navArrows = [];
+(function buildNavArrows() {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.85 });
+  for (let i = 0; i < 5; i++) {
+    const g2 = new THREE.PlaneGeometry(0.34, 0.85);   /* شرطة طويلة في اتجاه الطريق */
+    const a = new THREE.Mesh(g2, m.clone());
+    a.rotation.x = -Math.PI / 2;
+    a.visible = false;
+    world.add(a);
+    navArrows.push(a);
+  }
+})();
+let navArrivedAt = 0;
+function updateNavGuide(dt) {
+  if (el.placeBar) el.placeBar.classList.toggle('hidden', !(mode === 'walk' || mode === 'drive'));
+  const t = (mode === 'walk' || mode === 'drive') ? mmTargetNow() : null;
+  if (!t) {
+    navMark.visible = false;
+    navArrows.forEach((a) => { a.visible = false; });
+    return;
+  }
+  const p = mmPos();
+  const d = Math.hypot(t.x - p.x, t.z - p.z);
+  const manual = !!(navPoint || navMosque);
+  if (d < 6.5 && manual) {
+    if (performance.now() - navArrivedAt > 4000) {
+      navArrivedAt = performance.now();
+      clearNav();
+      toast('وصلت — برافو!', 2200);
+      try { beep(880, 0.12, 'sine', 0.1); beep(1180, 0.16, 'sine', 0.09, 0.12); } catch (e) {}
+    }
+    navMark.visible = false;
+    navArrows.forEach((a) => { a.visible = false; });
+    return;
+  }
+  navMark.visible = true;
+  navMark.position.set(t.x, 0, t.z);
+  const b = Math.sin(performance.now() / 420);
+  const dCamNav = Math.hypot(cam.position.x - t.x, cam.position.z - t.z);
+  const nearK = Math.max(0, Math.min(1, (dCamNav - 4) / 4));   /* قريب من الكاميرا = يصغر ويختفي */
+  navMark.userData.head.position.y = 4.75 + b * 0.18;
+  navMark.userData.head.rotation.y += dt * 1.1;
+  navMark.userData.head.scale.setScalar(nearK);
+  if (navMark.userData.ring) navMark.userData.ring.material.opacity = 0.85 * nearK;
+  navMark.visible = nearK > 0.02;
+  /* سهم على الأرض ناحية أول نقطة في المسار */
+  let wp = t;
+  if (MM.route && MM.route.length > 1) {
+    for (const q of MM.route) { if (Math.hypot(q.x - p.x, q.z - p.z) > 7) { wp = q; break; } }
+  }
+  const ang = Math.atan2(wp.x - p.x, wp.z - p.z);
+  for (let i = 0; i < navArrows.length; i++) {
+    const a = navArrows[i];
+    const step = 4.6 + i * 2.4;
+    if (step > d - 1.2) { a.visible = false; continue; }
+    const ax = p.x + Math.sin(ang) * step, az = p.z + Math.cos(ang) * step;
+    if (pointInSolid(ax, az, 0.1)) { a.visible = false; continue; }
+    a.position.set(ax, 0.3, az);   /* فوق سطح الأرض والرصيف، وواطية أوي عن الكاميرا */
+    a.rotation.set(-Math.PI / 2, 0, ang + Math.PI);
+    a.material.opacity = 0.8 - i * 0.12;
+    a.visible = true;
+  }
+}
+
 function mmBase() {
   const px = MM.px, S = Math.round(270 * px);
   const c = document.createElement('canvas');
@@ -4720,6 +4857,20 @@ function mmDraw() {
     g.beginPath(); g.arc(q.x, q.y, m.r, 0, Math.PI * 2);
     g.fillStyle = m.c; g.fill();
     g.lineWidth = 2; g.strokeStyle = 'rgba(10,14,24,.75)'; g.stroke();
+  }
+  /* v16.9.11: أماكن المدينة الكبيرة بأسمائها */
+  for (const k of PLACES) {
+    const q = toScr(k.x, k.z);
+    if (q.x < -30 || q.y < -30 || q.x > W + 30 || q.y > H + 30) continue;
+    g.beginPath(); g.arc(q.x, q.y, 7.5, 0, Math.PI * 2);
+    g.fillStyle = k.c; g.fill();
+    g.lineWidth = 2.5; g.strokeStyle = '#16202b'; g.stroke();
+    g.font = 'bold 11px system-ui, "Segoe UI", Arial';
+    g.textAlign = 'center'; g.textBaseline = 'top'; g.direction = 'rtl';
+    g.lineWidth = 3.5; g.strokeStyle = 'rgba(8,12,20,.9)';
+    g.strokeText(k.short || k.name, q.x, q.y + 9);
+    g.fillStyle = '#ffffff';
+    g.fillText(k.short || k.name, q.x, q.y + 9);
   }
 
   /* المسار */
@@ -5205,6 +5356,7 @@ function frameBody() {
   else if (mode === 'walk') updateWalk(dt);
   else if (mode === 'room') updateRoom();
   updateOnboard(dt);
+  updateNavGuide(dt);
   if (adhanActive && nearestMosqueDist() > ADHAN_RANGE + 25) stopAdhan();
   roadSafety();
   updateLife(dt);
@@ -5451,6 +5603,54 @@ window.__game = {
   miniMap: () => ({ visible: !el.miniWrap.classList.contains('hidden'), collapsed: MM.collapsed,
     target: MM.target, dist: Math.round(MM.dist), turn: MM.turn, route: MM.route ? MM.route.length : 0 }),
   setNav: (x, z) => { navPoint = { x, z }; MM.key = ''; return navPoint; },
+  place: (id) => { placeGo(id); return { target: navPoint, bar: el.placeBar ? !el.placeBar.classList.contains('hidden') : null }; },
+  clearPlace: () => { clearNav(); return true; },
+  nav: () => ({ target: navPoint, mosque: navMosque, dist: Math.round(MM.dist), turn: MM.turn, markVisible: navMark.visible, arrows: navArrows.filter((a) => a.visible).length }),
+  arrowScreen: () => {
+    const out = [];
+    for (const a of navArrows) {
+      if (!a.visible) continue;
+      const v = a.position.clone().project(cam);
+      out.push({ sx: Math.round((v.x * 0.5 + 0.5) * 390), sy: Math.round((-v.y * 0.5 + 0.5) * 844), pos: [Math.round(a.position.x * 10) / 10, Math.round(a.position.z * 10) / 10] });
+    }
+    return { arrows: out, cam: [Math.round(cam.position.x * 10) / 10, Math.round(cam.position.y * 10) / 10, Math.round(cam.position.z * 10) / 10] };
+  },
+  nav2: () => {
+    const p = mmPos(); const t = mmTargetNow();
+    let wp = t;
+    if (MM.route && MM.route.length > 1) { for (const q of MM.route) { if (Math.hypot(q.x - p.x, q.z - p.z) > 7) { wp = q; break; } } }
+    const v = new THREE.Vector3(0, 1, 0).applyQuaternion(navArrows[0].quaternion);
+    return { p, t, wp, route: (MM.route || []).map((q) => [Math.round(q.x * 10) / 10, Math.round(q.z * 10) / 10]), arrowDir: [Math.round(v.x * 100) / 100, Math.round(v.z * 100) / 100], arrowPos: [Math.round(navArrows[0].position.x * 10) / 10, Math.round(navArrows[0].position.z * 10) / 10] };
+  },
+  goldNear: () => {
+    const out = [];
+    const p = mmPos();
+    world.traverse((o) => {
+      if (!o.isMesh || !o.visible) return;
+      const hex = o.material && o.material.color ? o.material.color.getHexString() : '';
+      if (hex !== 'ffd54a' && hex !== 'f2d472') return;
+      const w = new THREE.Vector3(); o.getWorldPosition(w);
+      const d = Math.hypot(w.x - p.x, w.z - p.z);
+      if (d > 26) return;
+      const v = w.clone().project(cam);
+      out.push({ g: o.geometry.type, d: +d.toFixed(1), x: +w.x.toFixed(1), y: +w.y.toFixed(1), z: +w.z.toFixed(1), sx: Math.round((v.x * 0.5 + 0.5) * 390), sy: Math.round((-v.y * 0.5 + 0.5) * 844) });
+    });
+    return out.sort((a2, b2) => a2.d - b2.d).slice(0, 16);
+  },
+  probe: () => {
+    const out = [];
+    const c = cam.position;
+    world.traverse((o) => {
+      if (!o.isMesh || !o.visible) return;
+      const w = new THREE.Vector3(); o.getWorldPosition(w);
+      const d = w.distanceTo(c);
+      if (d > 7) return;
+      const g = o.geometry && o.geometry.type;
+      if (!g || g === 'BoxGeometry') return;
+      out.push({ g, d: +d.toFixed(2), x: +w.x.toFixed(1), y: +w.y.toFixed(1), z: +w.z.toFixed(1), s: +o.scale.x.toFixed(2), col: o.material && o.material.color ? '#' + o.material.color.getHexString() : '' });
+    });
+    return out.sort((a, b) => a.d - b.d).slice(0, 12);
+  },
   clearNav: () => { navPoint = null; navMosque = false; MM.key = ''; return true; },
   toggleMap: () => { mmSetCollapsed(!MM.collapsed); return MM.collapsed; },
   shop: () => ({ ...myshop }),

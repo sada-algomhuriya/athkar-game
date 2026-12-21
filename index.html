@@ -151,13 +151,14 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   z-index:30;background:rgba(201,162,39,.92);border:1px solid #ffe9a8;color:#1d1602;
   padding:5px 12px;border-radius:999px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
 @media (max-width:420px){.pill{padding:5px 8px;font-size:12.5px;gap:4px}.pill .ico{font-size:12.5px}}
-#miniMapWrap{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 262px);z-index:24;
+#miniMapWrap{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 296px);z-index:24;
   display:flex;flex-direction:column;align-items:center;gap:5px;direction:rtl}
-#miniMapPanel{position:relative;width:92px;height:92px;border-radius:14px;overflow:hidden;
+#miniMapPanel{position:relative;width:124px;height:124px;border-radius:16px;overflow:hidden;
   border:2px solid rgba(242,212,114,.8);background:#16202b;box-shadow:0 8px 20px rgba(0,0,0,.45)}
-#miniMapCanvas{width:92px;height:92px;display:block}
-#miniDist{position:absolute;bottom:3px;left:4px;font-size:11px;font-weight:800;color:#ffe9a8;
-  background:rgba(10,14,24,.72);border-radius:6px;padding:1px 5px;direction:ltr;unicode-bidi:isolate}
+#miniMapCanvas{width:124px;height:124px;display:block}
+#miniDist{font-size:12px;font-weight:800;color:#ffe9a8;background:rgba(10,14,24,.85);
+  border:1px solid rgba(242,212,114,.45);border-radius:999px;padding:2px 9px;direction:ltr;unicode-bidi:isolate;
+  box-shadow:0 3px 8px rgba(0,0,0,.4)}
 #miniDist:empty{display:none}
 #miniTurn{font-size:12.5px;font-weight:800;color:#221a02;background:linear-gradient(180deg,#f2d472,#c9a227);
   padding:3px 9px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.4)}
@@ -165,6 +166,20 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   background:rgba(10,14,24,.85);color:#f2d472;font-size:13px;font-weight:800;line-height:1;padding:0;
   font-family:inherit;display:flex;align-items:center;justify-content:center}
 #miniMapWrap.collapsed #miniMapPanel,#miniMapWrap.collapsed #miniTurn{display:none}
+
+/* ---------- v16.9.11: شريط الأماكن على الجنب ---------- */
+#placeBar{position:fixed;left:6px;top:50%;transform:translateY(-50%);z-index:24;
+  display:flex;flex-direction:column;gap:6px;direction:rtl}
+#placeBar.hidden{display:none}
+.placeBtn{width:60px;min-height:56px;border-radius:15px;border:2px solid rgba(242,212,114,.55);
+  background:linear-gradient(180deg,rgba(30,40,58,.94),rgba(14,20,32,.94));color:#f4f6fa;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:5px 2px;font-family:inherit;box-shadow:0 5px 14px rgba(0,0,0,.4);-webkit-tap-highlight-color:transparent}
+.placeBtn .pi{font-size:21px;line-height:1.05}
+.placeBtn .pn{font-size:11.5px;font-weight:800;line-height:1.15;text-align:center;letter-spacing:0}
+.placeBtn:active{transform:scale(.94);filter:brightness(1.2)}
+.placeBtn.on{border-color:#ffe9a8;background:linear-gradient(180deg,#3a4a68,#1d2740);
+  box-shadow:0 0 0 2px rgba(255,233,168,.35),0 6px 16px rgba(0,0,0,.45)}
 
 /* ---------- toast ---------- */
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translate(-50%,-14px);
@@ -436,11 +451,34 @@ body.panelOn #toast{z-index:96}
 <button id="mountBtn" class="hidden">انزل</button>
 <button id="hornBtn" class="hidden">كلاكس</button>
 
+<div id="placeBar" class="hidden">
+  <button class="placeBtn" data-place="mosque" aria-label="المسجد">
+    <span class="pi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="#f2d472" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 21v-7c0-2.6 2.6-3.4 2.6-3.4S3 11.6 3 9.4C3 6.6 6 4.2 9 3.4c-.9 1.6-1 2.7-.4 3.6.5.8 1.4 1.2 2.4 1.2h.9c1 0 1.9-.4 2.4-1.2.6-.9.5-2-.4-3.6 3 .8 6 3.2 6 6 0 2.2-2.6 3.2-2.6 3.2S21 11.4 21 14v7"/><path d="M3 21h18"/><path d="M10 21v-3.2c0-1 .9-1.8 2-1.8s2 .8 2 1.8V21"/></svg></span>
+    <span class="pn">المسجد</span>
+  </button>
+  <button class="placeBtn" data-place="home" aria-label="البيت">
+    <span class="pi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="#f2d472" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.6V20h13V9.6"/><path d="M10 20v-5.2h4V20"/></svg></span>
+    <span class="pn">البيت</span>
+  </button>
+  <button class="placeBtn" data-place="market" aria-label="السوبر ماركت">
+    <span class="pi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="#f2d472" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 4h2.2l2.4 10.4h9.6L19 6.6H6"/><circle cx="9" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/></svg></span>
+    <span class="pn">السوبر ماركت</span>
+  </button>
+  <button class="placeBtn" data-place="school" aria-label="المدرسة">
+    <span class="pi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="#f2d472" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.5 3 6.5l9 4 9-4-9-4z"/><path d="M6.5 8.6V15c0 1.7 2.5 3 5.5 3s5.5-1.3 5.5-3V8.6"/><path d="M12 11.5v9"/><path d="M8 21h8"/></svg></span>
+    <span class="pn">المدرسة</span>
+  </button>
+  <button class="placeBtn" data-place="park" aria-label="الحديقة">
+    <span class="pi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="#f2d472" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="10" r="6.6"/><path d="M12 3.4v13.2M5.4 10h13.2M7.4 5.4l9.2 9.2M16.6 5.4l-9.2 9.2"/><path d="M12 16.6V21M9 21h6"/></svg></span>
+    <span class="pn">الحديقة</span>
+  </button>
+</div>
+
 <div id="miniMapWrap" class="hidden">
   <div id="miniMapPanel">
-    <canvas id="miniMapCanvas" width="184" height="184"></canvas>
-    <div id="miniDist" class="num"></div>
+    <canvas id="miniMapCanvas" width="248" height="248"></canvas>
   </div>
+  <div id="miniDist" class="num"></div>
   <div id="miniTurn" class="hidden"></div>
   <button id="miniToggle" aria-label="اخفاء الخريطة">▾</button>
 </div>
@@ -595,6 +633,6 @@ body.panelOn #toast{z-index:96}
 <div id="fade"></div>
 <div id="rotate">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=16.9.10"></script>
+<script type="module" src="game.js?v=16.9.12"></script>
 </body>
 </html>
