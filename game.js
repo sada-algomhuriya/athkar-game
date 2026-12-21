@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=16.9.8';
+import * as THREE from './vendor/three.module.min.js?v=16.9.9';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -526,7 +526,7 @@ treeSpots.forEach(([x, z], i) => {
   const s = 0.9 + (i % 3) * 0.12;
   cyl(solidParts, 0x8a5a3b, x, 0.85 * s, z, 0.28 * s, 1.7 * s);
   for (let k = 0; k < 3; k++) cone(solidParts, k % 2 ? 0x3f8a3d : 0x4f9d4a, x, (1.6 + k * 0.85) * s, z, (1.55 - k * 0.36) * s, 1.7 * s, k * 0.5);
-  addCollider(x, z, 1.0, 1.0);
+  addCollider(x, z, 2.2, 2.2);   /* v16.9.9: تصادم يغطي ورق الشجرة فعلاً */
 });
 const lampSpots = [];
 ROADS.forEach((v) => {
@@ -2411,7 +2411,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=16.9.8', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=16.9.9', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2427,7 +2427,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=16.9.8', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=16.9.9', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       const r = await fetch('audio/game-adhan.mp3', { method: 'HEAD' });
       audioReady['adhan'] = r.ok;
@@ -5309,6 +5309,7 @@ window.__game = {
     walkState.pos.x = px; walkState.pos.z = pz; walkState.yaw = py; walkCamOff = po;
     return { checked: list.length, bad: out.length, slabs: slabs.length, sample: out.slice(0, 8) };
   },
+  camPoseAt: (x, z, yaw) => { const o = walkCamOff; walkCamOff = 0; const q = walkCamPose(x, z, yaw, 0); walkCamOff = o; return { x: +q.x.toFixed(2), y: +q.y.toFixed(2), z: +q.z.toFixed(2) }; },
   camCheck: () => { const v = tmpV.set(avatar.position.x, 1.0, avatar.position.z).project(cam); const inside = pointInSolid(cam.position.x, cam.position.z, 0.05); return { ndc: { x: +v.x.toFixed(2), y: +v.y.toFixed(2), z: +v.z.toFixed(2) }, inside, dist: +cam.position.distanceTo(avatar.position).toFixed(2), cam: { x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) } }; },
   camPos: () => ({ x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2) }),
   keysNow: () => ({ ...keys }),
