@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1.16';
+import * as THREE from './vendor/three.module.min.js?v=17.1.17';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2742,7 +2742,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1.16', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1.17', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2758,7 +2758,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1.16', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1.17', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -2783,6 +2783,15 @@ let adhanActive = false;
 let adhanTimer = 0;
 let adhanStoppedAt = 0;
 let adhanPlays = 0;
+/* فاصل زمني حقيقي بين كل أذان والتالي: ١٥ دقيقة كحد أدنى (طلب المستخدم) */
+const ADHAN_MIN_GAP_MS = 15 * 60 * 1000;
+let adhanClockOffset = 0;                 /* للاختبار فقط — بيفتح الساعة قدام */
+const adhanNow = () => performance.now() + adhanClockOffset;
+let lastAdhanAtMs = -1e9;
+let adhanLog = [];
+let adhanDeferred = 0;
+let adhanWaiting = false;
+function adhanGapLeftMs() { return Math.max(0, ADHAN_MIN_GAP_MS - (adhanNow() - lastAdhanAtMs)); }
 function adhanPlayerPos() {
   return (mode === 'drive') ? carState.pos : walkState.pos;
 }
@@ -4137,6 +4146,11 @@ function firePrayerInner() {
   }
   const jumu = !isGirl() && isFriday() && p.name === 'الظهر';
   prayerDue = jumu ? Object.assign({}, p, { name: 'الجمعة', jumu: true }) : p;
+  /* الفاصل الزمني: بنسجّل لحظة الأذان الحقيقية، وبنسجّل لو كان اتأجّل */
+  lastAdhanAtMs = adhanNow();
+  adhanLog.push({ t: +(adhanNow() / 1000).toFixed(1), name: prayerDue.name, clock: +clockMin.toFixed(1), deferred: adhanWaiting });
+  if (adhanLog.length > 60) adhanLog.shift();
+  adhanWaiting = false;
   prayerGrace = 35;                      /* 35 دقيقة داخل اللعبة = ~١٠٥ ثانية */
   showPrayerBar();
   if (window.__prayerFadeT) clearTimeout(window.__prayerFadeT);
@@ -4378,7 +4392,12 @@ function updatePrayerClock(dt) {
   if (clockMin >= 1440) { clockMin -= 1440; rollDay(); saveScore(); }
   if (!prayerDue && nextPrayerIdx >= 0) {
     const p = PRAYERS[nextPrayerIdx];
-    if (clockMin >= p.at) firePrayer();
+    if (clockMin >= p.at) {
+      /* الأولوية للفاصل الزمني: الأذان يتأخر بدل ما يزحم اللي قبله */
+      if (adhanGapLeftMs() > 0) {
+        if (!adhanWaiting) { adhanWaiting = true; adhanDeferred++; }
+      } else firePrayer();
+    }
   }
   if (prayerDue) {
     prayerGrace -= (dt * GAME_SEC_PER_REAL) / 60;
@@ -6292,6 +6311,20 @@ window.__game = {
   school: () => ({ open: schoolOpenTime(), report: reportText(), homework: save.homework === dayNum, clock: Math.round(clockMin) }),
   life: () => ({ hunger: Math.round(hunger), energy: Math.round(energy) }),
   gender: () => ({ gender, girl: isGirl() }),
+  adhanSpacing: () => ({ gapSec: ADHAN_MIN_GAP_MS / 1000, leftSec: +(adhanGapLeftMs() / 1000).toFixed(1), deferred: adhanDeferred, log: adhanLog.slice() }),
+  adhanOffset: (ms) => { adhanClockOffset = ms || 0; return adhanClockOffset; },
+  adhanLogNow: () => adhanLog.slice(),
+  nextPrayer: () => ({ idx: nextPrayerIdx, name: PRAYERS[nextPrayerIdx] ? PRAYERS[nextPrayerIdx].name : null, at: PRAYERS[nextPrayerIdx] ? PRAYERS[nextPrayerIdx].at : null, clock: +clockMin.toFixed(1), due: prayerDue ? prayerDue.name : null }),
+  triggerNextPrayer: () => {
+    if (prayerDue) {
+      prayerDue = null; prayerGrace = 0;
+      try { el.prayerBar.classList.add('hidden'); document.body.classList.remove('prayerOn'); } catch (e) {}
+      if (window.__prayerRemindT) { clearTimeout(window.__prayerRemindT); window.__prayerRemindT = null; }
+    }
+    nextPrayerIdx = (nextPrayerIdx + 1) % PRAYERS.length;
+    clockMin = PRAYERS[nextPrayerIdx].at + 1;
+    return { idx: nextPrayerIdx, name: PRAYERS[nextPrayerIdx].name, at: PRAYERS[nextPrayerIdx].at, clock: +clockMin.toFixed(1), leftSec: +(adhanGapLeftMs() / 1000).toFixed(1) };
+  },
   avatarKind: () => (avatar && avatar.userData ? avatar.userData.kind : null),
   femTest: (s) => fem(s),
   prayerBtnText: () => { const b = document.getElementById('prayerGo'); return b ? b.textContent : null; },
