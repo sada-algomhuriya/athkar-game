@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1.12';
+import * as THREE from './vendor/three.module.min.js?v=17.1.13';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2742,7 +2742,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1.12', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1.13', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2758,7 +2758,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1.12', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1.13', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -5566,7 +5566,7 @@ function salaamReply() {
   if (!salamState) { salaamSay(); return; }
   const ped = salamState.ped;
   salamState = null;
-  if (el.salaamBtn) el.salaamBtn.textContent = 'السلام عليكم';
+  if (el.salaamBtn) el.salaamBtn.classList.remove('waiting');
   waveUntil = performance.now() + 1000;
   showBubble(avatar, 'وعليكم السلام', 1700);
   if (!speakAr('وعليكم السلام ورحمة الله')) salaamChime();
@@ -5581,7 +5581,7 @@ function salaamIncoming() {
   try { beep(600, 0.1, 'sine', 0.05); } catch (e) {}
   salamState = { until: performance.now() + 6000, ped };
   toast('حد سلّم عليك — ردّ السلام', 6000);
-  if (el.salaamBtn) el.salaamBtn.textContent = 'وعليكم السلام';
+  if (el.salaamBtn) el.salaamBtn.classList.add('waiting');
 }
 function updateSalaam() {
   const now = performance.now();
@@ -5593,7 +5593,7 @@ function updateSalaam() {
     if (el.salamBar) el.salamBar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, left / 6000)) + ')';
     if (left <= 0) {
       salamState = null;
-      if (el.salaamBtn) el.salaamBtn.textContent = 'السلام عليكم';
+      if (el.salaamBtn) el.salaamBtn.classList.remove('waiting');
       toast('السلام بيرد — خليك جاهز المرة الجاية', 2400);
     }
     return;
