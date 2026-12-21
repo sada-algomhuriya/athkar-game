@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.1.9';
+import * as THREE from './vendor/three.module.min.js?v=17.1.10';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -785,7 +785,7 @@ function svcDo(s, it) {
   if (s.id === 'bank') {
     if (it.label.indexOf('حوّش') === 0) {
       savings += 10;
-      score(5, 'الأمانة', 'اتحوّش ١٠ نقط في البنك — الأمانة ٥ نقاط خير · رصيدك ' + ar(savings));
+      score(5, 'الأمانة', 'اتحوّش ١٠ نقط في البنك — الأمانة ٥ نقاط · رصيدك ' + ar(savings));
       if (el.shopPoints) el.shopPoints.textContent = ar(points) + ' نقطة';
       return;
     }
@@ -943,7 +943,7 @@ function updateJob() {
     job.done++;
     missionEvent('deliver');
     addMoney(5);
-    score(10, 'الأمانة', 'وصّلت الطرد في وقته — الأمانة ' + ar(10) + ' نقاط خير و' + ar(5) + ' جنيه');
+    score(10, 'الأمانة', 'وصّلت الطرد في وقته — الأمانة ' + ar(10) + ' نقاط و' + ar(5) + ' جنيه');
     beep(900, 0.1, 'sine', 0.09);
     if (job.done >= job.need) finishJob();
     else { toastLater('توصيلة ' + ar(job.done) + ' من ' + ar(job.need) + ' — عشرة نقط زيادة', 2900, 2200); nextJobTarget(); }
@@ -2666,7 +2666,7 @@ function payBills() {
   billsDue = 0;
   updateMoneyHud();
   saveMoney();
-  score(5, 'الأمانة', 'دفعت فاتورة ' + ar(paid) + ' جنيه في وقتها — الأمانة ' + ar(5) + ' نقاط خير');
+  score(5, 'الأمانة', 'دفعت فاتورة ' + ar(paid) + ' جنيه في وقتها — الأمانة ' + ar(5) + ' نقاط');
 }
 /* مهمة الزكاة جوه اللعبة: بتفتح لما رصيد اللعبة يوصل حد معيّن — ده شرط مهمة، مش النصاب الشرعي */
 const ZAKAT_MISSION_MIN = 100;
@@ -2742,7 +2742,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.1.9', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.1.10', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2758,7 +2758,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.1.9', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.1.10', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = false;   /* مفيش ملف أذان — الجرس المحايد بدله */
     } else audioReady['adhan'] = false;
@@ -3147,6 +3147,8 @@ function showCard(id, onClose) {
   el.cardTip.textContent = arDigits(d.tip || '');
   document.querySelector('.cardKicker').textContent = isNew ? 'ذكر جديد' : 'افتكر الذكر';
   el.cardOk.textContent = (onClose && onClose.label) ? onClose.label : 'تمام، يلا بينا';
+  /* زرار «اسمع تاني» يظهر بس لو فيه تسجيل بشري */
+  if (el.cardReplay) el.cardReplay.classList.toggle('hidden', !(d.audio && audioReady[d.id]));
   el.card.classList.remove('hidden');
   cardCloseCb = cb;
   currentCardId = id;
@@ -3432,8 +3434,8 @@ function onbStep1Done() {
   onb.flash = 0.65;
   hideHand();
   try { beep(1040, 0.09, 'sine', 0.1); setTimeout(() => beep(1340, 0.12, 'sine', 0.09), 110); } catch (e) {}
-  score(3, '', 'كسبت ٣ نقاط خير — أول نجمة');
-  toast('كسبت ٣ نقاط خير — أول نجمة', 4200);
+  score(3, '', 'كسبت ٣ نقاط — أول نجمة');
+  toast('كسبت ٣ نقاط — أول نجمة', 4200);
   onbMarker.star.visible = false;
   onbMarker.arw.visible = true;
   onbMarker.g.position.set(car.position.x, 0, car.position.z);
@@ -4159,9 +4161,10 @@ function prayerTimeUp() {
       clockMin = Math.max(clockMin, PRAYERS[wasIdx].at + 6);
       if (!save.missed[key]) {
         save.missed[key] = 1;
-        score(-10, 'الصلاة', (np) => 'فوتت صلاة ' + nm + ' — خصم ' + ar(10) + ' نقط · عندك ' + ar(np) + ' نقطة');
+        /* مفيش أي خصم على عبادة فايتة — تنبيه لطيف بس */
+        toast('صلاة ' + nm + ' مستنياك — ' + (isGirl() ? 'صلي في أوضتك' : 'فين الجامع؟'), 2600);
       } else {
-        toast('فوتت صلاة ' + nm + ' — ' + (isGirl() ? 'صلي في أوضتك' : 'صلي في الجامع'), 2200);
+        toast('صلاة ' + nm + ' مستنياك — ' + (isGirl() ? 'صلي في أوضتك' : 'فين الجامع؟'), 2200);
       }
       saveScore();
     }
@@ -5586,7 +5589,7 @@ function updateSalaam() {
     if (left <= 0) {
       salamState = null;
       if (el.salaamBtn) el.salaamBtn.textContent = 'السلام عليكم';
-      score(-2, 'السلام', 'معلش — السلام بيرد، خليك جاهز المرة الجاية');
+      toast('السلام بيرد — خليك جاهز المرة الجاية', 2400);
     }
     return;
   }
@@ -5619,7 +5622,7 @@ function sadaqahGive() {
   if (points < 5) { toast('محتاج ' + ar(5) + ' نقط عشان تتصدّق — اجمع نقط الأول', 2400); return; }
   lastSadaqahDay = dayNum;
   save.sadaqahDay = dayNum;
-  giveValue(5, 8, 'تصدّقت النهاردة — الصدقة ' + ar(8) + ' نقاط خير');
+  giveValue(5, 8, 'تصدّقت النهاردة — الصدقة ' + ar(8) + ' نقاط');
   saveScore();
 }
 
@@ -5635,7 +5638,7 @@ function greetGranny() {
   if (lastRahmDay === dayNum) { toast('سلّمت على ست الكل النهاردة — تاني بكرة', 2000); return; }
   lastRahmDay = dayNum;
   save.rahmDay = dayNum;
-  score(10, 'صلة الرحم', 'وصلت ست الكل وسلّمت عليها — صلة الرحم ' + ar(10) + ' نقاط خير');
+  score(10, 'صلة الرحم', 'وصلت ست الكل وسلّمت عليها — صلة الرحم ' + ar(10) + ' نقاط');
   try { beep(560, 0.1, 'sine', 0.07); beep(840, 0.12, 'sine', 0.07, 0.1); } catch (e) {}
 }
 
