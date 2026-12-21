@@ -222,8 +222,8 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 
 
 /* ---------- مشغّل القرآن ---------- */
-#playerPanel{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 128px);
-  width:calc(100% - 24px);max-width:440px;z-index:88;direction:rtl;
+#playerPanel{position:fixed;left:76px;right:12px;top:calc(env(safe-area-inset-top,0px) + 128px);
+  max-width:420px;margin-left:auto;z-index:88;direction:rtl;
   background:linear-gradient(180deg,#0f2b22,#0a1410);border:1.5px solid #c9a227;border-radius:18px;
   padding:12px 14px 10px;box-shadow:0 16px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:8px}
 #playerPanel.hidden{display:none}
@@ -232,23 +232,32 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 #ppClose{border:none;background:rgba(255,255,255,.12);color:#e9eef6;width:28px;height:28px;border-radius:50%;font-size:17px;line-height:1;cursor:pointer}
 #ppProg{height:8px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;cursor:pointer}
 #ppBar{display:block;height:100%;width:0;background:linear-gradient(90deg,#f2d472,#c9a227)}
-.ppTimes{display:flex;justify-content:space-between;font-size:12.5px;color:#9fb6d8;direction:ltr}
-.ppTimes span{direction:ltr;unicode-bidi:isolate;display:inline-block;min-width:44px}
-#ppCur{text-align:left}
-#ppDur{text-align:right}
-#ppDur::before{content:'/ ';color:#6d819b}
+.ppTimes{display:flex;justify-content:center;font-size:13px;color:#9fb6d8;direction:ltr}
+#ppTime{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .ppCtrls{display:flex;gap:8px}
 .ppCtrls button{flex:1;border:1px solid rgba(201,162,39,.5);border-radius:12px;padding:10px 6px;font-family:inherit;
   font-size:14.5px;font-weight:800;background:rgba(255,255,255,.08);color:#f7e9b8;cursor:pointer}
 #ppPlay{background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02;border-color:#f2d472}
 .ppVol{display:flex;align-items:center;gap:8px;font-size:13px;color:#cdd9ea}
 .ppVol input{flex:1}
-#ppList{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-#ppList::-webkit-scrollbar{display:none}
-#ppList button{flex:none;border:1px solid rgba(201,162,39,.45);border-radius:999px;padding:7px 13px;font-family:inherit;
+#ppList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible}
+#ppList button{width:100%;min-width:0;border:1px solid rgba(201,162,39,.45);border-radius:999px;padding:7px 10px;font-family:inherit;
   font-size:13.5px;font-weight:700;background:rgba(255,255,255,.06);color:#f2e4bd;cursor:pointer}
 #ppList button.on{background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02;border-color:#f2d472}
 .ppNote{font-size:11.5px;color:#8fa4c0;text-align:center}
+
+/* ---------- شاشة النتيجة ---------- */
+.resBox{width:100%;max-width:430px;background:linear-gradient(160deg,#10254a 0%,#0b1526 55%,#0a0a0b 100%);
+  border:2px solid #c9a227;border-radius:22px;padding:22px 18px 18px;box-shadow:0 24px 60px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;align-items:center;gap:14px;direction:rtl}
+.resMedal{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:32px;color:#221a02;background:linear-gradient(180deg,#f2d472,#c9a227);box-shadow:0 8px 22px rgba(201,162,39,.45)}
+.resBox h1{margin:0;font-size:26px;color:#f2d472}
+.resStats{width:100%;display:flex;flex-direction:column;gap:8px}
+.resRow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(201,162,39,.35);border-radius:14px;padding:11px 14px;font-size:15px;color:#d7e2f2}
+.resRow b{font-size:20px;color:#f7e9b8;font-weight:600;letter-spacing:.5px;font-variant-numeric:tabular-nums;direction:rtl;unicode-bidi:isolate}
+.resBox .rowBtns{width:100%;margin-top:4px}
 
 /* ---------- card ---------- */
 #card{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;z-index:90;
@@ -261,6 +270,9 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 .cardTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .cardKicker{font-size:13px;color:#9fb6d8;font-weight:700}
 .cardTitle{font-size:22px;font-weight:800;color:#f2d472}
+.cardText2{margin-top:8px}
+.cardBox.long .cardText{font-size:clamp(17px,4.6vw,21px);line-height:1.85}
+.cardBox.long{max-height:74vh}
 .cardText{font-family:'NaskhLocal','Noto Naskh Arabic',serif;font-weight:700;
   font-size:clamp(21px,6.4vw,29px);line-height:2.05;color:#fff;text-align:center;
   margin:6px 0 14px;padding:12px 6px;border-radius:14px;background:rgba(255,255,255,.045)}
@@ -460,7 +472,7 @@ body.panelOn #toast{z-index:96}
     <div class="hudSide" data-hud="row1Left">
       <button id="homeBtn" class="pill btn iconBtn" aria-label="القائمة" data-hud="menu"><span>☰</span></button>
       <button id="muteBtn" class="pill btn iconBtn" aria-label="الصوت" data-hud="mute"><span id="muteIco" data-hud="muteIco">🔊</span></button>
-      <button id="quranBtn" class="pill btn iconBtn" aria-label="مشغّل القرآن" data-hud="quran"><span>📖</span></button>
+      <button id="quranBtn" class="pill btn iconBtn" aria-label="مشغّل القرآن" data-hud="quran"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="#0f2417" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5c2.6-1.1 5.3-1.1 8 0 2.7-1.1 5.4-1.1 8 0v13c-2.6-1.1-5.3-1.1-8 0-2.7-1.1-5.4-1.1-8 0z"/><path d="M12 5.5v13"/></g></svg></button>
     </div>
     <div class="hudSide" data-hud="row1Right">
       <div class="pill iconBtn" id="goalBar" data-hud="goal"></div>
@@ -556,6 +568,10 @@ body.panelOn #toast{z-index:96}
     <span class="pi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="#f2d472" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 16.5c1.6 0 1.6-1.6 3.2-1.6s1.6 1.6 3.2 1.6 1.6-1.6 3.2-1.6 1.6 1.6 3.2 1.6 1.6-1.6 3.2-1.6 1.6 1.6 3 1.6"/><path d="M2.5 20.2c1.6 0 1.6-1.6 3.2-1.6s1.6 1.6 3.2 1.6 1.6-1.6 3.2-1.6 1.6 1.6 3.2 1.6 1.6-1.6 3.2-1.6 1.6 1.6 3 1.6"/><circle cx="17.5" cy="7" r="3.2"/></svg></span>
     <span class="pn">البحر</span>
   </button>
+  <button class="placeBtn" data-place="pharmacy" aria-label="الصيدلية">
+    <span class="pi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="#f2d472" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8.5 7V4.5h7V7"/><path d="M12 11.5v6M9 14.5h6"/></svg></span>
+    <span class="pn">الصيدلية</span>
+  </button>
   <button class="placeBtn" data-place="desert" aria-label="الصحرا">
     <span class="pi"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="#f2d472" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2.5 18.5c2.6-4.2 4.6-4.2 7 0"/><path d="M9.5 18.5c3.2-6.4 6.4-6.4 9.6 0"/><path d="M16.5 18.5c1.6-2.6 3-2.6 5 0"/><circle cx="7" cy="6.6" r="2.6"/><path d="M2.5 21.5h19"/></svg></span>
     <span class="pn">الصحرا</span>
@@ -612,7 +628,7 @@ body.panelOn #toast{z-index:96}
     <span id="ppTitle" data-hud="ppTitle">الفاتحة</span>
   </div>
   <div id="ppProg" data-hud="ppProg"><b id="ppBar" data-hud="ppBar"></b></div>
-  <div class="ppTimes"><span id="ppCur" data-hud="ppCur">٠:٠٠</span><span id="ppDur" data-hud="ppDur">٠:٠٠</span></div>
+  <div class="ppTimes"><span id="ppTime" data-hud="ppTime">٠:٠٠ / ٠:٠٠</span></div>
   <div class="ppCtrls">
     <button id="ppNext" data-hud="ppNext">التالي ⟩</button>
     <button id="ppPlay" data-hud="ppPlay">▶ تشغيل</button>
@@ -711,11 +727,19 @@ body.panelOn #toast{z-index:96}
 
 <!-- نتيجة -->
 <div id="result" class="screen hidden" data-hud="result">
-  <h1 id="resTitle" data-hud="resTitle">برافو! 🎉</h1>
-  <p id="resText" data-hud="resText"></p>
-  <div class="rowBtns">
-    <button id="resAgain" class="primary" data-hud="resAgain">العب تاني</button>
-    <button id="resHome" class="ghostBtn" data-hud="resHome">القائمة</button>
+  <div class="resBox">
+    <div class="resMedal">★</div>
+    <h1 id="resTitle" data-hud="resTitle">برافو!</h1>
+    <div class="resStats">
+      <div class="resRow"><span>جاوبت صح</span><b id="resCorrect" data-hud="resCorrect">٠ من ٥</b></div>
+      <div class="resRow"><span>نقاطك</span><b id="resPoints" data-hud="resPoints">٠</b></div>
+      <div class="resRow"><span>أذكار اتعلّمتها</span><b id="resLearned" data-hud="resLearned">٠ من ١١</b></div>
+    </div>
+    <p id="resText" class="hidden" data-hud="resText"></p>
+    <div class="rowBtns">
+      <button id="resAgain" class="primary" data-hud="resAgain">العب تاني</button>
+      <button id="resHome" class="ghostBtn" data-hud="resHome">القائمة</button>
+    </div>
   </div>
 </div>
 
@@ -727,6 +751,7 @@ body.panelOn #toast{z-index:96}
       <div class="cardKicker">ذكر جديد</div>
     </div>
     <div class="cardText" id="cardText" data-hud="cardText"></div>
+    <div class="cardText cardText2 hidden" id="cardText2" data-hud="cardText2"></div>
     <div class="cardSource" id="cardSource" data-hud="cardSource"></div>
     <div class="cardReciter hidden" id="cardReciter" data-hud="cardReciter"></div>
     <div class="cardTip" id="cardTip" data-hud="cardTip"></div>
@@ -740,6 +765,6 @@ body.panelOn #toast{z-index:96}
 <div id="fade" data-hud="ignore"></div>
 <div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.2.1"></script>
+<script type="module" src="game.js?v=17.3"></script>
 </body>
 </html>

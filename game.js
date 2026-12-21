@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.2.1';
+import * as THREE from './vendor/three.module.min.js?v=17.3';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -16,7 +16,7 @@ const el = {
   missionsPanel: $('missionsPanel'), stagesScreen: $('stagesScreen'), stageGrid: $('stageGrid'),
   missionBtn: $('missionBtn'), mpClose: $('mpClose'), mpStages: $('mpStages'), stClose: $('stClose'),
   missionBadge: $('missionBadge'), homeActs: $('homeActs'),
-  card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardSource: $('cardSource'), cardReciter: $('cardReciter'),
+  card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardText2: $('cardText2'), cardSource: $('cardSource'), cardReciter: $('cardReciter'),
   cardTip: $('cardTip'), cardOk: $('cardOk'), cardReplay: $('cardReplay'),
   exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'), hornBtn: $('hornBtn'),
   fuelVal: $('fuelVal'), litterBtn: $('litterBtn'), shopPanel: $('shopPanel'), shopTitle: $('shopTitle'), shopList: $('shopList'),
@@ -687,7 +687,7 @@ const SERVICES = [
   { id: 'market', name: 'السوبر ماركت', x: 15, z: -15, wall: 0xf0e6d2, roof: 0x3f8a5a, sign: 0x4fae74,
     items: [{ label: 'عيش وجبنة', cost: 3 }, { label: 'فاكهة طازة', cost: 4 }, { label: 'مية وشيبسي', cost: 5 }] },
   { id: 'pharmacy', name: 'الصيدلية', x: 45, z: -15, wall: 0xeef4f8, roof: 0x3f6f8f, sign: 0x5b9ecb,
-    items: [{ label: 'مرهم للجروح', cost: 5 }, { label: 'فيتامينات', cost: 6 }, { label: 'كمامة', cost: 2 }] },
+    items: [{ label: 'دوا يرجّع طاقتك', cost: 5 }, { label: 'فيتامينات', cost: 6 }, { label: 'كمامة', cost: 2 }] },
   { id: 'cafe', name: 'المقهى', x: 15, z: 45, wall: 0xf3e7d6, roof: 0x8a5a3b, sign: 0xc08a4a,
     items: [{ label: 'شاي بالنعناع', cost: 2 }, { label: 'قهوة', cost: 3 }, { label: 'حلويات', cost: 4 }] },
   { id: 'bakery', name: 'الفرن', x: -45, z: 15, wall: 0xf5ead6, roof: 0xb4553f, sign: 0xd08a3a,
@@ -751,7 +751,7 @@ function openPanel(title, rows) {
     if (r.cost) {
       const c = document.createElement('span');
       c.className = 'svcCost';
-      c.textContent = ar(r.cost) + ' نقط';
+      c.textContent = ar(r.cost) + ' ' + (r.unit || 'نقط');
       b.appendChild(c);
     }
     b.addEventListener('click', () => { initAudio(); r.fn(); });
@@ -766,6 +766,19 @@ function closePanel() { el.shopPanel.classList.add('hidden'); document.body.clas
 if (el.shopClose) el.shopClose.addEventListener('click', () => { initAudio(); closePanel(); });
 
 function svcDo(s, it) {
+  /* الصيدلية بتتدفع بالفلوس (جنيه) مش بالنقاط — عشان الطفل يتعلم إن الدوا بيتشرى */
+  if (s.id === 'pharmacy') {
+    const c = it.cost || 0;
+    if (c && wallet < c) { toast('محتاج ' + ar(c) + ' جنيه للدوا — معاك ' + ar(Math.max(0, wallet)), 2400); beep(300, 0.14, 'sine', 0.06); return; }
+    if (c) { wallet -= c; saveMoney(); updateMoneyHud(); }
+    energy = 100;
+    hunger = Math.min(100, hunger + 10);
+    updateHud();
+    updateGoalHint();
+    toast('خدت الدوا — طاقتك رجعت تاني' + (c ? ' · ' + ar(c) + ' جنيه' : ''), 2400);
+    beep(880, 0.1, 'sine', 0.09);
+    return;
+  }
   if (it.cost && points < it.cost) {
     toast('نقاطك مش كفاية — اجمع نجوم وارجع', 2200);
     beep(300, 0.14, 'sine', 0.06);
@@ -847,6 +860,7 @@ function openService(s) {
   const rows = s.items.map((it) => ({
     label: it.label,
     cost: it.cost,
+    unit: s.id === 'pharmacy' ? 'جنيه' : '',
     fn: () => svcDo(s, it),
   }));
   if (QUEUE_SERVICES[s.id]) {
@@ -2742,7 +2756,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.2.1', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.3', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2758,7 +2772,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.2.1', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.3', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -3306,11 +3320,22 @@ function showCard(id, onClose) {
   cardOpen = true;
   el.cardTitle.textContent = arDigits(d.title);
   el.cardText.textContent = arDigits(d.text);
+  try {
+    const box = document.querySelector('.cardBox');
+    if (box) box.classList.toggle('long', ((d.text || '') + (d.text2 || '')).length > 180);
+  } catch (e) {}
+  if (el.cardText2) {
+    /* الذكر الطويل بيتقسم على فقرتين للعرض بس — النص واحد متواصل */
+    const t2 = d.text2 ? arDigits(d.text2) : '';
+    el.cardText2.textContent = t2;
+    el.cardText2.classList.toggle('hidden', !t2);
+  }
   el.cardSource.textContent = arDigits(d.source || '');
   if (el.cardReciter) {
-    const who = d.reciter ? `بصوت ${d.reciter}` : '';
-    el.cardReciter.textContent = arDigits(who);
-    el.cardReciter.classList.toggle('hidden', !who);
+    /* نسبة التسجيل — شرط الترخيص: الراوي + الكتاب + المصدر */
+    const credit = d.audio ? 'التسجيل: حمد الدريهم — حصن المسلم — IslamHouse' : '';
+    el.cardReciter.textContent = arDigits(credit);
+    el.cardReciter.classList.toggle('hidden', !credit);
   }
   el.cardTip.textContent = arDigits(d.tip || '');
   document.querySelector('.cardKicker').textContent = isNew ? 'ذكر جديد' : 'افتكر الذكر';
@@ -4597,7 +4622,7 @@ function answer(btn, chosenId, correctId) {
   } else {
     btn.classList.add('wrong');
     btn.disabled = true;
-    document.querySelector('.qSub').textContent = 'مش مشكلة، جرّب تاني 🙂';
+    document.querySelector('.qSub').textContent = 'مش مشكلة، جرّب تاني';
     beep(300, 0.18, 'sine', 0.09);
   }
 }
@@ -4608,11 +4633,36 @@ function nextQuestion() {
   renderQuestion();
 }
 
+
+/* أرقام بالكلمات — أوضح للطفل من ٥/٠ اللي بيتلخبطوا في الخط */
+const NW_ONES = ['صفر', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة'];
+const NW_TEENS = ['عشرة', 'حداشر', 'اتناشر', 'تلاتاشر', 'أربعتاشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'تمانية عشر', 'تسعة عشر'];
+const NW_TENS = ['', '', 'عشرين', 'تلاتين', 'أربعين', 'خمسين', 'ستين', 'سبعين', 'تمانين', 'تسعين'];
+function numWordsAr(n) {
+  n = Math.max(0, Math.round(Number(n) || 0));
+  if (n < 10) return NW_ONES[n];
+  if (n < 20) return NW_TEENS[n - 10];
+  if (n < 100) {
+    const t = Math.floor(n / 10), u = n % 10;
+    return u ? NW_ONES[u] + ' و' + NW_TENS[t] : NW_TENS[t];
+  }
+  if (n < 1000) {
+    const h = Math.floor(n / 100), r = n % 100;
+    const hw = h === 1 ? 'مية' : h === 2 ? 'ميتين' : NW_ONES[h] + ' مية';
+    return r ? hw + ' و' + numWordsAr(r) : hw;
+  }
+  return ar(n);
+}
+
 function showResult() {
   showScreen('result');
   const pct = quizState.correct / QUIZ_LEN;
   el.resTitle.textContent = pct >= 0.8 ? 'برافو!' : pct >= 0.5 ? 'حلو أوي' : 'كمّل، هتتعلمها';
-  el.resText.innerHTML = `جاوبت صح <b>${ar(quizState.correct)}</b> من <b>${ar(QUIZ_LEN)}</b><br>مجموع نقاطك: 🏆 ${ar(points)}<br>أذكار اتعلّمتها: 📖 ${ar(learned.size)} من ${ar(ADHKAR.adhkar.length)}`;
+  const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  setT('resCorrect', numWordsAr(quizState.correct) + ' من ' + numWordsAr(QUIZ_LEN));
+  setT('resPoints', numWordsAr(Math.max(0, points)));
+  setT('resLearned', numWordsAr(learned.size) + ' من ' + numWordsAr(ADHKAR.adhkar.length));
+  if (el.resText) el.resText.textContent = '';
   beep(660, 0.12, 'sine', 0.12);
   beep(880, 0.12, 'sine', 0.12, 0.12);
   beep(1320, 0.2, 'sine', 0.12, 0.24);
@@ -5186,6 +5236,7 @@ const PLACES = [
   { id: 'park', name: 'الحديقة', short: 'الحديقة', x: 75, z: -8.2, c: '#c98dff' },
   { id: 'sea', name: 'البحر', short: 'البحر', x: 139.5, z: 0, c: '#4fb3ff' },
   { id: 'desert', name: 'الصحرا', short: 'الصحرا', x: -150, z: 20, c: '#e8c76a' },
+  { id: 'pharmacy', name: 'الصيدلية', short: 'الصيدلية', x: 45, z: -15, c: '#5b9ecb' },
 ];
 function placeGo(id) {
   const pl = PLACES.find((q) => q.id === id);
@@ -5845,6 +5896,19 @@ function greetGranny() {
 
 /* ---------- الأكل والطاقة ---------- */
 let hunger = 80, energy = 80;
+/* هدف الصيدلية: لما الطاقة تقل، الطفل يلاقي هدف واضح */
+let pharmGoalOn = false;
+function updateGoalHint() {
+  try {
+    if (energy < 30 && !pharmGoalOn) {
+      pharmGoalOn = true;
+      setGoal('طاقتك قليلة — روح الصيدلية', '✚');
+    } else if (energy >= 60 && pharmGoalOn) {
+      pharmGoalOn = false;
+      setGoal(null);
+    }
+  } catch (e) {}
+}
 let hungerWarnAt = -1e9, energyWarnAt = -1e9;
 function lifeBars() {
   if (!el.hungerBar) return;
@@ -5854,6 +5918,7 @@ function lifeBars() {
   el.energyBar.parentElement.parentElement.classList.toggle('low', energy < 25);
 }
 function updateLife(dt) {
+  try { updateGoalHint(); } catch (e) {}
   if (mode !== 'walk' && mode !== 'drive' && mode !== 'room') return;
   const gm = (dt * GAME_SEC_PER_REAL) / 60;
   hunger = Math.max(0, Math.min(100, hunger - gm * 0.20));
@@ -6318,8 +6383,8 @@ function qPaint() {
   const t = qEl('ppTitle');
   if (t) t.textContent = s.name + (s.ayahs > 1 ? ' · آية ' + ar(qAyah) + ' من ' + ar(s.ayahs) : '');
   const p = qEl('ppPlay'); if (p) p.textContent = qPlaying ? 'إيقاف ❚❚' : 'تشغيل ▶';
-  const c = qEl('ppCur'); if (c) c.textContent = qFmt(qAudio.currentTime || 0);
-  const d = qEl('ppDur'); if (d) d.textContent = qFmt(qAudio.duration || 0);
+  const tt = qEl('ppTime');
+  if (tt) tt.textContent = qFmt(qAudio.currentTime || 0) + ' / ' + qFmt(qAudio.duration || 0);
   const b = qEl('ppBar');
   if (b) b.style.width = (qAudio.duration ? Math.min(100, (qAudio.currentTime / qAudio.duration) * 100) : 0) + '%';
   const list = qEl('ppList');
@@ -6568,6 +6633,11 @@ window.__game = {
   quranPlay: () => { qPlay(); return true; },
   quranPause: () => { qPause(); return true; },
   quranNext: () => { qNextSurah(); return QURAN[qSurah].name; },
+  openSvc: (id) => { const s = SERVICES.find((x) => x.id === id); if (!s) return 'no svc'; openService(s); return s.items.map((i) => i.label); },
+  panelRows: () => Array.prototype.map.call(document.querySelectorAll('.svcRow'), (b) => b.textContent.trim()).slice(0, 12),
+  clickRow: (txt) => { const b = [...document.querySelectorAll('.svcRow')].find((x) => x.textContent.includes(txt)); if (!b) return 'no row'; b.click(); return 'ok'; },
+  setEnergy: (v) => { energy = Math.max(0, Math.min(100, v)); updateHud(); updateGoalHint(); return energy; },
+  pharmState: () => ({ energy, goal: document.getElementById('goalBar').textContent.trim(), goalHidden: document.getElementById('goalBar').classList.contains('hidden'), wallet }),
   lifeCollapsed: () => document.getElementById('lifeCard').classList.contains('collapsed'),
   lifeToggle: () => { document.getElementById('lifeToggle').click(); return document.getElementById('lifeCard').classList.contains('collapsed'); },
   setActionTest: (t) => { setAction(t, () => {}); return el.actionBtn.textContent; },
