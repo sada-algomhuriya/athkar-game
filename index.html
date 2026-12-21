@@ -60,7 +60,9 @@ body{font-family:'CairoLocal','Cairo','Segoe UI',Tahoma,sans-serif;color:#fff;
   border:1px solid rgba(201,162,39,.55);color:#f7e9b8;border-radius:999px;
   padding:4px 7px;font-size:12px;font-weight:700;line-height:1.35;backdrop-filter:blur(6px);white-space:nowrap}
 .pill .ico{font-size:14px;white-space:nowrap;flex:none;line-height:1.6;display:inline-block;padding:1px 0}
-.pill .num{flex:none;display:inline-block;line-height:1.5;padding:1px 0}
+.pill .num{flex:none;display:inline-block;line-height:1.5;padding:1px 0;min-width:1ch;unicode-bidi:isolate;direction:ltr}
+.pill .num bdi{unicode-bidi:isolate;direction:ltr}
+.pill .num:empty{min-width:0}
 .pill{white-space:nowrap;flex:none}
 #fuelPill{padding:4px 7px;font-size:12px}
 #fuelPill .ico{font-size:10px;opacity:.9}
@@ -206,7 +208,7 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   box-shadow:0 0 0 2px rgba(255,233,168,.35),0 6px 16px rgba(0,0,0,.45)}
 
 /* ---------- toast ---------- */
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 58px);transform:translate(-50%,-14px);
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 152px);transform:translate(-50%,-14px);
   transition:top .2s ease, opacity .25s;
   background:rgba(10,14,24,.92);border:1px solid rgba(201,162,39,.6);color:#f7e9b8;
   padding:10px 18px;border-radius:14px;font-size:16px;font-weight:700;opacity:0;
@@ -321,7 +323,7 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   display:flex;align-items:center;justify-content:center;pointer-events:auto}
 #goalBar .gi{font-size:19px;line-height:1}
 #goalBar .gi{font-size:19px;line-height:1}
-body.goalOn #toast{top:calc(env(safe-area-inset-top,0px) + 114px)}
+body.goalOn #toast{top:calc(env(safe-area-inset-top,0px) + 152px)}
 #goalArrow{position:fixed;z-index:40;width:42px;height:42px;left:50%;top:50%;pointer-events:none;
   transform:translate(-50%,-50%) rotate(0deg);filter:drop-shadow(0 3px 7px rgba(0,0,0,.45));
   animation:arrowPulse 1s ease-in-out infinite}
@@ -423,22 +425,22 @@ body.panelOn #toast{z-index:96}
     </div>
   </div>
   <div id="hudRow2" data-hud="row2" data-scroll="1">
-    <div class="pill" id="pointPill" data-hud="points"><span class="ico">🏆</span><span class="num" id="pointCount" data-hud="pointCount">0</span></div>
-    <div class="pill" id="clockPill" data-hud="clock"><span id="clockText" class="num" data-hud="clockText">٤:٢٥ م</span></div>
-    <div class="pill" id="moneyPill" data-hud="money"><span class="ico">ج.م</span><span class="num" id="moneyVal" data-hud="moneyVal">0</span></div>
-    <div class="pill" id="hasanatPill" data-hud="hasanat"><span class="ico">♥</span><span class="num" id="hasanatVal" data-hud="hasanatVal">0</span></div>
-    <div class="pill" id="missionPill" data-hud="missionPill"><span class="ico">📋</span><span class="num" id="missionBadge" data-hud="missionBadge">٠/٨</span></div>
+    <div class="pill" id="pointPill" data-hud="points"><span class="ico">🏆</span><span class="num" id="pointCount" data-hud="pointCount"><bdi>0</bdi></span></div>
+    <div class="pill" id="clockPill" data-hud="clock"><span id="clockText" class="num" data-hud="clockText"><bdi>٤:٢٥ م</bdi></span></div>
+    <div class="pill" id="moneyPill" data-hud="money"><span class="ico">ج.م</span><span class="num" id="moneyVal" data-hud="moneyVal"><bdi>0</bdi></span></div>
+    <div class="pill" id="hasanatPill" data-hud="hasanat"><span class="ico">♥</span><span class="num" id="hasanatVal" data-hud="hasanatVal"><bdi>0</bdi></span></div>
+    <div class="pill" id="missionPill" data-hud="missionPill"><span class="ico">📋</span><span class="num" id="missionBadge" data-hud="missionBadge"><bdi>٠/٨</bdi></span></div>
     <div class="pill" id="fastPill" style="display:none" data-hud="fast"><span class="ico">صايم</span></div>
-    <div class="pill" id="prayerPill" style="display:none" data-hud="prayer"><span class="ico">🕌</span><span class="num" id="prayerLeft" data-hud="prayerLeft">-</span></div>
+    <div class="pill" id="prayerPill" style="display:none" data-hud="prayer"><span class="ico">🕌</span><span class="num" id="prayerLeft" data-hud="prayerLeft"><bdi>-</bdi></span></div>
   </div>
 </div>
 
 <div id="homeLabel" class="worldLabel hidden" data-hud="ignore">بيتك</div>
 
 <div id="lifeCard" class="hidden" data-hud="lifeCard">
-  <div class="lifePills"><div class="lifePill" id="fuelPill" data-hud="fuel"><span class="ico">بنزين</span><span class="num" id="fuelVal" data-hud="fuelVal">١٠٠٪</span></div></div>
-  <div class="lifePills"><div class="lifePill" id="dhikrPill" data-hud="dhikr"><span class="ico">📖</span><span class="num" id="dhikrCount" data-hud="dhikrCount">0/3</span></div></div>
-  <div class="lifePills"><div class="lifePill" id="starPill" data-hud="stars"><span class="ico">⭐</span><span class="num" id="starCount" data-hud="starCount">0</span></div></div>
+  <div class="lifePills"><div class="lifePill" id="fuelPill" data-hud="fuel"><span class="ico">بنزين</span><span class="num" id="fuelVal" data-hud="fuelVal"><bdi>١٠٠٪</bdi></span></div></div>
+  <div class="lifePills"><div class="lifePill" id="dhikrPill" data-hud="dhikr"><span class="ico">📖</span><span class="num" id="dhikrCount" data-hud="dhikrCount"><bdi>0/3</bdi></span></div></div>
+  <div class="lifePills"><div class="lifePill" id="starPill" data-hud="stars"><span class="ico">⭐</span><span class="num" id="starCount" data-hud="starCount"><bdi>0</bdi></span></div></div>
   <div class="lifeRow"><span>أكل</span><i><b id="hungerBar" data-hud="hungerBar"></b></i></div>
   <div class="lifeRow energy"><span>طاقة</span><i><b id="energyBar" data-hud="energyBar"></b></i></div>
 </div>
@@ -533,7 +535,7 @@ body.panelOn #toast{z-index:96}
 
 <div id="shopPanel" class="hidden" data-hud="shopPanel">
   <div class="mpCard">
-    <div class="mpHead"><span id="shopTitle" data-hud="shopTitle">السوبر ماركت</span><span class="num" id="shopPoints" data-hud="shopPoints">٠</span></div>
+    <div class="mpHead"><span id="shopTitle" data-hud="shopTitle">السوبر ماركت</span><span class="num" id="shopPoints" data-hud="shopPoints"><bdi>٠</bdi></span></div>
     <div id="shopList" data-hud="shopList"></div>
     <div class="mpBtns"><button id="shopClose" class="primary" data-hud="shopClose">تمام</button></div>
   </div>
@@ -541,7 +543,7 @@ body.panelOn #toast{z-index:96}
 
 <div id="missionsPanel" class="hidden" data-hud="missionsPanel">
   <div class="mpCard">
-    <div class="mpHead"><span>المرحلة <span class="num" id="stageNum" data-hud="stageNum">١</span></span><span class="num" id="stageProg" data-hud="stageProg">٠/٨</span></div>
+    <div class="mpHead"><span>المرحلة <span class="num" id="stageNum" data-hud="stageNum"><bdi>١</bdi></span></span><span class="num" id="stageProg" data-hud="stageProg"><bdi>٠/٨</bdi></span></div>
     <div id="missionList" data-hud="missionList"></div>
     <div class="mpBtns">
       <button id="mpStages" data-hud="mpStages">المراحل</button>
@@ -675,6 +677,6 @@ body.panelOn #toast{z-index:96}
 <div id="fade" data-hud="ignore"></div>
 <div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.1.13"></script>
+<script type="module" src="game.js?v=17.1.14"></script>
 </body>
 </html>
