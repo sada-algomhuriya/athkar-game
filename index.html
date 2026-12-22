@@ -239,6 +239,78 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   padding:10px 18px;border-radius:14px;font-size:16px;font-weight:700;opacity:0;
   pointer-events:none;transition:opacity .25s,transform .25s;z-index:95;max-width:88vw;text-align:center}
 #toast.show{opacity:1}
+/* ---------- v17.5: عالم الكبار ---------- */
+#adultsScreen{background:linear-gradient(180deg,#0b1f18 0%,#08120e 100%);overflow-y:auto;align-items:stretch;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 26px);gap:12px;direction:rtl}
+.adHead{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:520px;margin:0 auto;flex-wrap:wrap}
+.adHead h2{font-size:22px;color:#ffe9a8;margin:0;font-weight:900}
+#adultsBack{background:rgba(255,255,255,.07);border:1px solid rgba(255,233,168,.45);color:#ffe9a8;
+  border-radius:12px;padding:9px 14px;font-size:14px;font-family:inherit;font-weight:700}
+#adToday{font-size:14px;color:#cfe9db;font-weight:800;flex-basis:100%;text-align:center;margin-top:2px}
+.adWrap{max-width:520px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:10px}
+.adCat{border:1px solid rgba(201,162,39,.35);border-radius:16px;background:rgba(255,255,255,.045);overflow:hidden}
+.adCatBtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 16px;
+  background:none;border:0;color:#f3ead1;font-size:17px;font-weight:800;font-family:inherit;text-align:right}
+.adCatBtn .cnt{font-size:15px;color:#d7f0e0;font-weight:900;white-space:nowrap}
+.adBody{display:none;padding:0 12px 12px;flex-direction:column;gap:12px}
+.adCat.open .adBody{display:flex}
+.adCard{border:1px solid rgba(255,255,255,.10);border-radius:14px;background:rgba(0,0,0,.26);padding:13px}
+.adTitle{font-size:15px;font-weight:800;color:#ffe9a8;margin-bottom:9px}
+.adText{font-size:18px;line-height:2.05;color:#f4f1e6;text-align:right}
+.adText2{font-size:16px;margin-top:8px;color:#e8e2cf}
+.adSrc{font-size:12px;line-height:1.8;color:#9fbfae;margin-top:10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px}
+.adSrcP{display:inline-block;max-width:100%}
+.adSrc .adDot{opacity:.55;font-weight:700}
+.adSrc bdi{unicode-bidi:isolate;direction:ltr;display:inline-block}
+.adBtns{display:flex;gap:8px;margin-top:11px}
+.adBtns button{flex:1;padding:11px;border-radius:12px;font-size:14px;font-weight:800;font-family:inherit;
+  border:1px solid rgba(255,233,168,.45);background:rgba(255,233,168,.10);color:#ffe9a8}
+.adBtns button.done{background:linear-gradient(180deg,#d9f5cf,#a9e39a);color:#123222;border-color:#3f7a33}
+.adSoon{border-style:dashed;opacity:.8}
+.adSoon .adCatBtn{color:#cbbf9b}
+.adSoon .adCatBtn .cnt{color:#cbbf9b;font-weight:600;font-size:12px;white-space:normal;text-align:left}
+.adTabs{display:flex;gap:8px;width:100%;max-width:520px;margin:0 auto}
+.adTab{flex:1;padding:11px 8px;border-radius:13px;font-family:inherit;font-size:15px;font-weight:800;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,233,168,.28);color:#cfe9db}
+.adTab.on{background:linear-gradient(180deg,#ffe7ac,#f2c04c);border-color:#a9761f;color:#3a2506}
+.adMission{border:1px solid rgba(201,162,39,.35);border-radius:16px;background:rgba(255,255,255,.045);padding:14px 15px}
+.adMission .mCat{font-size:12px;color:#bfe3cf;font-weight:700;margin-bottom:4px}
+.adMission .mTitle{font-size:17px;font-weight:900;color:#ffe9a8}
+.adMission .mGoal{font-size:14px;color:#e9e4d3;margin-top:6px;line-height:1.8}
+.adMission .mRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.adMission .mPts{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#ffe9a8;font-weight:800;
+  padding:3px 9px;border-radius:999px;background:rgba(255,233,168,.10);border:1px solid rgba(255,233,168,.30)}
+.adMission .mPts .mpStar{font-style:normal;font-size:11px;color:#f2c04c;line-height:1}
+.adNoAudio{flex:1;display:flex;align-items:center;justify-content:center;padding:11px;border-radius:12px;font-size:13px;
+  font-weight:700;color:#b9c9be;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.18)}
+.adMission button{margin-top:12px;width:100%;padding:12px;border-radius:13px;font-family:inherit;font-size:15px;
+  font-weight:900;background:linear-gradient(180deg,#ffe7ac,#f2c04c);border:1px solid #a9761f;color:#3a2506}
+.adMission.done{opacity:.72}
+.adMission.done button{background:linear-gradient(180deg,#d9f5cf,#a9e39a);border-color:#3f7a33;color:#123222}
+#adSheet{position:fixed;inset:0;z-index:99;background:rgba(4,10,8,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+.adSheetBox{width:100%;max-width:460px;max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,#10281f,#0a1712);
+  border:1px solid rgba(201,162,39,.45);border-radius:20px;padding:16px;direction:rtl;display:flex;flex-direction:column;gap:10px}
+.adSheetTop{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#bfe3cf;font-weight:700}
+#adSheetClose{background:rgba(255,255,255,.07);border:1px solid rgba(255,233,168,.35);color:#ffe9a8;
+  border-radius:10px;padding:6px 12px;font-family:inherit;font-size:13px;font-weight:700}
+.adSheetTitle{font-size:20px;font-weight:900;color:#ffe9a8}
+.adSheetGoal{font-size:13px;color:#cfe9db;line-height:1.8}
+.adSheetQ{font-size:17px;line-height:1.9;color:#f4f1e6;margin-top:4px}
+.adSheetOpts{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+.adSheetOpts button{padding:13px 14px;border-radius:13px;font-family:inherit;font-size:15px;font-weight:700;text-align:right;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#f2eedd}
+.adSheetOpts button.ok{background:linear-gradient(180deg,#d9f5cf,#a9e39a);color:#123222;border-color:#3f7a33}
+.adSheetOpts button.no{border-color:rgba(232,129,111,.6);background:rgba(232,129,111,.12);color:#ffdcd4}
+#adSheetFb{font-size:14px;line-height:1.9;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.06);color:#e9e4d3}
+#adSheetFb.ok{background:rgba(169,227,154,.16);color:#d9f5cf}
+#adSheetFb.no{background:rgba(232,129,111,.14);color:#ffdcd4}
+#adSheetDone{padding:13px;border-radius:13px;font-family:inherit;font-size:16px;font-weight:900;
+  background:linear-gradient(180deg,#ffe7ac,#f2c04c);border:1px solid #a9761f;color:#3a2506}
+.adStat{display:flex;justify-content:space-between;align-items:center;padding:14px 15px;border-radius:14px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(201,162,39,.3);font-size:15px;color:#f2eedd;font-weight:700}
+.adStat b{font-size:18px;color:#ffe9a8;font-weight:900}
+.adBar{height:10px;border-radius:8px;background:rgba(255,255,255,.10);overflow:hidden}
+.adBar i{display:block;height:100%;background:linear-gradient(90deg,#a9e39a,#ffe7ac);width:0}
 #toast.bad{border-color:#e8816f;background:rgba(58,12,10,.96);color:#ffdcd4;box-shadow:0 8px 22px rgba(224,106,88,.35)}
 
 
@@ -782,6 +854,7 @@ body.panelOn #toast{z-index:96}
     <button id="playRace" class="ghostBtn" data-hud="playRace">سباق المدينة</button>
     <button id="playSprint" class="ghostBtn" data-hud="playSprint">تحدّي الوقت</button>
     <button id="storeBtn" class="ghostBtn" data-hud="storeBtn">المتجر</button>
+    <button id="adultsBtn" class="ghostBtn" data-hud="adultsBtn">عالم الكبار</button>
     <button id="moreBtn" class="ghostBtn" data-hud="moreBtn">إعدادات</button>
   </div>
   <div id="moreOpts" class="hidden" data-hud="moreOpts">
@@ -847,9 +920,37 @@ body.panelOn #toast{z-index:96}
   </div>
 </div>
 
+<div id="adultsScreen" class="screen hidden" data-hud="adultsScreen">
+  <div class="adHead">
+    <button id="adultsBack" data-hud="adultsBack">رجوع</button>
+    <h2 id="adHeadTitle" data-hud="adHeadTitle">أذكاري</h2>
+    <span id="adToday" data-hud="adToday">النهاردة: ٠ من ١١</span>
+  </div>
+  <div class="adTabs">
+    <button class="adTab on" data-tab="dhikr" data-hud="tabDhikr">أذكاري</button>
+    <button class="adTab" data-tab="missions" data-hud="tabMissions">مهامي</button>
+    <button class="adTab" data-tab="progress" data-hud="tabProgress">تقدّمي</button>
+  </div>
+  <div class="adWrap" id="adList" data-hud="adList"></div>
+  <div class="adWrap hidden" id="adMissions" data-hud="adMissions"></div>
+  <div class="adWrap hidden" id="adProgress" data-hud="adProgress"></div>
+</div>
+
+<div id="adSheet" class="hidden" data-hud="adSheet">
+  <div class="adSheetBox">
+    <div class="adSheetTop"><span id="adSheetCat" data-hud="adSheetCat"></span><button id="adSheetClose" data-hud="adSheetClose">إلغاء</button></div>
+    <div class="adSheetTitle" id="adSheetTitle" data-hud="adSheetTitle"></div>
+    <div class="adSheetGoal" id="adSheetGoal" data-hud="adSheetGoal"></div>
+    <div class="adSheetQ" id="adSheetQ" data-hud="adSheetQ"></div>
+    <div class="adSheetOpts" id="adSheetOpts" data-hud="adSheetOpts"></div>
+    <div class="adSheetFb hidden" id="adSheetFb" data-hud="adSheetFb"></div>
+    <button id="adSheetDone" class="hidden" data-hud="adSheetDone">تمام</button>
+  </div>
+</div>
+
 <div id="fade" data-hud="ignore"></div>
 <div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.4.9"></script>
+<script type="module" src="game.js?v=17.5.2"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.4.9';
+import * as THREE from './vendor/three.module.min.js?v=17.5.2';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2601,6 +2601,8 @@ function lockReason(modeName) {
 /* adhkar data                                                         */
 /* ------------------------------------------------------------------ */
 let ADHKAR = { adhkar: [] };
+let ADULTS_ADH = [];
+const ADULTS_BY_ID = {};
 const byId = {};
 const learned = new Set((save && Array.isArray(save.learned)) ? save.learned : []);
 function saveLearned() { try { save.learned = [...learned]; persist(); } catch (e) {} }
@@ -2804,13 +2806,18 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.4.9', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.5.2', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
     ADHKAR = { adhkar: [] };
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
+  try {
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.5.2', { cache: 'no-cache' }, 6000)).json();
+    ADULTS_ADH = (ar2 && ar2.adhkar) || [];
+  } catch (e) { ADULTS_ADH = []; }
+  ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
   updateHud();
   ADHKAR.adhkar.forEach(async (d) => {
     try {
@@ -2820,7 +2827,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.4.9', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.5.2', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -3144,6 +3151,16 @@ let toastLockUntil = 0;
 function placeToastSafe() {
   if (!el.toast) return;
   const vw = window.innerWidth, vh = window.innerHeight;
+  el.toast.style.bottom = 'auto';
+  /* شاشة البداية: التوست بينزل تحت خالص عشان ميجيش على اسم اللعبة */
+  const startScr = document.getElementById('start');
+  if (startScr && !startScr.classList.contains('hidden')) {
+    el.toast.style.maxWidth = Math.min(300, vw - 24) + 'px';
+    el.toast.style.left = Math.round(vw / 2) + 'px';
+    el.toast.style.top = 'auto';
+    el.toast.style.bottom = Math.round(22) + 'px';
+    return;
+  }
   const R = (id) => {
     const e = document.getElementById(id);
     if (!e || e.classList.contains('hidden')) return null;
@@ -5961,6 +5978,27 @@ function showBubble(obj, text, ms) {
     bubbles.push({ sp, obj, until: performance.now() + (ms || 1800) });
   } catch (e) {}
 }
+const _bv = new THREE.Vector3(), _br = new THREE.Vector3(), _bf = new THREE.Vector3(), _bd = new THREE.Vector3();
+function clampBubbleScreen(sp) {
+  try {
+    for (let k = 0; k < 3; k++) {
+      _bv.copy(sp.position).project(cam);
+      if (!isFinite(_bv.x) || _bv.z > 1) return;
+      _bf.setFromMatrixColumn(cam.matrixWorld, 2).normalize();
+      _bd.subVectors(sp.position, cam.position);
+      const depth = -_bd.dot(_bf);
+      if (!(depth > 0.2)) return;
+      const halfW = depth * Math.tan((cam.fov * Math.PI / 180) / 2) * cam.aspect;
+      /* عرض الفقاعة نفسه لازم يبقى جوه الشاشة — بنحسب الحد من مقاس السبرايت */
+      const lim = Math.max(0.25, Math.min(0.9, 1 - (sp.scale.x / 2) / halfW - 0.02));
+      if (Math.abs(_bv.x) <= lim) return;
+      const need = (Math.sign(_bv.x) * lim - _bv.x) * halfW;
+      if (!isFinite(need)) return;
+      _br.setFromMatrixColumn(cam.matrixWorld, 0).normalize();
+      sp.position.addScaledVector(_br, need);
+    }
+  } catch (e) {}
+}
 function updateBubbles() {
   const now = performance.now();
   for (let i = bubbles.length - 1; i >= 0; i--) {
@@ -5968,6 +6006,7 @@ function updateBubbles() {
     b.sp.position.x = b.obj.position.x;
     b.sp.position.z = b.obj.position.z;
     b.sp.position.y = (b.obj === avatar ? 2.95 : 2.8);
+    clampBubbleScreen(b.sp);
     if (now > b.until) { world.remove(b.sp); b.sp.material.dispose(); bubbles.splice(i, 1); }
   }
 }
@@ -6566,7 +6605,7 @@ function pickGender(g) {
   setGender(g, true);
   markGenderChoice();
   try { showScreen('start'); } catch (e) {}
-  toast(isGirl() ? 'أهلاً يا بطلة — «سلام سيتي»' : 'أهلاً يا بطل — «سلام سيتي»', 2600);
+  toast(isGirl() ? 'أهلاً يا بطلة' : 'أهلاً يا بطل', 2600);
 }
 if (el.genderBoy) el.genderBoy.addEventListener('click', () => { initAudio(); beep(620, 0.08, 'triangle', 0.08); pickGender('boy'); });
 if (el.genderGirl) el.genderGirl.addEventListener('click', () => { initAudio(); beep(680, 0.08, 'triangle', 0.08); pickGender('girl'); });
@@ -7614,7 +7653,9 @@ function renderParentPanel() {
       <b class="pVal">${vals.length > 0 ? ar(vals.length) : 'لسه ما اتعلمش'}</b></div>
     ${vals.length ? `<div class="pList">${vals.map((v) => `<span class="pTag">${v}</span>`).join('')}</div>` : ''}
     <div class="pRow"><span class="pLbl">المهام اللي خلّصها</span><b class="pVal">${(save.day.miss || 0) > 0 ? ar(save.day.miss) : 'لسه ما خلّصش'}</b></div>
-    <div class="pRow"><span class="pLbl">وقت اللعب النهاردة</span><b class="pVal">${timeTxt}</b></div>`;
+    <div class="pRow"><span class="pLbl">وقت اللعب النهاردة</span><b class="pVal">${timeTxt}</b></div>
+    <div class="pRow"><span class="pLbl">نقاط الكبار</span><b class="pVal">${adultsPts() > 0 ? ar(adultsPts()) : 'لسه'}</b></div>
+    <div class="pRow"><span class="pLbl">مهام الكبار</span><b class="pVal">${(save.adults && (save.adults.miss || []).length) > 0 ? ar(save.adults.miss.length) + ' من ' + ar(ADULT_MISSIONS.length) : 'لسه'}</b></div>`;
 }
 function openParent() { renderParentPanel(); document.getElementById('parentPanel').classList.remove('hidden'); }
 function closeParent() { document.getElementById('parentPanel').classList.add('hidden'); }
@@ -7625,4 +7666,819 @@ if (parentCloseEl) parentCloseEl.addEventListener('click', closeParent);
 Object.assign(window.__game, {
   openParent, closeParent, parentState: () => ({ ...save.day }), setDaySec: (v) => { save.day.sec = v; persist(); return true; },
   dayValue, dayMission,
+});
+
+/* ================= v17.5 — عالم الكبار ================= */
+const ADULTS_GROUPS = [
+  { id: 'morning', title: 'أذكار الصباح والمساء', ids: ['morning-asbahna', 'morning-sayyid', 'morning-kursi', 'morning-bika-amsayna',
+    'morning-ashhaduk', 'morning-nima', 'morning-afini', 'morning-hasbi', 'morning-afw', 'morning-alim-ghayb', 'morning-bismillah',
+    'morning-raditu', 'morning-yahayyu', 'morning-fitrah', 'morning-subhan100', 'morning-tahlil10', 'morning-tahlil100',
+    'morning-subhan-adad', 'morning-ilm-nafi', 'morning-istighfar100', 'morning-salat10', 'evening-amsayna', 'evening-kalimat'] },
+  { id: 'prayer', title: 'أذكار بعد الصلاة', ids: ['prayer-tahlil', 'prayer-tasbih', 'prayer-kursi', 'prayer-nas',
+    'prayer-maghrib-fajr', 'prayer-fajr-ilm'] },
+  { id: 'home', title: 'البيت', ids: ['home-salam', 'leave-home', 'new-clothes'] },
+  { id: 'sleep', title: 'النوم والاستيقاظ', ids: ['sleep', 'wake'] },
+  { id: 'mosque', title: 'المسجد والصلاة', ids: ['mosque-in', 'wudu'] },
+  { id: 'road', title: 'الطريق', ids: ['ride'] },
+  { id: 'fast', title: 'الصيام', ids: ['iftar'] },
+  { id: 'khala', title: 'الخلاء', ids: ['toilet-in', 'toilet-out'] },
+];
+const ADULTS_SOON = [];
+const ADULT_MISSIONS = [
+{
+"id": "salah",
+"cat": "عبادة",
+"title": "الصلاة في وقتها",
+"goal": "أقوم أصلي أول ما أسمع الأذان",
+"q": "الأذان أذّن وانت في نص شغلة مستعجلة. تعمل إيه؟",
+"a": [
+{
+"t": "أقوم أصلي وأكمّل شغلي بعدها",
+"ok": 1,
+"fb": "الصلاة أولى — والباقي بيلحق."
+},
+{
+"t": "أخلّص الشغلة الأول وأصلي بعدين",
+"ok": 0,
+"fb": "الوقت بيمشي. أول ما تسمع الأذان قوم."
+},
+{
+"t": "أصلي بسرعة من غير خشوع",
+"ok": 0,
+"fb": "السرعة مش المطلوب — صلّي بهدوء ولو خدت دقايق زيادة."
+}
+],
+"pts": 3
+},
+{
+"id": "wudu",
+"cat": "عبادة",
+"title": "الوضوء",
+"goal": "أتوضى صح قبل ما أقف أصلي",
+"q": "قبل الصلاة، إزاي تتوضى؟",
+"a": [
+{
+"t": "أتوضى بترتيب وأغسل كل عضو صح",
+"ok": 1,
+"fb": "الوضوء نصف الصلاة — خده بهدوء."
+},
+{
+"t": "أغسل إيديا ووشي وبس",
+"ok": 0,
+"fb": "الوضوء ليه أعضاء محددة، مش بس الوش والإيد."
+},
+{
+"t": "أتوضى وأنا بستعجل عشان ألحق",
+"ok": 0,
+"fb": "استعجل في الشغل، مش في الوضوء."
+}
+],
+"pts": 3
+},
+{
+"id": "morning",
+"cat": "عبادة",
+"title": "أذكار الصباح والمساء",
+"goal": "أبدأ يومي بذكر",
+"q": "صبّحت. أول حاجة تعملها؟",
+"a": [
+{
+"t": "أقول أذكار الصباح",
+"ok": 1,
+"fb": "خير بداية لليوم."
+},
+{
+"t": "أفتح الموبايل على طول",
+"ok": 0,
+"fb": "ابدأ بالذكر الأول، الموبايل مش هيهرب."
+},
+{
+"t": "أنام شوية كمان",
+"ok": 0,
+"fb": "النهار بيمشي — قوم واذكر ربنا."
+}
+],
+"pts": 3
+},
+{
+"id": "parents",
+"cat": "أهل ورحم",
+"title": "بر الوالدين",
+"goal": "أرد على أمي وأنا مشغول",
+"q": "ماما اتصلت وانت في اجتماع. تعمل إيه؟",
+"a": [
+{
+"t": "أرد عليها بعد الاجتماع وأكلمها",
+"ok": 1,
+"fb": "كلمة منها بتفرق — والأهم إنك ترجع لها."
+},
+{
+"t": "أطنّش المكالمة",
+"ok": 0,
+"fb": "أمك أولى — كلمها ولو بعد شوية."
+},
+{
+"t": "أرد وأقولها مشغول وأقفل بسرعة",
+"ok": 0,
+"fb": "خد دقيقة اسمعها، مش مجرد إنك ترد."
+}
+],
+"pts": 3
+},
+{
+"id": "kin",
+"cat": "أهل ورحم",
+"title": "صلة الرحم",
+"goal": "أزور اللي بقالي فترة ما شفتهم",
+"q": "خالتك عدّت عليها فترة. تعمل إيه؟",
+"a": [
+{
+"t": "أزورها النهاردة",
+"ok": 1,
+"fb": "الزيارة بتقوّي الرحم."
+},
+{
+"t": "أبعت رسالة بس",
+"ok": 0,
+"fb": "الرسالة حلوة، بس الزيارة ليها طعم تاني."
+},
+{
+"t": "أسيبها لحد ما يحصل مناسبة",
+"ok": 0,
+"fb": "مستنى المناسبات بيطوّل الغيبة."
+}
+],
+"pts": 3
+},
+{
+"id": "work_trust",
+"cat": "شغل وأمانة",
+"title": "الأمانة في الشغل",
+"goal": "أبلّغ لو في حاجة غلط في الحساب",
+"q": "لقيت في الحساب مبلغ زيادة لصالحك. تعمل إيه؟",
+"a": [
+{
+"t": "أبلّغ المسؤول وأرجّع الزيادة",
+"ok": 1,
+"fb": "الأمانة في الشغل رزق."
+},
+{
+"t": "أسكت وأستفيد",
+"ok": 0,
+"fb": "الفلوس اللي مش من حقك بتروح أسرع مما جت."
+},
+{
+"t": "أستنى حد يلاحظ",
+"ok": 0,
+"fb": "الأمانة إنك تقول بنفسك، مش تستنى حد."
+}
+],
+"pts": 3
+},
+{
+"id": "trade_truth",
+"cat": "شغل وأمانة",
+"title": "الصدق في البيع والشراء",
+"goal": "أقول لو الحساب فيه غلط لصالحي",
+"q": "البائع غلط وحسبلك أقل من الحقيقة. تعمل إيه؟",
+"a": [
+{
+"t": "أقولّه الغلط وأدفع الفرق",
+"ok": 1,
+"fb": "الصدق في البيع والشراء بركة."
+},
+{
+"t": "أمشي وأنا ساكت",
+"ok": 0,
+"fb": "الفلوس القليلة دي مش هتفرق، بس الأمانة تفرق."
+},
+{
+"t": "أستغل الفرصة وأشتري أكتر",
+"ok": 0,
+"fb": "الغلط مش فرصة — ده حق حد تاني."
+}
+],
+"pts": 3
+},
+{
+"id": "neighbor",
+"cat": "عشرة وجيران",
+"title": "حسن الخلق مع الجيران",
+"goal": "أقف جنب جاري",
+"q": "جارك محتاج حد يساعده ينزّل حاجة من العربية. تعمل إيه؟",
+"a": [
+{
+"t": "أنزل أساعده",
+"ok": 1,
+"fb": "الجار جنب الجار."
+},
+{
+"t": "أقولّه مش فاضي",
+"ok": 0,
+"fb": "دقيقة من وقتك بتفرق معاه."
+},
+{
+"t": "أبصل من الشباك",
+"ok": 0,
+"fb": "ما تبصلوش — انزل وساعده."
+}
+],
+"pts": 3
+},
+{
+"id": "majlis",
+"cat": "عشرة وجيران",
+"title": "آداب المجلس",
+"goal": "أقعد في مجلس الكبار بأدب",
+"q": "دخلت مجلس فيه كبار. تعمل إيه؟",
+"a": [
+{
+"t": "أسلم وأقعد في المكان المناسب وأسمع",
+"ok": 1,
+"fb": "آداب المجلس بتكبر صاحبها."
+},
+{
+"t": "أقعد في الصدر وأتكلم",
+"ok": 0,
+"fb": "الصدر مش مكانك وانت أصغر — اسأل الأول."
+},
+{
+"t": "أقعد بعيد وأنا في الموبايل",
+"ok": 0,
+"fb": "وجودك في المجلس يبقى حضور، مش بس جسم."
+}
+],
+"pts": 3
+},
+{
+"id": "salaam",
+"cat": "عشرة وجيران",
+"title": "إفشاء السلام",
+"goal": "أسلم على الناس ولو ما أعرفهمش",
+"q": "قابلت واحد في العمارة ما تعرفهوش. تعمل إيه؟",
+"a": [
+{
+"t": "أسلم عليه وأبتسم",
+"ok": 1,
+"fb": "السلام بيفتح القلوب."
+},
+{
+"t": "أعدي وأنا ساكت",
+"ok": 0,
+"fb": "كلمة سلام ما تكلفش حاجة."
+},
+{
+"t": "أسلم لو هو سلّم الأول",
+"ok": 0,
+"fb": "ابدأ انت بالسلام."
+}
+],
+"pts": 3
+},
+{
+"id": "harm",
+"cat": "عشرة وجيران",
+"title": "إماطة الأذى",
+"goal": "أشيل الحاجة اللي تأذي الناس من الطريق",
+"q": "في الطريق زجاج مكسور ممكن يأذي حد. تعمل إيه؟",
+"a": [
+{
+"t": "أشيله من الطريق",
+"ok": 1,
+"fb": "إماطة الأذى من الطريق."
+},
+{
+"t": "أعديه وأنا ساكت",
+"ok": 0,
+"fb": "اللي بعده ممكن يتأذى."
+},
+{
+"t": "أقول لحد تاني يشيله",
+"ok": 0,
+"fb": "لو تقدر تشيله انت، اشيله."
+}
+],
+"pts": 3
+},
+{
+"id": "elder",
+"cat": "عشرة وجيران",
+"title": "احترام الكبير",
+"goal": "أقوم للكبير وأسمع كلامه",
+"q": "عمك الكبير دخل عليك وانت قاعد. تعمل إيه؟",
+"a": [
+{
+"t": "أقوم أسلم عليه وأقعد معاه وأسمع",
+"ok": 1,
+"fb": "احترام الكبير من أصل الطباع."
+},
+{
+"t": "أسلم عليه وأنا قاعد",
+"ok": 0,
+"fb": "قوم له — ده أبسط حق."
+},
+{
+"t": "أكمل في اللي في إيدي",
+"ok": 0,
+"fb": "سيب الموبايل وقوم له."
+}
+],
+"pts": 3
+},
+{
+"id": "sweet_talk",
+"cat": "عشرة وجيران",
+"title": "الكلام الحلو في المجالس",
+"goal": "أتكلم طيب وأشكر",
+"q": "في مجلس، حد قال رأي مش عاجبك. تعمل إيه؟",
+"a": [
+{
+"t": "أقول كلمة طيبة وأكمّل من غير ما أجرح",
+"ok": 1,
+"fb": "الكلام الحلو بيكسب المكان."
+},
+{
+"t": "أرد عليه بحدّة",
+"ok": 0,
+"fb": "ما تكسرش مجلس بكلمة."
+},
+{
+"t": "أسكت وأنا مضايق",
+"ok": 0,
+"fb": "الكلمة الطيبة بتحل مكان الزعل."
+}
+],
+"pts": 3
+},
+{
+"id": "ramadan",
+"cat": "مناسبات مصرية",
+"title": "رمضان",
+"goal": "أعزم أهلي والجار على الفطار",
+"q": "رمضان جه. أول حاجة في بالك؟",
+"a": [
+{
+"t": "أعزم أهلي والجار على الفطار",
+"ok": 1,
+"fb": "العزومة في رمضان ليها طعم."
+},
+{
+"t": "أفطر لوحدي",
+"ok": 0,
+"fb": "الفطار الجماعي بركة."
+},
+{
+"t": "أخرج مع أصحابي كل يوم",
+"ok": 0,
+"fb": "شهر الرحم — خصص وقت للأهل."
+}
+],
+"pts": 3
+},
+{
+"id": "eid",
+"cat": "مناسبات مصرية",
+"title": "العيد",
+"goal": "أسلّم على الكبار وأزورهم",
+"q": "يوم العيد. تعمل إيه؟",
+"a": [
+{
+"t": "أسلّم على الأهل والجيران وأزور الكبار",
+"ok": 1,
+"fb": "العيد بيت العيلة."
+},
+{
+"t": "أنام لحد الضهر",
+"ok": 0,
+"fb": "العيد بيعدّي بسرعة — الحق زور."
+},
+{
+"t": "أسافر برة",
+"ok": 0,
+"fb": "سيب يوم للعيلة الأول."
+}
+],
+"pts": 3
+},
+{
+"id": "azaa",
+"cat": "مناسبات مصرية",
+"title": "العزاء",
+"goal": "أروح أعزّي وأقف جنب أهل المتوفى",
+"q": "جارك توفّى له قريب. تعمل إيه؟",
+"a": [
+{
+"t": "أروح أعزّي وأقف جنبهم",
+"ok": 1,
+"fb": "الوقفة جنب الناس في الضيقة."
+},
+{
+"t": "أبعت رسالة بس",
+"ok": 0,
+"fb": "الحضور ليه أثر مختلف."
+},
+{
+"t": "أقول مش وقته",
+"ok": 0,
+"fb": "دي أوقاتها هي."
+}
+],
+"pts": 3
+},
+{
+"id": "sick",
+"cat": "مناسبات مصرية",
+"title": "زيارة المريض",
+"goal": "أزور المريض وأطمّن عليه",
+"q": "ابن خالتك في المستشفى. تعمل إيه؟",
+"a": [
+{
+"t": "أزوره وأطمّن عليه",
+"ok": 1,
+"fb": "زيارة المريض بتفرحه."
+},
+{
+"t": "أكلمه تليفون",
+"ok": 0,
+"fb": "التليفون حلو، بس زيارتك ليها وقع تاني."
+},
+{
+"t": "أستنى لحد ما يخف",
+"ok": 0,
+"fb": "هو محتاجك وانت عنده دلوقتي."
+}
+],
+"pts": 3
+},
+{
+"id": "coffee",
+"cat": "عادات مصرية",
+"title": "قهوة الصبح مع الأهل",
+"goal": "أقعد مع أهلي على القهوة قبل ما أنزل",
+"q": "صبّحت والبيت صاحي. تعمل إيه؟",
+"a": [
+{
+"t": "أقعد معاهم على القهوة قبل ما أنزل",
+"ok": 1,
+"fb": "دقايق الصبح دي بتقوّي البيت."
+},
+{
+"t": "آخد القهوة وأخرج",
+"ok": 0,
+"fb": "اقعد خمس دقايق، هتفرق."
+},
+{
+"t": "أنزل على طول",
+"ok": 0,
+"fb": "القهوة مش بس مشروب — هي القعدة."
+}
+],
+"pts": 3
+},
+{
+"id": "friday",
+"cat": "عادات مصرية",
+"title": "فطار الجمعة",
+"goal": "أقعد مع الأهل على السفرة",
+"q": "يوم الجمعة. تعمل إيه؟",
+"a": [
+{
+"t": "أقعد مع الأهل على السفرة",
+"ok": 1,
+"fb": "فطار الجمعة لمّة."
+},
+{
+"t": "آكل في أوضتي",
+"ok": 0,
+"fb": "السفرة اللي بتحلى بالقعدة."
+},
+{
+"t": "آكل برة مع أصحابي",
+"ok": 0,
+"fb": "خلي الجمعة للأهل."
+}
+],
+"pts": 3
+},
+{
+"id": "hosting",
+"cat": "عادات مصرية",
+"title": "العزومة",
+"goal": "أكرم الضيف وأقعد معاه",
+"q": "عزمت جارك على الغدا. تعمل إيه؟",
+"a": [
+{
+"t": "أستقبله وأكرمه وأقعد معاه",
+"ok": 1,
+"fb": "الضيف له حق الإكرام."
+},
+{
+"t": "أقدّم الأكل وأدخل",
+"ok": 0,
+"fb": "القعدة معاه هي العزومة."
+},
+{
+"t": "أعتذر في آخر لحظة",
+"ok": 0,
+"fb": "لو عزمت، كمّل — الاعتذار بيكسر الخاطر."
+}
+],
+"pts": 3
+}
+];
+
+const adAudio = new Audio();
+/* سطر المصدر: قالب واحد — حصن المسلم الأول، وكل رقم في bdi عشان ما يتقلبش */
+function srcParts(src) {
+  const parts = String(src || '').split(/\s*[—–]\s*|\s*،\s*/).map((x) => x.trim()).filter(Boolean);
+  const holy = parts.filter((x) => x.indexOf('حصن المسلم') === 0);
+  const rest = parts.filter((x) => x.indexOf('حصن المسلم') !== 0);
+  return holy.concat(rest);
+}
+function srcHtml(src) {
+  const parts = srcParts(src);
+  return parts.map((p) => '<span class="adSrcP">'
+    + p.replace(/([٠-٩]+(?:\s*\/\s*[٠-٩]+)?)/g, '<bdi>$1</bdi>')
+    + '</span>').join('<span class="adDot">·</span>');
+}
+function adById(id) { return byId[id] || ADULTS_BY_ID[id] || null; }
+function adultsAll() { return ADULTS_GROUPS.reduce((n, g) => n + g.ids.length, 0); }
+function adultsResetIfNeeded() {
+  if (!save.adults || save.adults.d !== todayKey()) save.adults = { d: todayKey(), done: [] };
+  if (!Array.isArray(save.adults.done)) save.adults.done = [];
+}
+function adultsIsDone(id) { adultsResetIfNeeded(); return save.adults.done.indexOf(id) >= 0; }
+function adultsToggle(id) {
+  adultsResetIfNeeded();
+  const i = save.adults.done.indexOf(id);
+  if (i >= 0) save.adults.done.splice(i, 1); else save.adults.done.push(id);
+  persist();
+  try { beep(i >= 0 ? 520 : 760, 0.07, 'sine', 0.05); } catch (e) {}
+  renderAdults();
+  return adultsIsDone(id);
+}
+function adultsPlay(id) {
+  const d = adById(id);
+  if (!d) return false;
+  if (!d.audio) { toast('التسجيل مش متاح للذكر ده — النص مكتوب فقط', 2400); return false; }
+  if (d.audioNote && d.audioNote.indexOf('النص مكتوب فقط') === 0) {
+    toast('الذكر ده نصّه مكتوب بس — مفيش تسجيل مطابق', 2400);
+    return false;
+  }
+  try {
+    adAudio.pause();
+    adAudio.src = d.audio;
+    adAudio.play().catch(() => {});
+    return true;
+  } catch (e) { return false; }
+}
+function renderAdults() {
+  const list = document.getElementById('adList');
+  const today = document.getElementById('adToday');
+  if (!list) return;
+  adultsResetIfNeeded();
+  if (today) today.textContent = save.adults.done.length > 0
+    ? 'النهاردة: ' + ar(save.adults.done.length) + ' من ' + ar(adultsAll())
+    : 'النهاردة: لسه ما بدأتش';
+  let html = '';
+  ADULTS_GROUPS.forEach((g) => {
+    const doneN = g.ids.filter(adultsIsDone).length;
+    html += '<div class="adCat" data-cat="' + g.id + '">'
+      + '<button class="adCatBtn" data-catbtn="' + g.id + '"><span>' + g.title + '</span>'
+      + '<span class="cnt">' + (doneN > 0 ? ar(doneN) + ' من ' + ar(g.ids.length) : 'لسه') + '</span></button><div class="adBody">';
+    g.ids.forEach((id) => {
+      const d = adById(id);
+      if (!d) return;
+      const done = adultsIsDone(id);
+      html += '<div class="adCard" data-adh="' + id + '">'
+        + '<div class="adTitle">' + d.title + '</div>'
+        + '<div class="adText">' + (d.text || '') + '</div>'
+        + (d.text2 ? '<div class="adText adText2">' + d.text2 + '</div>' : '')
+        + '<div class="adSrc">' + srcHtml(d.source) + (d.reciter ? '<span class="adDot">·</span><span class="adSrcP">' + d.reciter + '</span>' : '') + '</div>'
+        + '<div class="adBtns">'
+        + (d.audio ? '<button data-play="' + id + '">اسمع</button>'
+                   : '<span class="adNoAudio">التسجيل مش متاح</span>')
+        + '<button class="' + (done ? 'done' : '') + '" data-done="' + id + '">' + (done ? 'خلصت ✓' : 'خلّصته') + '</button>'
+        + '</div></div>';
+    });
+    html += '</div></div>';
+  });
+  ADULTS_SOON.forEach((s) => {
+    html += '<div class="adCat adSoon"><button class="adCatBtn" disabled><span>' + s.title + '</span>'
+      + '<span class="cnt">' + s.note + '</span></button></div>';
+  });
+  list.innerHTML = html;
+  list.querySelectorAll('[data-catbtn]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const c = b.closest('.adCat');
+      const wasOpen = c.classList.contains('open');
+      list.querySelectorAll('.adCat.open').forEach((x) => x.classList.remove('open'));
+      if (!wasOpen) c.classList.add('open');
+      try { beep(620, 0.05, 'sine', 0.04); } catch (e) {}
+    });
+  });
+  list.querySelectorAll('[data-done]').forEach((b) => {
+    b.addEventListener('click', () => { initAudio(); adultsToggle(b.getAttribute('data-done')); });
+  });
+  list.querySelectorAll('[data-play]').forEach((b) => {
+    b.addEventListener('click', () => { initAudio(); adultsPlay(b.getAttribute('data-play')); });
+  });
+}
+function openAdults() {
+  initAudio();
+  renderAdults();
+  renderAdMissions();
+  renderAdProgress();
+  setAdultTab('dhikr');
+  const s = document.getElementById('adultsScreen');
+  if (s) { s.classList.remove('hidden'); s.scrollTop = 0; }
+  try { beep(700, 0.08, 'sine', 0.05); } catch (e) {}
+}
+function closeAdults() {
+  const s = document.getElementById('adultsScreen');
+  if (s) s.classList.add('hidden');
+  try { adAudio.pause(); } catch (e) {}
+}
+const adultsBtnEl = document.getElementById('adultsBtn');
+if (adultsBtnEl) adultsBtnEl.addEventListener('click', openAdults);
+const adultsBackEl = document.getElementById('adultsBack');
+if (adultsBackEl) adultsBackEl.addEventListener('click', closeAdults);
+/* ---------- مهام الكبار + التقدّم ---------- */
+function adultsPts() { adultsResetIfNeeded(); return save.adults.pts || 0; }
+function adultsMissDone(id) { adultsResetIfNeeded(); return (save.adults.miss || []).indexOf(id) >= 0; }
+function adultStreakTick() {
+  adultsResetIfNeeded();
+  const today = todayKey();
+  if (save.adults.last === today) return;
+  const y = new Date(Date.now() - 86400000);
+  const yk = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
+  save.adults.streak = (save.adults.last === yk) ? (save.adults.streak || 0) + 1 : 1;
+  save.adults.last = today;
+}
+function renderAdMissions() {
+  const box = document.getElementById('adMissions');
+  if (!box) return;
+  adultsResetIfNeeded();
+  const cats = [];
+  ADULT_MISSIONS.forEach((m) => { if (cats.indexOf(m.cat) < 0) cats.push(m.cat); });
+  let html = '';
+  cats.forEach((c) => {
+    const list = ADULT_MISSIONS.filter((m) => m.cat === c);
+    const doneN = list.filter((m) => adultsMissDone(m.id)).length;
+    html += '<div class="adCat open"><button class="adCatBtn" data-mcat="' + c + '"><span>' + c + '</span>'
+      + '<span class="cnt">' + (doneN > 0 ? ar(doneN) + ' من ' + ar(list.length) : 'لسه') + '</span></button><div class="adBody">';
+    list.forEach((m) => {
+      const done = adultsMissDone(m.id);
+      html += '<div class="adMission' + (done ? ' done' : '') + '" data-mid="' + m.id + '">'
+        + '<div class="mTitle">' + m.title + '</div>'
+        + '<div class="mGoal">' + m.goal + '</div>'
+        + '<div class="mRow"><span class="mPts"><i class="mpStar">★</i>' + countPhrase(m.pts, P_POINT) + '</span></div>'
+        + '<button data-mgo="' + m.id + '">' + (done ? 'خلصتها ✓ — تفتكر تاني' : 'يلا نبدأ') + '</button>'
+        + '</div>';
+    });
+    html += '</div></div>';
+  });
+  box.innerHTML = html;
+  box.querySelectorAll('[data-mgo]').forEach((b) => {
+    b.addEventListener('click', () => { initAudio(); openAdMission(b.getAttribute('data-mgo')); });
+  });
+  box.querySelectorAll('[data-mcat]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const c = b.closest('.adCat');
+      c.classList.toggle('open');
+      try { beep(620, 0.05, 'sine', 0.04); } catch (e) {}
+    });
+  });
+}
+let adCurMission = null;
+function openAdMission(id) {
+  const m = ADULT_MISSIONS.find((x) => x.id === id);
+  if (!m) return;
+  adCurMission = m;
+  const set = (elId, txt) => { const e = document.getElementById(elId); if (e) e.textContent = txt; };
+  set('adSheetCat', m.cat);
+  set('adSheetTitle', m.title);
+  set('adSheetGoal', 'الهدف: ' + m.goal);
+  set('adSheetQ', m.q);
+  const opts = document.getElementById('adSheetOpts');
+  const fb = document.getElementById('adSheetFb');
+  const doneBtn = document.getElementById('adSheetDone');
+  if (fb) { fb.className = 'adSheetFb hidden'; fb.textContent = ''; }
+  if (doneBtn) doneBtn.classList.add('hidden');
+  if (opts) {
+    opts.innerHTML = '';
+    m.a.forEach((op, i) => {
+      const b = document.createElement('button');
+      b.textContent = op.t;
+      b.addEventListener('click', () => answerAdMission(i));
+      opts.appendChild(b);
+    });
+  }
+  const sheet = document.getElementById('adSheet');
+  if (sheet) sheet.classList.remove('hidden');
+}
+function answerAdMission(idx) {
+  const m = adCurMission;
+  if (!m) return;
+  const op = m.a[idx];
+  const fb = document.getElementById('adSheetFb');
+  const doneBtn = document.getElementById('adSheetDone');
+  const opts = document.getElementById('adSheetOpts');
+  if (!op || !fb) return;
+  fb.classList.remove('hidden');
+  fb.className = 'adSheetFb ' + (op.ok ? 'ok' : 'no');
+  fb.textContent = op.fb;
+  if (op.ok) {
+    opts.querySelectorAll('button').forEach((b, i) => {
+      b.disabled = true;
+      if (i === idx) b.classList.add('ok');
+    });
+    const first = !adultsMissDone(m.id);
+    adultsResetIfNeeded();
+    if (first) {
+      if (!Array.isArray(save.adults.miss)) save.adults.miss = [];
+      save.adults.miss.push(m.id);
+      save.adults.pts = (save.adults.pts || 0) + m.pts;
+      adultStreakTick();
+      persist();
+    }
+    if (doneBtn) {
+      doneBtn.classList.remove('hidden');
+      doneBtn.textContent = first ? 'تمام — خدت ' + countPhrase(m.pts, P_POINT) : 'تمام';
+    }
+    try { beep(880, 0.08, 'triangle', 0.09); beep(1180, 0.1, 'triangle', 0.07, 0.08); } catch (e) {}
+  } else {
+    const btn = opts.children[idx];
+    if (btn) btn.classList.add('no');
+    try { beep(320, 0.09, 'sine', 0.05); } catch (e) {}
+  }
+}
+function closeAdSheet() {
+  const sheet = document.getElementById('adSheet');
+  if (sheet) sheet.classList.add('hidden');
+  adCurMission = null;
+  renderAdMissions();
+  renderAdProgress();
+  renderAdults();
+}
+function renderAdProgress() {
+  const box = document.getElementById('adProgress');
+  if (!box) return;
+  adultsResetIfNeeded();
+  const missN = (save.adults.miss || []).length;
+  const dhikrN = (save.adults.done || []).length;
+  const pct = Math.round(((missN + dhikrN) / (ADULT_MISSIONS.length + adultsAll())) * 100);
+  const pts = adultsPts();
+  const zeroWord = 'لسه';
+  box.innerHTML = ''
+    + '<div class="adStat"><span>نقاط النهاردة</span><b>' + (pts > 0 ? ar(pts) : zeroWord) + '</b></div>'
+    + '<div class="adStat"><span>مهام خلّصتها</span><b>' + (missN > 0 ? ar(missN) + ' من ' + ar(ADULT_MISSIONS.length) : zeroWord) + '</b></div>'
+    + '<div class="adStat"><span>أذكار خلّصتها</span><b>' + (dhikrN > 0 ? ar(dhikrN) + ' من ' + ar(adultsAll()) : zeroWord) + '</b></div>'
+    + '<div class="adStat"><span>أيام متتالية</span><b>' + ((save.adults.streak || 0) > 0 ? ar(save.adults.streak) : zeroWord) + '</b></div>'
+    + '<div class="adStat" style="display:block"><div style="margin-bottom:8px">تقدّم النهاردة</div><div class="adBar"><i style="width:' + pct + '%"></i></div></div>';
+}
+function setAdultTab(name) {
+  ['dhikr', 'missions', 'progress'].forEach((t) => {
+    const b = document.querySelector('[data-tab="' + t + '"]');
+    if (b) b.classList.toggle('on', t === name);
+  });
+  const map = { dhikr: 'adList', missions: 'adMissions', progress: 'adProgress' };
+  Object.keys(map).forEach((k) => {
+    const e = document.getElementById(map[k]);
+    if (e) e.classList.toggle('hidden', k !== name);
+  });
+  const head = document.getElementById('adHeadTitle');
+  if (head) head.textContent = ({ dhikr: 'أذكاري', missions: 'مهامي', progress: 'تقدّمي' })[name] || 'أذكاري';
+  if (name === 'missions') renderAdMissions();
+  if (name === 'progress') renderAdProgress();
+}
+document.querySelectorAll('[data-tab]').forEach((b) => {
+  b.addEventListener('click', () => { initAudio(); setAdultTab(b.getAttribute('data-tab')); });
+});
+const adSheetCloseEl = document.getElementById('adSheetClose');
+if (adSheetCloseEl) adSheetCloseEl.addEventListener('click', closeAdSheet);
+const adSheetDoneEl = document.getElementById('adSheetDone');
+if (adSheetDoneEl) adSheetDoneEl.addEventListener('click', closeAdSheet);
+
+Object.assign(window.__game, {
+  openAdults, closeAdults, adultsToggle, adultsPlay, renderAdults,
+  setAdultTab, openAdMission, answerAdMission, closeAdSheet, renderAdMissions, renderAdProgress,
+  adultsProgress: () => { adultsResetIfNeeded(); return { pts: save.adults.pts || 0, miss: (save.adults.miss || []).length, dhikr: (save.adults.done || []).length, streak: save.adults.streak || 0, total: ADULT_MISSIONS.length }; },
+  adultsState: () => { adultsResetIfNeeded(); return { d: save.adults.d, done: [...save.adults.done], all: adultsAll() }; },
+  bubbleAt: (dx, dz, t) => {
+    const o = { position: new THREE.Vector3(avatar.position.x + dx, 0, avatar.position.z + dz) };
+    showBubble(o, t || 'السلام عليكم', 8000);
+    return bubbles.length;
+  },
+  bubbleDbg: () => bubbles.map((b) => {
+    const v = b.sp.position.clone().project(cam);
+    const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
+    return { wp: [+b.sp.position.x.toFixed(2), +b.sp.position.z.toFixed(2)], op: [+b.obj.position.x.toFixed(2), +b.obj.position.z.toFixed(2)],
+      ndc: [+v.x.toFixed(3), +v.z.toFixed(3)], right: [+r.x.toFixed(2), +r.z.toFixed(2)], fov: cam.fov, aspect: +cam.aspect.toFixed(3),
+      camPos: [+cam.position.x.toFixed(2), +cam.position.z.toFixed(2)] };
+  }),
+  bubbleScreens: () => bubbles.map((b) => {
+    const v = b.sp.position.clone().project(cam);
+    return { ndcX: +v.x.toFixed(3), ndcY: +v.y.toFixed(3), z: +v.z.toFixed(3) };
+  }),
 });
