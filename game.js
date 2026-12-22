@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.4.4';
+import * as THREE from './vendor/three.module.min.js?v=17.4.9';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -59,6 +59,8 @@ const P_PRAY = { one: 'صلاة واحدة', two: 'صلاتين', few: 'صلوا
 const P_DELIV = { one: 'توصيلة واحدة', two: 'توصيلتين', few: 'توصيلات', many: 'توصيلة' };
 const P_QUIZ = { one: 'سؤال واحد', two: 'سؤالين', few: 'أسئلة', many: 'سؤال' };
 const P_TRASH = { one: 'زبالة واحدة', two: 'زبلتين', few: 'زبالات', many: 'زبلة' };
+const P_SEC = { one: 'ثانية واحدة', two: 'ثانيتين', few: 'ثواني', many: 'ثانية' };
+const P_POINT = { one: 'نقطة واحدة', two: 'نقطتين', few: 'نقاط', many: 'نقطة' };
 const missionTitle = {
   stars: (n) => 'اجمع ' + countPhrase(n, P_STAR),
   pray: (n) => (n <= 1 ? 'صلّي في الجامع في وقت الصلاة' : 'صلّي ' + countPhrase(n, P_PRAY) + ' في الجامع'),
@@ -764,7 +766,7 @@ SERVICES.forEach(buildService);
 /* لوحة الخدمات (محل / محطة بنزين) */
 function openPanel(title, rows) {
   el.shopTitle.textContent = title;
-  el.shopPoints.textContent = ar(points) + ' نقطة';
+  el.shopPoints.textContent = countPhrase(points, P_POINT);
   el.shopList.innerHTML = '';
   rows.forEach((r) => {
     const b = document.createElement('button');
@@ -812,7 +814,7 @@ function svcDo(s, it) {
   purchases[s.id] = (purchases[s.id] || 0) + 1;
   const say = (msg, extra) => {
     updateHud();
-    if (el.shopPoints) el.shopPoints.textContent = ar(points) + ' نقطة';
+    if (el.shopPoints) el.shopPoints.textContent = countPhrase(points, P_POINT);
     toast(msg, 2200);
     beep(880, 0.1, 'sine', 0.09);
     if (extra) beep(1170, 0.12, 'sine', 0.08, 0.1);
@@ -823,7 +825,7 @@ function svcDo(s, it) {
     if (it.label.indexOf('حوّش') === 0) {
       savings += 10;
       score(5, 'الأمانة', 'اتحوّش ١٠ نقط في البنك — الأمانة ٥ نقاط · رصيدك ' + ar(savings));
-      if (el.shopPoints) el.shopPoints.textContent = ar(points) + ' نقطة';
+      if (el.shopPoints) el.shopPoints.textContent = countPhrase(points, P_POINT);
       return;
     }
     if (it.label.indexOf('اسحب') === 0) {
@@ -853,7 +855,7 @@ function svcDo(s, it) {
   if (s.id === 'cafe' || s.id === 'bakery' || s.id === 'market') {
     eatFood(30, it.label);
     updateHud();
-    if (el.shopPoints) el.shopPoints.textContent = ar(points) + ' نقطة';
+    if (el.shopPoints) el.shopPoints.textContent = countPhrase(points, P_POINT);
     return;
   }
   if (s.id === 'hospital') { say(it.label.indexOf('اطمن') === 0 ? 'الحمد لله، كل حاجة تمام' : 'الدكتور بيطمن على الناس'); return; }
@@ -1739,6 +1741,15 @@ function buildAvatar(kind) {
 }
 
 const car = buildCar();
+try {
+  car.userData.paint = [];
+  car.traverse((o) => {
+    if (o.isMesh && o.material && o.material.color) {
+      const h = o.material.color.getHex();
+      if (h === 0xd9453d || h === 0xb8342d || h === 0xe04a42) car.userData.paint.push(o);
+    }
+  });
+} catch (e) {}
 world.add(car);
 let avatar = buildAvatar();
 world.add(avatar);
@@ -2451,6 +2462,7 @@ function missionEvent(type, payload) {
     if (m.type !== type) continue;
     if (m.id2 && payload !== m.id2) continue;
     stageProgress(num)[m.id] = cur + 1;
+    try { dayMission(); } catch (e) {}
     changed = true;
     beep(1040, 0.07, 'sine', 0.08);
   }
@@ -2792,7 +2804,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.4.4', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.4.9', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2808,7 +2820,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.4.4', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.4.9', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -2992,7 +3004,7 @@ const VEH = {
 };
 const VEH_ORDER = ['car', 'moto', 'van', 'heli'];
 const VEH_NAME = { car: 'العربية', moto: 'الموتوسيكل', van: 'الفان', heli: 'الهليكوبتر' };
-const activeMesh = () => (activeVehicle === 'car' ? car : activeVehicle === 'moto' ? moto : activeVehicle === 'van' ? van : heli);
+const activeMesh = () => (activeVehicle === 'car' ? car : activeVehicle === 'moto' ? moto : activeVehicle === 'van' ? van : activeVehicle === 'bike' ? bike : heli);
 /* مواقيت الصلاة: حساب فلكي أوفلاين للقاهرة (الهيئة المصرية العامة للمساحة) */
 function calcPrayerTimes(lat, lon, tzHours, date) {
   const rad = Math.PI / 180;
@@ -3160,6 +3172,15 @@ function placeToastSafe() {
   }
   const hits = (l, t, r, b) => blockers.some((x) => Math.min(r, x.right) - Math.max(l, x.left) > 0
     && Math.min(b, x.bottom) - Math.max(t, x.top) > 0);
+  /* الأوضة: مكان ثابت تحت أزرار الأوضة وفوق التابات — التوست ما يغطيش أي زرار */
+  if (document.body.classList.contains('roomOn')) {
+    el.toast.style.maxWidth = Math.min(300, vw - 24) + 'px';
+    const bw = Math.max(140, Math.round(el.toast.offsetWidth || 240));
+    const bh = Math.max(40, Math.round(el.toast.offsetHeight || 60));
+    el.toast.style.left = Math.round(vw / 2) + 'px';
+    el.toast.style.top = Math.round(Math.min(vh - bh - 150, Math.max(330, vh * 0.58))) + 'px';
+    return;
+  }
   /* أول صف فيه مكان = أعلى مكان آمن، وبعدها الأقرب لنص الشاشة */
   const solve = (bw, bh) => {
     let best = null;
@@ -3252,6 +3273,8 @@ function toast(msg, ms = 1800, opts) {
   if (!(opts && opts.force) && now < toastLockUntil) return;
   /* الكارت مفتوح: مفيش رسالة تغطي على نصه */
   if (cardOpen && !(opts && opts.force)) return;
+  const sp = document.getElementById('storePanel'), pp = document.getElementById('parentPanel');
+  if (!(opts && opts.force) && ((sp && !sp.classList.contains('hidden')) || (pp && !pp.classList.contains('hidden')))) return;
   lastToastAt = performance.now();
   el.toast.textContent = wordsSmall(arDigits(fem(msg)));
   el.toast.classList.add('show');
@@ -3325,7 +3348,11 @@ function updateHud() {
   el.starCount.textContent = ar(starsCollected);
   /* مفيش رقم سالب قدام طفل: الخصم شغال في الحساب الداخلي، واللي يظهر ٠ */
   el.pointCount.textContent = ar(Math.max(0, points));
+  const pp = document.getElementById('pointPill');
+  if (pp) pp.style.visibility = points > 0 ? '' : 'hidden';
   if (el.hasanatVal) el.hasanatVal.textContent = ar(Math.max(0, hasanat));
+  const hp = document.getElementById('hasanatPill');
+  if (hp) hp.style.visibility = hasanat > 0 ? '' : 'hidden';
   updateMoneyHud();
   el.dhikrCount.textContent = `${ar(learned.size)}/${ar(ADHKAR.adhkar.length)}`;
 }
@@ -3770,7 +3797,7 @@ function startFree() {
   updateHudClock();
   placeSun();
   el.hud.classList.remove('hidden');
-  mode = 'walk';
+  mode = 'walk'; document.body.classList.remove('roomOn');
   cardOpen = false;
   keys.gas = keys.brake = keys.left = keys.right = false;
   carState.pos.set(HOME.x, 0, HOME.z + 9.5);
@@ -3791,6 +3818,7 @@ function enterHome() {
   doorSound();
   fade(() => {
     mode = 'room';
+    document.body.classList.add('roomOn');
     roomView = 'bedroom';
     el.controls.classList.add('hidden');
     el.homeLabel.classList.add('hidden');
@@ -3994,7 +4022,7 @@ function leaveHome() {
     label: `اركب ${VEH_NAME[activeVehicle]}`,
     after: () => {
       fade(() => {
-        mode = 'walk';
+        mode = 'walk'; document.body.classList.remove('roomOn');
         avatar.visible = true;
         placeAvatar();
         setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle);
@@ -4204,7 +4232,7 @@ function dismount() {
   if (mode !== 'drive') return;
   carState.speed = 0;
   carState.alt = 0;
-  mode = 'walk';
+  mode = 'walk'; document.body.classList.remove('roomOn');
   avatar.visible = true;
   placeAvatar();
   setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle);
@@ -5138,11 +5166,17 @@ function updateWalk(dt) {
   }
   avatar.rotation.z = -walkTurnVel * 0.035;
 
+  if (window.__photoCam) {
+    const P = window.__photoCam;
+    cam.position.set(P.x, P.y, P.z);
+    cam.lookAt(P.tx, P.ty, P.tz);
+  } else {
   const pose = walkCamPose(walkState.pos.x, walkState.pos.z, walkState.yaw, dt);
   cam.position.lerp(tmpV.set(pose.x, pose.y + walkY, pose.z), 1 - Math.pow(0.0008, dt));
   if (pointInSolid(cam.position.x, cam.position.z, 0.3)) cam.position.set(pose.x, pose.y, pose.z);
   if (cam.position.y < 1.4) cam.position.y = 1.4;
   cam.lookAt(walkState.pos.x, 1.25 + walkY, walkState.pos.z);
+  }
   /* كاميرا فوق الراس بالظبط (مفيش مكان ورا اللاعب): نخفي الشعر/الوش عشان ما يغطّيش الشاشة */
   if (avatar.userData.headParts) {
     const hd = Math.hypot(cam.position.x - walkState.pos.x, cam.position.z - walkState.pos.z);
@@ -5174,23 +5208,23 @@ function nearestPed(p) {
 /* ------------------------------------------------------------------ */
 /* مهام القيم — كل مكان فيه مهام صغيرة بتعلّم قيمة، وبطاقة قصيرة بعدها */
 const VALUE_MISSIONS = [
-  { id: 'v_home_help', place: 'البيت', x: HOME.x, z: HOME.z + 4.6, r: 9, label: 'ساعد ماما في البيت', points: 3,
+  { id: 'v_home_help', place: 'البيت', x: HOME.x + 3.6, z: HOME.z + 1.6, r: 9, label: 'ساعد ماما في البيت', points: 3,
     title: 'بر الوالدين', text: 'لما تساعد ماما من غير ما تطلب منك حاجة، بتبقى بار بأمك. المساعدة الصغيرة بتفرق.' },
   { id: 'v_home_salam', place: 'البيت', x: HOME.x + 3, z: HOME.z + 4.6, r: 9, label: 'سلّم على أهلك', points: 2,
     title: 'السلام في البيت', text: 'لما تدخل البيت وتسلّم، بتحسّ أهلك إنك جاي بحب. السلام بيفتح القلوب.' },
-  { id: 'v_market_amanah', place: 'السوبر ماركت', x: 15, z: -15, r: 9, label: 'رجّع الباقي الزيادة', points: 3,
+  { id: 'v_market_amanah', place: 'السوبر ماركت', x: 10.5, z: -7.6, r: 9, label: 'رجّع الباقي الزيادة', points: 3,
     title: 'الأمانة', text: 'لو البايع رجّعلك فلوس زيادة، رجّعها. الأمانة إنك تعمل الصح وانت لوحدك.' },
-  { id: 'v_market_esraf', place: 'السوبر ماركت', x: 15, z: -15, r: 9, label: 'اختار اللي تحتاجه بس', points: 2,
+  { id: 'v_market_esraf', place: 'السوبر ماركت', x: 19.5, z: -7.6, r: 9, label: 'اختار اللي تحتاجه بس', points: 2,
     title: 'عدم الإسراف', text: 'خد اللي انت محتاجه بس. اللي زيادة بيتوه، واللي محتاج يستفيد بيه.' },
-  { id: 'v_mosque_quiet', place: 'المسجد', x: MOSQUE.x, z: MOSQUE.doorZ - 1.4, r: 9, label: 'ادخل الجامع بهدوء', points: 3,
+  { id: 'v_mosque_quiet', place: 'المسجد', x: MOSQUE.x + 5, z: MOSQUE.doorZ - 1.4, r: 9, label: 'ادخل الجامع بهدوء', points: 3,
     title: 'آداب المسجد', text: 'الجامع بيت الله، بنتكلم بصوت واطي وبنسيب المكان نضيف عشان كل الناس تصلي مرتاحين.' },
   { id: 'v_mosque_tahiya', place: 'المسجد', x: MOSQUE.x + 2, z: MOSQUE.doorZ - 1.4, r: 9, label: 'صلّي تحية المسجد', points: 3,
     title: 'تحية المسجد', text: 'لما تدخل الجامع، بتصلّي ركعتين قبل ما تقعد. ده احترام للمكان.' },
-  { id: 'v_school_teacher', place: 'المدرسة', x: 75, z: 47.6, r: 9, label: 'احترم المعلم', points: 3,
+  { id: 'v_school_teacher', place: 'المدرسة', x: 75, z: 51.5, r: 9, label: 'احترم المعلم', points: 3,
     title: 'احترام المعلم', text: 'المعلم بيتعب عشان تتعلم. لما تسمع كلامه وتشكره، بتحترمه وبتحترم نفسك.' },
   { id: 'v_school_study', place: 'المدرسة', x: 77, z: 47.6, r: 9, label: 'ذاكر درسك', points: 2,
     title: 'المذاكرة', text: 'المذاكرة شوية كل يوم أحسن من كتير في آخر يوم. اللي بيتعلم النهاردة بيبقى أقوى بكرة.' },
-  { id: 'v_park_clean', place: 'الحديقة', x: 75, z: -8.2, r: 9, label: 'ارمِ الزبالة في السلة', points: 3,
+  { id: 'v_park_clean', place: 'الحديقة', x: 66, z: -5.5, r: 9, label: 'ارمِ الزبالة في السلة', points: 3,
     title: 'النظافة', text: 'الحديقة بتاعتنا كلنا. لما ترمي الزبالة في السلة، بتخليها حلوة ليك وللناس.' },
   { id: 'v_park_kind', place: 'الحديقة', x: 72, z: -8.2, r: 9, label: 'ارفق بالحيوان', points: 2,
     title: 'الرفق بالحيوان', text: 'القطة والكلب بيفهموا الطيبة. قرّب لهم أكل وهدوء بدل ما تخضّهم.' },
@@ -5204,6 +5238,28 @@ const VALUE_MISSIONS = [
     title: 'نظافة البحر', text: 'البحر نعمة. لما تسيب مكانك نضيف، اللي بعدك هيستمتع زيك.' },
   { id: 'v_sea_esraf', place: 'البحر', x: 136, z: 3, r: 12, label: 'متسرفش في الأكل', points: 2,
     title: 'عدم الإسراف', text: 'خد قد ما تحتاج، وسيب الباقي لحد محتاج. الإسراف بيضيّع النعمة.' },
+  /* v17.4.5 — البنود الناقصة من الورقة */
+  { id: 'v_home_fetch', place: 'البيت', x: HOME.x - 5, z: HOME.z + 8.6, r: 9, label: 'هات حاجة لماما', points: 2,
+    title: 'بر الوالدين', text: 'لما ماما تطلب منك حاجة وتجيبها بسرعة، بتكون ساعدتها وبرّيت بيها.' },
+  { id: 'v_home_tidy', place: 'البيت', x: HOME.x + 6, z: HOME.z + 8.6, r: 9, label: 'رتّب أوضتك', points: 2,
+    title: 'الترتيب', text: 'الأوضة المرتّبة بتخليك تلاقي حاجتك بسرعة، وبتفرّح ماما من غير ما تطلب.' },
+  { id: 'v_market_truth', place: 'السوبر ماركت', x: 15, z: -4.2, r: 9, label: 'قول الحقيقة للبايع', points: 3,
+    title: 'الصدق', text: 'الصدق إنك تقول الحقيقة حتى لو حد مش هيعرف. الكلمة الصادقة أمانة.' },
+  { id: 'v_school_truth', place: 'المدرسة', x: 79, z: 45, r: 9, label: 'قول الحق لو غلطت', points: 3,
+    title: 'الصدق', text: 'لو غلطت وقولت الحقيقة، الناس بتثق فيك أكتر. الغلط بيتصلّح، والكذب بيكبر.' },
+  { id: 'v_park_share', place: 'الحديقة', x: 79, z: -11, r: 9, label: 'شارك اللعبة مع صاحبك', points: 2,
+    title: 'المشاركة', text: 'لما تشارك صاحبك في لعبتك، اللعب بيبقى أحلى مرتين. المشاركة مش بتقلل، بتزيد.' },
+  { id: 'v_street_way', place: 'الشارع', x: -4, z: 15, r: 8, label: 'سيب الطريق للكبير', points: 2,
+    title: 'إفساح الطريق', text: 'لما تسيب الطريق لحد كبير أو حد مستعجل، بتحترمه وبتحمي نفسك.' },
+  /* عادات مصرية بسيطة — من غير أي نص ديني */
+  { id: 'v_home_guest', place: 'البيت', x: HOME.x + 1.5, z: HOME.z + 12.4, r: 9, label: 'استقبل الضيف وسلّم عليه', points: 3,
+    title: 'إكرام الضيف', text: 'الضيف لما يدخل بيتك، سلّم عليه وقوله اتفضل. ده أدب مصري بنكبر عليه كلنا.' },
+  { id: 'v_home_help_table', place: 'البيت', x: HOME.x - 8.5, z: HOME.z + 11.2, r: 9, label: 'ساعد في تجهيز السفرة', points: 2,
+    title: 'التعاون', text: 'لما تحط الأطباق وتساعد قبل الأكل، السفرة بتجهز بسرعة وكلنا بنقعد نضحك بدل ما نتعب.' },
+  { id: 'v_market_thanks', place: 'السوبر ماركت', x: 23.5, z: -7.6, r: 9, label: 'اشكر البايع', points: 2,
+    title: 'الشكر', text: 'كلمة «شكرًا» صغيرة بس بتفرّح اللي تعب عشانك. الشكر بيعمل صحبة حلوة.' },
+  { id: 'v_school_library', place: 'المدرسة', x: 71, z: 45, r: 9, label: 'اقرا كتاب قبل ما تنام', points: 2,
+    title: 'القراءة', text: 'كتاب صغير كل يوم بيفتح لك دنيا جديدة. اللي بيقرا بيعرف يحكي ويحل أحسن.' },
 ];
 let valuesDone = new Set((save && Array.isArray(save.values)) ? save.values : []);
 function saveValues() { try { save.values = [...valuesDone]; persist(); } catch (e) {} }
@@ -5219,6 +5275,7 @@ function nearestValueMission(p, maxD) {
   return best;
 }
 function showValueCard(m) {
+  try { dayValue(m && m.title); } catch (e) {}
   if (!m) return;
   cardOpen = true;
   el.cardTitle.textContent = arDigits(m.title);
@@ -5267,6 +5324,26 @@ function updatePrompts(p, slow) {
   const dMosque = Math.hypot(p.x - MOSQUE.x, p.z - (MOSQUE.doorZ - 1.4));
   const dStation = Math.hypot(p.x - STATION.x, p.z - (STATION.z + 2));
   const dVehicle = Math.hypot(p.x - carState.pos.x, p.z - carState.pos.z);
+  /* v17.4.5: مهمة القيمة بتاخد الزرار لو الطفل واقف عليها وهي أقرب من أي زرار مكان */
+  if (slow && el.card.classList.contains('hidden')) {
+    const vm = nearestValueMission(p, 5.2);
+    if (vm) {
+      const dv = Math.hypot(p.x - vm.x, p.z - vm.z);
+      const svc = nearestService(p);
+      const dPlace = Math.min(
+        dHome, dMosque, dStation, dVehicle,
+        SCHOOL.door ? Math.hypot(p.x - SCHOOL.door.x, p.z - SCHOOL.door.z) : 99,
+        svc ? Math.hypot(p.x - svc.door.x, p.z - svc.door.z) : 99,
+        Math.hypot(p.x - elder.position.x, p.z - elder.position.z),
+        Math.hypot(p.x - sadaqahGroup.position.x, p.z - sadaqahGroup.position.z),
+        Math.hypot(p.x - granny.position.x, p.z - granny.position.z)
+      );
+      if (dv + 1.2 < dPlace) {
+        if (actionFn !== showValueCard) setAction(vm.label, () => showValueCard(vm));
+        return;
+      }
+    }
+  }
   if (slow && Math.hypot(p.x - elder.position.x, p.z - elder.position.z) < 3.6) {
     if (actionFn !== greetElder) setAction('سلّم على العم', greetElder);
     return;
@@ -5311,9 +5388,6 @@ function updatePrompts(p, slow) {
     setAction('لمّ الزبالة', () => pickupLitter(l));
   } else if (slow && nearestBin(p)) {
     setAction(carried > 0 ? 'ارمِ في السلة' : 'سلة زبالة', binDeposit);
-  } else if (slow && el.card.classList.contains('hidden') && nearestValueMission(p, 5.5)) {
-    const vm = nearestValueMission(p);
-    if (actionFn !== showValueCard) setAction(vm.label, () => showValueCard(vm));
   } else if (slow && nearestService(p) && el.shopPanel.classList.contains('hidden')) {
     const svc = nearestService(p);
     if (actionFn !== svc.act) setAction('ادخل ' + svc.name, svc.act);
@@ -5332,9 +5406,15 @@ function updateRoom() {
   if (roomView !== 'roof') {
     roomAvatar.position.y = Math.abs(Math.sin(t * 1.6)) * 0.035;
     roomAvatar.rotation.y += Math.sin(t * 0.5) * 0.0006;
-    roomCam.position.lerp(roomTarget.pos, 0.08);
-    roomLookNow.lerp(roomTarget.look, 0.08);
-    roomCam.lookAt(roomLookNow);
+    if (window.__roomPhoto) {
+      const P = window.__roomPhoto;
+      roomCam.position.set(P.x, P.y, P.z);
+      roomCam.lookAt(P.tx, P.ty, P.tz);
+    } else {
+      roomCam.position.lerp(roomTarget.pos, 0.08);
+      roomLookNow.lerp(roomTarget.look, 0.08);
+      roomCam.lookAt(roomLookNow);
+    }
   }
 }
 const roomLookNow = roomTarget.look.clone();
@@ -6206,12 +6286,13 @@ function parentHide() {
   if (el.parentCard) el.parentCard.classList.add('hidden');
   parentState.open = false;
 }
-function parentAsk(force) {
+function parentAsk(force, who) {
   if (!force) {
     if (mode !== 'room' || parentState.open) return;
     if (performance.now() < parentState.cooldown) return;
   }
-  const l = PARENT_LINES[Math.floor(Math.random() * PARENT_LINES.length)];
+  const pool = who ? PARENT_LINES.filter((x) => x.who === who) : PARENT_LINES;
+  const l = pool[Math.floor(Math.random() * pool.length)] || PARENT_LINES[0];
   l.show = parentLine(l);
   parentState.cur = l;
   parentState.lastAt = performance.now();
@@ -6225,24 +6306,25 @@ function parentAnswer(kind) {
   const l = parentState.cur || PARENT_LINES[0];
   if (l && !l.show) l.show = parentLine(l);
   parentHide();
+  const waitWord = (l && l.who === 'بابا') ? 'مستني' : 'مستنية';
   const now = performance.now();
   if (kind === 'ok') {
     parentState.pending = l;
     parentState.until = now + 50000;
-    toast('تمام — ' + l.who + ' مستنية منك: ' + l.chore, 2600);
+    toast('تمام — ' + l.who + ' ' + waitWord + ' منك: ' + l.chore, 2600);
     if (parentState.nudgeT) clearTimeout(parentState.nudgeT);
     parentState.nudgeT = setTimeout(() => {
       if (!parentState.pending) return;
-      toast(l.who + ' مستنية منك — ' + l.chore, 2400);
+      toast(l.who + ' ' + waitWord + ' منك — ' + l.chore, 2400);
       parentState.nudgeT = setTimeout(() => {
         if (!parentState.pending) return;
         parentState.pending = null;
-        score(-2, 'بر الوالدين', 'قلت حاضر ونسيت — خصم اثنين من بر الوالدين · ' + l.who + ' زعلانة شوية');
+        score(-2, 'بر الوالدين', 'قلت حاضر ونسيت — خصم اثنين من بر الوالدين · ' + l.who + ' زعلان' + (l.who === 'ماما' ? 'ة شوية' : ' شوية'));
       }, 25000);
     }, 45000);
   } else if (kind === 'later') {
     parentState.cooldown = now + 22000;
-    toast('طيب، بس ' + l.who + ' مستنية منك', 2000);
+    toast('طيب، بس ' + l.who + ' ' + waitWord + ' منك', 2000);
   } else {
     const word = l.who === 'ماما' ? 'أمك' : 'باباك';
     const feel = l.who === 'ماما' ? 'يفرّحها' : 'يفرّحه';
@@ -6355,6 +6437,11 @@ function frameBody() {
   else if (mode === 'walk') updateWalk(dt);
   else if (mode === 'room') updateRoom();
   updateOnboard(dt);
+  try { updateRace(dt); } catch (e) { console.warn('race', e && e.message); }
+  try { updateSprint(dt); } catch (e) { console.warn('sprint', e && e.message); }
+  try { updatePet(dt); } catch (e) { console.warn('pet', e && e.message); }
+  try { dayTick(dt); } catch (e) {}
+  fpsTick(dt);
   updateNavGuide(dt);
   updateHighwayCars(dt);
   updateWater(dt);
@@ -6936,3 +7023,606 @@ window.__game = {
   goal: (txt) => { setGoal(txt || null, '⭐'); return true; },
   roomPos: () => ({ x: roomCam.position.x, y: roomCam.position.y, z: roomCam.position.z }),
 };
+
+/* ================= v17.4.5 — دفعة أ: سباق المدينة + تحدّي الوقت + قياس الأداء ================= */
+
+/* ---------- قياس الأداء (FPS) ---------- */
+let fpsWin = { on: false, end: 0, n: 0, sum: 0 };
+function fpsTick(dt) {
+  if (!fpsWin.on) return;
+  fpsWin.n++;
+  fpsWin.sum += dt;
+  if (performance.now() > fpsWin.end) fpsWin.on = false;
+}
+
+/* ---------- بوابات السباق ---------- */
+const RACE_PATH = [[-30, -30], [-30, 0], [-30, 30], [0, 30], [30, 30], [30, 0], [30, -30], [0, -30]];
+const gateMatIdle = new THREE.MeshStandardMaterial({ color: 0x63c7ff, emissive: 0x1b6f96, emissiveIntensity: 0.9, transparent: true, opacity: 0.55, roughness: 0.4 });
+const gateMatNext = new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xd39a00, emissiveIntensity: 1.25, transparent: true, opacity: 0.92, roughness: 0.3 });
+const raceGates = RACE_PATH.map(([x, z], i) => {
+  const prev = RACE_PATH[(i - 1 + RACE_PATH.length) % RACE_PATH.length];
+  const alongX = Math.abs(x - prev[0]) > Math.abs(z - prev[1]);
+  const g = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.28, 10, 24), gateMatIdle);
+  g.position.set(x, 3.3, z);
+  g.rotation.y = alongX ? Math.PI / 2 : 0;
+  g.visible = false;
+  world.add(g);
+  return g;
+});
+let raceOn = false, raceIdx = 0, raceT = 0, raceT0 = 0;
+
+function raceHudSet(on) {
+  const h = document.getElementById('raceHud');
+  if (h) h.classList.toggle('hidden', !on);
+}
+function raceHudDraw() {
+  const g = document.getElementById('raceGate');
+  const t = document.getElementById('raceTime');
+  if (g) g.textContent = ar(Math.min(raceIdx + 1, RACE_PATH.length)) + '/' + ar(RACE_PATH.length);
+  if (t) {
+    const s = Math.max(0, Math.round(raceT));
+    t.textContent = ar(String(Math.floor(s / 60)).padStart(2, '0')) + ':' + ar(String(s % 60).padStart(2, '0'));
+  }
+}
+function startRace() {
+  initAudio();
+  closePanel(); closeMissions();
+  showScreen(null);
+  el.hud.classList.remove('hidden');
+  mode = 'drive';
+  const st = RACE_PATH[RACE_PATH.length - 1];
+  carState.pos.set(st[0] + 6, 0, st[1]);
+  carState.yaw = -Math.PI / 2;
+  carState.speed = 0;
+  carState.alt = 0;
+  activeMesh().position.copy(carState.pos);
+  activeMesh().rotation.y = carState.yaw;
+  fuel = Math.max(fuel, 70);
+  updateFuelHud();
+  raceOn = true; raceIdx = 0; raceT = 0; raceT0 = performance.now();
+  try { if (typeof camSnap === 'function') camSnap(); } catch (e) {}
+  raceGates.forEach((m) => { m.visible = true; m.material = gateMatIdle; });
+  raceHudDraw(); raceHudSet(true);
+  const rh = document.getElementById('raceHint'); if (rh) rh.textContent = 'روح للبوابة';
+}
+function endRace(win) {
+  raceOn = false;
+  raceHudSet(false);
+  raceGates.forEach((m) => { m.visible = false; });
+  if (!win) return;
+  const secs = Math.max(1, Math.round(raceT));
+  const reward = Math.max(6, 26 - Math.floor(secs / 2));
+  points += reward;
+  const best = Math.min(save.raceBest || 9999, secs);
+  save.raceBest = best;
+  persist(); updateHud();
+  toast('خلصت السباق في ' + countPhrase(secs, P_SEC) + ' — ' + countPhrase(reward, P_POINT), 3400);
+  setTimeout(() => toast('أحسن وقت ليك: ' + countPhrase(best, P_SEC), 2600), 3600);
+}
+function updateRace(dt) {
+  if (!raceOn) return;
+  if (mode !== 'drive') { endRace(false); return; }
+  raceT = (performance.now() - raceT0) / 1000;
+  const tgt = RACE_PATH[raceIdx];
+  const d = Math.hypot(carState.pos.x - tgt[0], carState.pos.z - tgt[1]);
+  if (d < 7.5) {
+    beep(780, 0.09, 'triangle', 0.1);
+    beep(1080, 0.1, 'triangle', 0.08, 0.08);
+    raceIdx++;
+    if (raceIdx >= RACE_PATH.length) { endRace(true); return; }
+  }
+  raceGates.forEach((m, i) => {
+    m.rotation.z += dt * (i === raceIdx ? 1.6 : 0.6);
+    const isNext = i === raceIdx;
+    m.material = isNext ? gateMatNext : gateMatIdle;
+    const k = isNext ? 1 + Math.sin(raceT * 5) * 0.06 : 1;
+    m.scale.set(k, k, k);
+  });
+  raceHudDraw();
+}
+
+/* ---------- تحدّي الوقت: ٨ نجوم في ٧٥ ثانية ---------- */
+const SPRINT_PATH = [[60, -30], [75, -30], [90, -30], [90, -15], [90, 0], [75, 0], [60, 0], [60, -15]];
+const SPRINT_TIME = 75;
+const sprintStars = SPRINT_PATH.map(([x, z]) => {
+  const m = new THREE.Mesh(starGeo, starMat);
+  m.position.set(x, 1.2, z);
+  m.userData.taken = false;
+  m.visible = false;
+  world.add(m);
+  return m;
+});
+let sprintOn = false, sprintT = 0, sprintGot = 0, sprintT0 = 0;
+
+function startSprint() {
+  initAudio();
+  closePanel(); closeMissions();
+  showScreen(null);
+  el.hud.classList.remove('hidden');
+  mode = 'drive';
+  carState.pos.set(42, 0, -30);
+  carState.yaw = Math.PI / 2;
+  carState.speed = 0;
+  activeMesh().position.copy(carState.pos);
+  activeMesh().rotation.y = Math.PI / 2;
+  fuel = Math.max(fuel, 60);
+  updateFuelHud();
+  sprintOn = true; sprintT = 0; sprintGot = 0; sprintT0 = performance.now();
+  try { if (typeof camSnap === 'function') camSnap(); } catch (e) {}
+  sprintStars.forEach((m) => { m.userData.taken = false; m.visible = true; m.scale.setScalar(1); });
+  raceHudDraw(); raceHudSet(true);
+  const gEl = document.getElementById('raceGate');
+  const rh2 = document.getElementById('raceHint'); if (rh2) rh2.textContent = 'اجمع النجوم';
+  if (gEl) gEl.textContent = ar(0) + '/' + ar(sprintStars.length);
+}
+function sprintDraw() {
+  const g = document.getElementById('raceGate');
+  const t = document.getElementById('raceTime');
+  if (g) g.textContent = ar(sprintGot) + '/' + ar(sprintStars.length);
+  if (t) {
+    const s = Math.max(0, Math.ceil(SPRINT_TIME - sprintT));
+    t.textContent = ar(String(Math.floor(s / 60)).padStart(2, '0')) + ':' + ar(String(s % 60).padStart(2, '0'));
+  }
+}
+function endSprint(win) {
+  sprintOn = false;
+  raceHudSet(false);
+  sprintStars.forEach((m) => { m.visible = false; });
+  if (win) {
+    const reward = Math.max(5, 20 - Math.floor(sprintT / 5));
+    points += reward;
+    persist(); updateHud();
+    toast('جمعت ' + countPhrase(sprintGot, P_STAR) + ' في ' + countPhrase(Math.round(sprintT), P_SEC) + ' — ' + countPhrase(reward, P_POINT), 3200);
+  } else {
+    toast('الوقت خلص — جمعت ' + ar(sprintGot) + ' من ' + ar(sprintStars.length) + '. جرّب تاني', 3000);
+  }
+}
+function updateSprint(dt) {
+  if (!sprintOn) return;
+  if (mode !== 'drive') { endSprint(false); return; }
+  sprintT = (performance.now() - sprintT0) / 1000;
+  sprintStars.forEach((m) => {
+    if (m.userData.taken) return;
+    m.rotation.y += dt * 2.2;
+    m.position.y = 1.2 + Math.sin(performance.now() / 400 + m.position.x) * 0.12;
+    if (Math.hypot(carState.pos.x - m.position.x, carState.pos.z - m.position.z) < 4.5) {
+      m.userData.taken = true;
+      m.visible = false;
+      sprintGot++;
+      beep(880, 0.08, 'triangle', 0.09);
+      beep(1180, 0.09, 'triangle', 0.07, 0.07);
+    }
+  });
+  sprintDraw();
+  if (sprintGot >= sprintStars.length) endSprint(true);
+  else if (sprintT >= SPRINT_TIME) endSprint(false);
+}
+
+/* ---------- زرار قياس الأداء: بيقيس على جهاز اللاعب نفسه ---------- */
+const perfBtn = document.getElementById('perfBtn');
+if (perfBtn) perfBtn.addEventListener('click', () => {
+  initAudio();
+  fpsWin = { on: true, end: performance.now() + 10000, n: 0, sum: 0 };
+  toast('بعد ١٠ ثواني هقولك معدل الإطارات على جهازك', 2600, { force: true });
+  setTimeout(() => {
+    const r = window.__game.fpsGet();
+    const fps = r.n ? Math.round(r.n / r.sum) : 0;
+    const msg = fps >= 50 ? 'ممتاز' : fps >= 30 ? 'كويس' : 'محتاج تخفّض الجودة';
+    toast('معدل الإطارات على جهازك: ' + ar(fps) + ' في الثانية — ' + msg, 6000, { force: true });
+    if (fps < 30) toastLater('جرّب «جودة الجرافيك: منخفضة» وهيتحسن', 1500, 5000);
+  }, 10300);
+});
+
+/* ---------- ربط الأزرار ---------- */
+const raceBtn = document.getElementById('playRace');
+if (raceBtn) raceBtn.addEventListener('click', () => { beep(600, 0.05, 'triangle', 0.06); startRace(); });
+const sprintBtn = document.getElementById('playSprint');
+if (sprintBtn) sprintBtn.addEventListener('click', () => { beep(600, 0.05, 'triangle', 0.06); startSprint(); });
+
+/* ---------- هوكس الاختبار ---------- */
+Object.assign(window.__game, {
+  startRace, startSprint, endRace, endSprint,
+  raceState: () => ({ on: raceOn, idx: raceIdx, t: +raceT.toFixed(2), gates: RACE_PATH.length, best: save.raceBest || null }),
+  sprintState: () => ({ on: sprintOn, t: +sprintT.toFixed(2), got: sprintGot, need: sprintStars.length, left: SPRINT_TIME - sprintT }),
+  valueMissions: () => VALUE_MISSIONS.map((v) => ({ id: v.id, place: v.place, label: v.label, title: v.title, x: v.x, z: v.z })),
+  actionAt: (x, z) => { walkState.pos.set(x, 0, z); updatePrompts(walkState.pos, true); const b = el.actionBtn; return b.classList.contains('hidden') ? 'HIDDEN' : b.textContent; },
+  renderInfo: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures }),
+  raceTick: (dt) => { updateRace(dt || 0.016); return { idx: raceIdx, on: raceOn, t: +raceT.toFixed(2) }; },
+  sprintTick: (dt) => { updateSprint(dt || 0.016); return { got: sprintGot, on: sprintOn, t: +sprintT.toFixed(2) }; },
+  fpsStart: (sec) => { fpsWin = { on: true, end: performance.now() + (sec || 5) * 1000, n: 0, sum: 0 }; return true; },
+  fpsGet: () => ({ n: fpsWin.n, fps: fpsWin.sum ? +(fpsWin.n / fpsWin.sum).toFixed(1) : 0, ms: fpsWin.n ? +(fpsWin.sum / fpsWin.n * 1000).toFixed(1) : 0, running: fpsWin.on }),
+});
+
+/* ================= v17.4.6 — دفعة ب: المتجر والتخصيص ================= */
+
+/* ---------- الحالة ---------- */
+save.owned = save.owned || {};
+save.look = save.look || { shirt: '#2f6bd8', car: '#d9453d' };
+save.pet = save.pet || null;
+save.flowers = save.flowers || 0;
+
+/* ---------- العجلة ---------- */
+function buildBike() {
+  const g = new THREE.Group();
+  const R = 0.34;                       /* نصف قطر العجلة */
+  const wheelGeo = new THREE.TorusGeometry(R, 0.05, 8, 18);
+  const tyre = mat(0x1d2024, { roughness: 0.9 });
+  const rim = mat(0xb9c4d0, { metalness: 0.6, roughness: 0.35 });
+  const frameMat = mat(0x2f8f6f, { metalness: 0.35, roughness: 0.45 });
+  /* عجلتين */
+  [[0.52, 0], [-0.52, 0]].forEach(([z]) => {
+    const w = new THREE.Mesh(wheelGeo, tyre);
+    w.position.set(0, R + 0.02, z);
+    w.rotation.y = Math.PI / 2;
+    g.add(w);
+    const r2 = new THREE.Mesh(new THREE.TorusGeometry(R - 0.06, 0.02, 6, 16), rim);
+    r2.position.copy(w.position); r2.rotation.y = Math.PI / 2; g.add(r2);
+    for (let k = 0; k < 4; k++) {                       /* أسلاك العجلة */
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.015, (R - 0.06) * 2, 0.015), rim);
+      sp.position.copy(w.position); sp.rotation.x = (k * Math.PI) / 4; g.add(sp);
+    }
+  });
+  /* إطار مثلث: أنبوبة سفلية + علوية + قايم */
+  const tube = (x1, y1, z1, x2, y2, z2, rad) => {
+    const a = new THREE.Vector3(x1, y1, z1), b = new THREE.Vector3(x2, y2, z2);
+    const len = a.distanceTo(b);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, len, 6), frameMat);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    g.add(m);
+  };
+  tube(0, 0.34, 0.5, 0, 0.86, 0.16, 0.035);   /* أنبوبة أمامية */
+  tube(0, 0.34, -0.5, 0, 0.86, 0.16, 0.035);  /* أنبوبة خلفية */
+  tube(0, 0.34, 0.5, 0, 0.34, -0.5, 0.035);   /* سفلية */
+  tube(0, 0.86, 0.16, 0, 0.34, -0.5, 0.03);   /* علوية */
+  tube(0, 0.34, 0.5, 0, 0.98, 0.5, 0.03);     /* قايم المقود */
+  /* مقود */
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.46, 8), mat(0x3b4148));
+  bar.rotation.z = Math.PI / 2; bar.position.set(0, 1.0, 0.5); g.add(bar);
+  [-0.21, 0.21].forEach((x) => {
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.1, 8), mat(0x22303f));
+    grip.rotation.z = Math.PI / 2; grip.position.set(x, 1.0, 0.5); g.add(grip);
+  });
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0x8a6a00, emissiveIntensity: 0.6 }));
+  bell.position.set(0.15, 1.02, 0.5); g.add(bell);
+  /* كرسي على قايم */
+  tube(0, 0.86, 0.16, 0, 1.0, 0.06, 0.028);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.32), mat(0x22303f));
+  seat.position.set(0, 1.03, 0.03); g.add(seat);
+  /* بدالات + سلسلة */
+  const crank = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.1, 8), mat(0x3b4148));
+  crank.rotation.z = Math.PI / 2; crank.position.set(0, 0.34, 0.02); g.add(crank);
+  [-0.09, 0.09].forEach((x, i) => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.03), mat(0x3b4148));
+    arm.position.set(x, 0.34 + (i ? -0.07 : 0.07), 0.02 + (i ? -0.06 : 0.06)); g.add(arm);
+    const pedal = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.07), mat(0x1d2024));
+    pedal.position.set(x, 0.34 + (i ? -0.14 : 0.14), 0.02 + (i ? -0.1 : 0.1)); g.add(pedal);
+  });
+  const guard = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.5), frameMat);
+  guard.position.set(0, 0.34, -0.24); g.add(guard);
+  g.userData.kind = 'bike';
+  return g;
+}
+const bike = buildBike();
+bike.visible = false;
+world.add(bike);
+VEH.bike = { radius: 0.9, maxFwd: 11, maxRev: 3, accel: 8, brake: 14, steer: 2.6, dist: 9.2, height: 3.8 };
+VEH_NAME.bike = 'العجلة';
+
+/* ---------- القطة ---------- */
+function buildCat() {
+  const g = new THREE.Group();
+  const fur = mat(0xe8a86a);
+  const furDark = mat(0xc98a4e);
+  const light = mat(0xf7dcbc);
+  const dark = mat(0x2a2118);
+  const pink = mat(0xe08b96);
+
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), fur);
+  body.scale.set(0.95, 0.85, 1.55);
+  body.position.y = 0.36; g.add(body);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), fur);
+  chest.position.set(0, 0.4, 0.28); g.add(chest);
+  // خطوط الظهر
+  for (let i = 0; i < 3; i++) {
+    const st = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), furDark);
+    st.scale.set(0.98, 0.18, 0.22);
+    st.position.set(0, 0.5, -0.12 + i * 0.17); g.add(st);
+  }
+  // رقبة وراس
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), fur);
+  head.scale.set(1, 0.96, 0.92);
+  head.position.set(0, 0.63, 0.36); g.add(head);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), light);
+  muzzle.scale.set(1.25, 0.9, 0.95);
+  muzzle.position.set(0, 0.58, 0.51); g.add(muzzle);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), pink);
+  nose.position.set(0, 0.6, 0.57); g.add(nose);
+  [-1, 1].forEach((sx) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), dark);
+    eye.position.set(sx * 0.078, 0.66, 0.5); g.add(eye);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.013, 6, 6), mat(0xffffff));
+    glint.position.set(sx * 0.086, 0.672, 0.53); g.add(glint);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.082, 0.16, 8), fur);
+    ear.position.set(sx * 0.105, 0.79, 0.34);
+    ear.rotation.z = -sx * 0.22; g.add(ear);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.1, 8), pink);
+    inner.position.set(sx * 0.105, 0.785, 0.375);
+    inner.rotation.z = -sx * 0.22; g.add(inner);
+    // شنب
+    const w = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.008, 0.008), light);
+    w.position.set(sx * 0.12, 0.575, 0.52); w.rotation.y = sx * 0.35; g.add(w);
+  });
+  // رجلين
+  [[-0.13, 0.2], [0.13, 0.2], [-0.13, -0.18], [0.13, -0.18]].forEach(([x, z]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.044, 0.24, 8), fur);
+    leg.position.set(x, 0.12, z); g.add(leg);
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), light);
+    paw.scale.set(1, 0.7, 1.15);
+    paw.position.set(x, 0.035, z + 0.02); g.add(paw);
+  });
+  // ديل بيتحرك
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(0, 0.44, -0.34);
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, 0.12, -0.14),
+    new THREE.Vector3(0, 0.34, -0.2),
+    new THREE.Vector3(0.02, 0.5, -0.12),
+  ]);
+  const tail = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.036, 6, false), fur);
+  tailPivot.add(tail);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), light);
+  tip.position.set(0.02, 0.5, -0.12); tailPivot.add(tip);
+  g.add(tailPivot);
+  g.userData.tail = tailPivot;
+  g.userData.kind = 'cat';
+  return g;
+}
+const petCat = buildCat();
+petCat.visible = false;
+world.add(petCat);
+let petPos = new THREE.Vector3(HOME.x + 2, 0, HOME.z + 6);
+
+/* ---------- زينة الأوضة ---------- */
+const roomDecor = new THREE.Group();
+const rug = new THREE.Mesh(new THREE.CircleGeometry(1.5, 24), mat(0x8a5fb0, { roughness: 0.9 }));
+rug.rotation.x = -Math.PI / 2; rug.position.set(-4, 0.02, 1.5);
+const roomPlant = new THREE.Group();
+const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.34, 10), mat(0xb07a4a));
+pot.position.y = 0.17; roomPlant.add(pot);
+for (let k = 0; k < 3; k++) {
+  const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 6), mat(0x3f8a3d));
+  leaf.position.set(Math.cos(k * 2.1) * 0.1, 0.5, Math.sin(k * 2.1) * 0.1);
+  roomPlant.add(leaf);
+}
+roomPlant.position.set(-6.6, 0, -1.4);
+roomDecor.add(rug, roomPlant);
+room.add(roomDecor);
+
+/* ---------- ورد الحديقة ---------- */
+const gardenFlowers = new THREE.Group();
+const FLOWER_SPOTS = [[73.9, -8.1], [75, -8.1], [76.1, -8.1], [73.9, -6.7], [75, -6.7], [76.1, -6.7]];
+FLOWER_SPOTS.forEach(([x, z], i) => {
+  const f = new THREE.Group();
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 5), mat(0x3f8a3d));
+  stem.position.y = 0.2; f.add(stem);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), mat(i % 2 ? 0xe05a8a : 0xf2d472));
+  head.position.y = 0.44; f.add(head);
+  f.position.set(x, 0, z);
+  f.userData.idx = i;
+  f.visible = false;
+  gardenFlowers.add(f);
+});
+world.add(gardenFlowers);
+
+/* ---------- المتجر ---------- */
+const STORE_ITEMS = [
+  { id: 'shirt_red', label: 'تيشيرت أحمر', cost: 4, kind: 'shirt', value: '#d8452f' },
+  { id: 'shirt_green', label: 'تيشيرت أخضر', cost: 4, kind: 'shirt', value: '#2f9e6f' },
+  { id: 'shirt_purple', label: 'تيشيرت بنفسجي', cost: 4, kind: 'shirt', value: '#8a5fb0' },
+  { id: 'car_green', label: 'لون العربية أخضر', cost: 6, kind: 'car', value: '#2f8f5f' },
+  { id: 'car_blue', label: 'لون العربية أزرق', cost: 6, kind: 'car', value: '#2f6bd8' },
+  { id: 'bike', label: 'عجلة', cost: 18, kind: 'bike' },
+  { id: 'pet_cat', label: 'قطة بتمشي وراك', cost: 14, kind: 'pet' },
+  { id: 'room_rug', label: 'سجادة للأوضة', cost: 5, kind: 'decor', value: 'rug' },
+  { id: 'room_plant', label: 'نبات للأوضة', cost: 5, kind: 'decor', value: 'plant' },
+  { id: 'flower', label: 'زرعة في الحديقة', cost: 3, kind: 'flower' },
+];
+
+function storeHas(id) { return !!save.owned[id]; }
+function applyLook() {
+  const shirt = new THREE.Color(save.look.shirt || '#2f6bd8');
+  try { if (avatar && avatar.userData.body) avatar.userData.body.material.color.copy(shirt); } catch (e) {}
+  try { if (roomAvatar && roomAvatar.userData.body) roomAvatar.userData.body.material.color.copy(shirt); } catch (e) {}
+  const paint = new THREE.Color(save.look.car || '#d9453d');
+  try { (car.userData.paint || []).forEach((m) => m.material.color.copy(paint)); } catch (e) {}
+}
+function applyOwned() {
+  applyLook();
+  petCat.visible = !!save.pet;
+  rug.visible = storeHas('room_rug');
+  roomPlant.visible = storeHas('room_plant');
+  gardenFlowers.children.forEach((f) => { f.visible = f.userData.idx < (save.flowers || 0); });
+}
+function storeBuy(it) {
+  if (it.kind === 'flower' && (save.flowers || 0) >= FLOWER_SPOTS.length) { toast('زرعت كل الأرض — بقت حديقة', 2200); return; }
+  if (!storeHas(it.id) || it.kind === 'flower') {
+    if (points < it.cost) { toast('محتاج ' + countPhrase(it.cost, P_POINT) + ' — معاك ' + countPhrase(points, P_POINT), 2400); return; }
+    points -= it.cost;
+  }
+  if (it.kind === 'flower') save.flowers = (save.flowers || 0) + 1;
+  else save.owned[it.id] = 1;
+  if (it.kind === 'shirt') save.look.shirt = it.value;
+  if (it.kind === 'car') save.look.car = it.value;
+  if (it.kind === 'pet') save.pet = 'cat';
+  persist(); updateHud(); applyOwned();
+  if (it.kind === 'bike') rideBike();
+  beep(880, 0.08, 'triangle', 0.09); beep(1180, 0.1, 'triangle', 0.07, 0.08);
+  toast('تم! ' + it.label, 2200);
+  renderStore();
+}
+function rideBike() {
+  if (activeVehicle !== 'bike') {
+    activeMesh().visible = false;
+    activeVehicle = 'bike';
+    bike.visible = true;
+    bike.position.copy(carState.pos);
+    bike.rotation.y = carState.yaw;
+  }
+  carState.speed = 0;
+  try {
+    avatar.visible = false;
+    mode = 'drive';
+    if (el.controls) el.controls.classList.remove('hidden');
+    if (el.walkPad) el.walkPad.classList.add('hidden');
+    if (el.exitBtn) el.exitBtn.classList.remove('hidden');
+    if (el.hornBtn) el.hornBtn.classList.remove('hidden');
+    if (el.litterBtn) el.litterBtn.classList.add('hidden');
+    document.body.classList.remove('walking');
+    if (typeof snapDriveCam === 'function') snapDriveCam();
+    setAction(null);
+  } catch (e) {}
+  toast('اركب العجلة — خد بالك من الطريق', 2400);
+}
+function renderStore() {
+  const list = document.getElementById('storeList');
+  const pts = document.getElementById('storePoints');
+  if (pts) pts.textContent = countPhrase(points, P_POINT);
+  if (!list) return;
+  list.innerHTML = '';
+  STORE_ITEMS.forEach((it) => {
+    const owned = storeHas(it.id);
+    const maxed = it.kind === 'flower' && (save.flowers || 0) >= FLOWER_SPOTS.length;
+    const b = document.createElement('button');
+    b.className = 'svcRow';
+    b.dataset.item = it.id;
+    const t = document.createElement('span');
+    t.textContent = it.label + (it.kind === 'flower' ? ' (' + ar(save.flowers || 0) + '/' + ar(FLOWER_SPOTS.length) + ')' : '');
+    b.appendChild(t);
+    const c = document.createElement('span');
+    c.className = 'svcCost';
+    c.textContent = maxed ? 'خلصت' : (owned && it.kind !== 'flower' ? 'عندك' : countPhrase(it.cost, P_POINT));
+    b.appendChild(c);
+    b.addEventListener('click', () => { initAudio(); storeBuy(it); });
+    list.appendChild(b);
+  });
+}
+function openStore() { renderStore(); document.getElementById('storePanel').classList.remove('hidden'); }
+function closeStore() { document.getElementById('storePanel').classList.add('hidden'); }
+
+/* ---------- تحديث القطة ---------- */
+function updatePet(dt) {
+  if (!save.pet) return;
+  petCat.visible = true;
+  const p = mode === 'walk' ? walkState.pos : (mode === 'drive' ? carState.pos : null);
+  if (!p) { petCat.visible = false; return; }
+  if (window.__petHold) {
+    petCat.position.set(window.__petHold.x, 0, window.__petHold.z);
+    petPos.copy(petCat.position);
+    petCat.rotation.y = window.__petHold.ry || 0;
+    if (petCat.userData.tail) petCat.userData.tail.rotation.z = Math.sin(performance.now() / 240) * 0.35;
+    return;
+  }
+  const target = new THREE.Vector3(p.x + 1.5, 0, p.z - 0.9);
+  petPos.lerp(target, Math.min(1, dt * 2.2));
+  petCat.position.copy(petPos);
+  petCat.rotation.y = Math.atan2(target.x - petPos.x, target.z - petPos.z) || petCat.rotation.y;
+  if (petCat.userData.tail) petCat.userData.tail.rotation.z = Math.sin(performance.now() / 240) * 0.35;
+}
+
+/* ---------- ربط ---------- */
+const storeBtn = document.getElementById('storeBtn');
+if (storeBtn) storeBtn.addEventListener('click', () => { initAudio(); openStore(); });
+const storeCloseBtn = document.getElementById('storeClose');
+if (storeCloseBtn) storeCloseBtn.addEventListener('click', closeStore);
+applyOwned();
+
+/* ---------- هوكس ---------- */
+Object.assign(window.__game, {
+  openStore, closeStore, storeBuy, storeItems: () => STORE_ITEMS.map((i) => ({ id: i.id, label: i.label, cost: i.cost, owned: !!save.owned[i.id] })),
+  storeState: () => ({ points, owned: { ...save.owned }, look: { ...save.look }, pet: save.pet, flowers: save.flowers }),
+  buyItem: (id) => { const it = STORE_ITEMS.find((x) => x.id === id); if (it) { storeBuy(it); return true; } return false; },
+  rideBike, petPos: () => ({ x: petCat.position.x, z: petCat.position.z, visible: petCat.visible }),
+  petTo: (x, z) => { petPos.set(x, 0, z); petCat.position.copy(petPos); petCat.visible = !!save.pet; return true; },
+  petHold: (x, z, ry) => { window.__petHold = { x, z, ry: ry || 0 }; return true; },
+  petFree: () => { window.__petHold = null; return true; },
+  where: () => { const p = (mode === 'walk' ? walkState.pos : carState.pos); return { mode, x: +p.x.toFixed(2), z: +p.z.toFixed(2) }; },
+  flowersInfo: () => gardenFlowers.children.map((f) => ({ x: f.position.x, z: f.position.z, v: f.visible })),
+  photoCam: (x, y, z, tx, ty, tz) => { window.__photoCam = { x, y, z, tx, ty, tz }; return true; },
+  photoFree: () => { window.__photoCam = null; window.__roomPhoto = null; return true; },
+  roomPhotoCam: (x, y, z, tx, ty, tz) => { window.__roomPhoto = { x, y, z, tx, ty, tz }; return true; },
+  vehYaw: () => carState.yaw,
+  bikePos: () => ({ x: +bike.position.x.toFixed(2), z: +bike.position.z.toFixed(2), ry: +bike.rotation.y.toFixed(2), v: bike.visible }),
+  parentAsk: (who) => { parentAsk(true, who); return parentState.cur && parentState.cur.who; },
+  faceTo: (x, z) => { walkState.yaw = Math.atan2(x - walkState.pos.x, z - walkState.pos.z); try { snapWalkCam(); } catch (e) {} return +walkState.yaw.toFixed(2); },
+  photoCat: (fwd, lat) => {
+    const p = (mode === 'walk' ? walkState.pos : carState.pos);
+    const cx = cam.position.x, cz = cam.position.z;
+    let fx = p.x - cx, fz = p.z - cz;
+    const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;
+    const rx = -fz, rz = fx;
+    const fw = (typeof fwd === 'number' ? fwd : 1.0), la = (typeof lat === 'number' ? lat : 0.85);
+    const x = p.x + fx * fw + rx * la;
+    const z = p.z + fz * fw + rz * la;
+    window.__petHold = { x, z, ry: Math.atan2(-fx, -fz) + 0.35 };
+    petCat.visible = true;
+    return { x: +x.toFixed(2), z: +z.toFixed(2) };
+  },
+});
+
+/* ================= v17.4.6 — لوحة ولي الأمر ================= */
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+save.day = save.day || { d: todayKey(), sec: 0, vals: [], miss: 0 };
+function dayResetIfNeeded() {
+  if (save.day.d !== todayKey()) save.day = { d: todayKey(), sec: 0, vals: [], miss: 0 };
+}
+function dayTick(dt) {
+  dayResetIfNeeded();
+  if (document.hidden) return;
+  if (mode !== 'walk' && mode !== 'drive' && mode !== 'room') return;
+  save.day.sec += dt;
+  if (save.day.sec - (save.day._saved || 0) > 15) { save.day._saved = save.day.sec; persist(); }
+}
+function dayValue(title) {
+  dayResetIfNeeded();
+  if (title && save.day.vals.indexOf(title) < 0) save.day.vals.push(title);
+  persist();
+}
+function dayMission() {
+  dayResetIfNeeded();
+  save.day.miss += 1;
+  persist();
+}
+function renderParentPanel() {
+  dayResetIfNeeded();
+  const body = document.getElementById('parentBody');
+  const dayEl = document.getElementById('parentDay');
+  if (dayEl) dayEl.textContent = 'النهاردة ' + ar(new Date().getDate()) + '/' + ar(new Date().getMonth() + 1);
+  if (!body) return;
+  const secs = Math.round(save.day.sec);
+  const mins = Math.floor(secs / 60);
+  const timeTxt = mins > 0
+    ? countPhrase(mins, { one: 'دقيقة واحدة', two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' })
+    : 'لسه بدأ';
+  const vals = save.day.vals || [];
+  body.innerHTML = `
+    <div class="pRow"><span class="pLbl">القيم اللي اتعلمها النهاردة</span>
+      <b class="pVal">${vals.length > 0 ? ar(vals.length) : 'لسه ما اتعلمش'}</b></div>
+    ${vals.length ? `<div class="pList">${vals.map((v) => `<span class="pTag">${v}</span>`).join('')}</div>` : ''}
+    <div class="pRow"><span class="pLbl">المهام اللي خلّصها</span><b class="pVal">${(save.day.miss || 0) > 0 ? ar(save.day.miss) : 'لسه ما خلّصش'}</b></div>
+    <div class="pRow"><span class="pLbl">وقت اللعب النهاردة</span><b class="pVal">${timeTxt}</b></div>`;
+}
+function openParent() { renderParentPanel(); document.getElementById('parentPanel').classList.remove('hidden'); }
+function closeParent() { document.getElementById('parentPanel').classList.add('hidden'); }
+const parentBtnEl = document.getElementById('parentBtn');
+if (parentBtnEl) parentBtnEl.addEventListener('click', () => { initAudio(); openParent(); });
+const parentCloseEl = document.getElementById('parentClose');
+if (parentCloseEl) parentCloseEl.addEventListener('click', closeParent);
+Object.assign(window.__game, {
+  openParent, closeParent, parentState: () => ({ ...save.day }), setDaySec: (v) => { save.day.sec = v; persist(); return true; },
+  dayValue, dayMission,
+});
