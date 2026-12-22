@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.7.1';
+import * as THREE from './vendor/three.module.min.js?v=17.8';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2839,7 +2839,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.7.1', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.8', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2847,7 +2847,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.7.1', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.8', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
@@ -2860,7 +2860,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.7.1', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.8', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -3128,6 +3128,7 @@ const MAX_FWD = 12, MAX_REV = 4.5, ACCEL = 9.5, BRAKE = 17, FRICTION = 4.2;
 
 car.position.copy(carState.pos);
 function snapWalkCam() {
+  if (window.__lmCam) window.__lmCam = null;
   try {
     walkCamOff = 0;
     const pose = walkCamPose(walkState.pos.x, walkState.pos.z, walkState.yaw, 0);
@@ -6604,6 +6605,11 @@ function frameBody() {
   } else if (mode === 'room') {
     renderer.render(room, roomCam);
   } else {
+    if (window.__lmCam) {
+      const v = window.__lmCam;
+      cam.position.set(v.px, v.py, v.pz);
+      cam.lookAt(v.tx, v.ty, v.tz);
+    }
     renderer.render(world, cam);
   }
 
@@ -8602,12 +8608,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.7.1', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.8', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.7.1', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.8', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -9106,8 +9112,8 @@ function buildZone(g) {
       hz = c.z + 12 + row * 11;
     } else {
       const ang = ((k - 12) / 12) * Math.PI * 2 + 0.2;
-      hx = c.x + Math.cos(ang) * (36 + (k % 3) * 5);
-      hz = c.z + Math.sin(ang) * (36 + (k % 3) * 5);
+      hx = c.x + Math.cos(ang) * (34 + (k % 3) * 4);
+      hz = c.z + Math.sin(ang) * (34 + (k % 3) * 4);
     }
     const w = 4.2 + (k % 2) * 1.2, hh = 4.2 + (k % 3) * 1.1;
     box(zSolid, hcols[k % hcols.length], hx, hh / 2, hz, w, hh, w);
@@ -9133,25 +9139,41 @@ function buildZone(g) {
   try { zone.air = zoneAirport(g, c); } catch (e) { console.warn('air-fail', e && e.message); }
   const n = g.landmarks.length;
   g.landmarks.forEach((lm, k) => {
-    let lx, lz;
-    if (k === 0) { lx = c.x + 4.2; lz = c.z + 19; }
-    else if (k === 1) { lx = c.x - 5.5; lz = c.z + 33; }
-    else {
-      const a = ((k - 2) / Math.max(1, n - 2)) * Math.PI * 2 + 0.5;
-      const r = 30 + (k % 3) * 7;
-      lx = c.x + Math.cos(a) * r; lz = c.z + Math.sin(a) * r;
+    /* v17.8: المعالم على حلقة برّه المدينة — كل معلم له ساحة تبان من بعيد */
+    const a = (k / Math.max(1, n)) * Math.PI * 2 + 0.4;
+    const r = 52 + (k % 3) * 7;
+    let lx = c.x + Math.cos(a) * r, lz = c.z + Math.sin(a) * r;
+    /* v17.8: مفيش معلم يقف قصاد المطار — كان بيقفل كادر الوصول */
+    if (zone.air) {
+      const dd = Math.hypot(lx - zone.air.x, lz - zone.air.z);
+      if (dd < 34) {
+        const a2 = a + 0.9;
+        lx = c.x + Math.cos(a2) * r; lz = c.z + Math.sin(a2) * r;
+      }
     }
     const fn = LM_BUILD[lm.type] || lmMuseum;
     try { fn(lx, lz, 0.85); } catch (e) { console.warn('lm-fail', lm.name, e && e.message); }
-    zone.lm.push({ name: lm.name, note: lm.note, x: lx, z: lz });
+    zone.lm.push({ name: lm.name, note: lm.note, kind: lm.kind, type: lm.type, src: lm.src, x: lx, z: lz });
     /* لوحة صغيرة جنب المعلم */
     box(zSolid, 0xf7f2e0, lx, 0.9, lz + 3.6, 2.6, 1.1, 0.16);
+    /* v17.8: حيّ صغير بين المعلم والبلد — يبان ورا المعلم ويخرّج المشهد من الفراغ */
+    const inA = Math.atan2(c.z - lz, c.x - lx);
+    for (let hb = 0; hb < 8; hb++) {
+      const ang = inA + (hb - 2.5) * 0.55;
+      const hx3 = lx + Math.cos(ang) * (17 + (hb % 3) * 6);
+      const hz3 = lz + Math.sin(ang) * (17 + (hb % 3) * 6);
+      const hw3 = 3.6 + (hb % 2) * 1.1, hh3 = 3.4 + (hb % 3) * 0.9;
+      box(zSolid, hcols[(k + hb) % hcols.length], hx3, hh3 / 2, hz3, hw3, hh3, hw3);
+      box(zSolid, 0xb4795a, hx3, hh3 + 0.14, hz3, hw3 + 0.5, 0.3, hw3 + 0.5);
+      box(zGlow, 0xbfe6ff, hx3, hh3 * 0.6, hz3 + hw3 / 2 + 0.03, 0.9, 0.85, 0.08);
+      addCollider(hx3, hz3, hw3, hw3);
+    }
   });
   /* زينة حسب المنطقة */
   const deco = g.region === 'صعيد' || g.region === 'صحراوي' ? 'palm' : (g.region === 'ساحلية' || g.region === 'قناة' ? 'boat' : 'tree');
   for (let k = 0; k < 14; k++) {
     const a = (k / 14) * Math.PI * 2 + 0.7;
-    const r = 44 + (k % 3) * 6;
+    const r = 41 + (k % 3) * 3;
     const dx = c.x + Math.cos(a) * r, dz = c.z + Math.sin(a) * r;
     if (deco === 'palm') {
       cyl(zSolid, 0x8a6a44, dx, 3, dz, 0.35, 6);
@@ -9258,15 +9280,114 @@ function checkDiscovery() {
   });
   updateRailHud();
 }
+const LM_ARCH_TYPES = { temple: 1, mosque: 1, church: 1, fort: 1, pyramid: 1, obelisk: 1, sphinx: 1, dam: 1 };
+const LM_TOUR_TYPES = { museum: 1, tower: 1, port: 1, mountain: 1, oasis: 1, bazaar: 1 };
+function lmKindAr(lm) {
+  const k = lm.kind || (LM_ARCH_TYPES[lm.type] ? 'arch' : (LM_TOUR_TYPES[lm.type] ? 'tour' : 'town'));
+  if (k === 'arch') return 'أثري';
+  if (k === 'tour') return 'سياحي';
+  if (k === 'town') return 'مدينة / مزار';
+  return 'معلم';
+}
+function lmSourceText(lm) {
+  const src = lm.src || '';
+  if (!src) return '';
+  let raw = src.split('/wiki/')[1] || '';
+  let t = raw;
+  try { t = decodeURIComponent(raw); } catch (e) { t = raw.replace(/%20/g, ' '); }
+  t = t.replace(/_/g, ' ').trim();
+  if (!t) return '';
+  const host = src.indexOf('en.wikipedia') >= 0 ? 'ويكيبيديا الإنجليزية' : 'ويكيبيديا العربية';
+  return host + ' — ' + t;
+}
 function showLandmarkCard(g, lm) {
   const c = document.getElementById('lmCard');
   if (!c) return;
-  c.innerHTML = `<div class="lmName">${lm.name}</div><div class="lmGov">${g.name} — ${g.capital}</div>
-    <div class="lmNote">${lm.note}</div><div class="lmPts">+٣ نقاط</div>`;
+  const src = lmSourceText(lm);
+  c.innerHTML = `<div class="lmName">${lm.name}</div>
+    <div class="lmGov">${g.name} — ${g.capital} · <b>${lmKindAr(lm)}</b></div>
+    <div class="lmNote">${lm.note || ''}</div>
+    ${src ? `<div class="lmSrc">المصدر: ${src}</div>` : ''}
+    <div class="lmPts">+٣ نقاط</div>
+    <button class="lmClose" onclick="clearLmCam();document.getElementById('lmCard').classList.add('hidden');var _m=document.getElementById('miniMapWrap');if(_m)_m.classList.remove('lmhide')">تمام</button>`;
   c.classList.remove('hidden');
+  const mm = document.getElementById('miniMapWrap'); if (mm) mm.classList.add('lmhide');
+  try { lmCamFor(lm); } catch (e) {}
   clearTimeout(showLandmarkCard._t);
-  showLandmarkCard._t = setTimeout(() => c.classList.add('hidden'), 5200);
+  showLandmarkCard._t = setTimeout(() => c.classList.add('hidden'), 14000);
   try { beep(760, 0.1, 'sine', 0.05); beep(980, 0.12, 'sine', 0.05, 0.1); } catch (e) {}
+}
+/* v17.8: أماكن المحافظة — قائمة قابلة للاختيار */
+function openZonePlaces() {
+  const g = GOV_BY_ID[RAIL.cur];
+  const z = RAIL.zones[RAIL.cur];
+  if (!g || !z) { toast('روح لمحافظة الأول', 1800); return; }
+  const p = walkState.pos;
+  const rows = z.lm.map((l, i) => ({ ...l, i, d: Math.round(Math.hypot(l.x - p.x, l.z - p.z)) })).sort((a, b) => a.d - b.d);
+  let html = `<div class="rHead"><button class="rBack" onclick="__game.railClose()">اقفل</button><h2>أماكن ${g.name}</h2></div>
+    <div class="rCard"><div class="rLine">دوس على أي مكان وهو يوديك له ويحكيلك عنه. ${ar(rows.length)} مكان.</div></div>`;
+  rows.forEach((l) => {
+    html += `<button class="rRow" onclick="__game.goZonePlace(${l.i})">
+      <span class="rRowN">${l.name}</span>
+      <span class="rRowC">${lmKindAr(l)} · ${ar(l.d)} متر</span></button>`;
+  });
+  html += `<button class="rBtn" onclick="__game.railClose()">تمام</button>`;
+  railOpen(html);
+}
+/* v17.8: كاميرا المعلم — لقطة ثابتة بتشيل المعلم والبلد وراه من غير تصادم */
+function lmCamFor(lm, pl) {
+  /* v17.8: الكاميرا ورا اللاعب مباشرة — اللاعب باين والمعلم في النص والبلد وراه */
+  const p = pl || walkState.pos;
+  const dx = lm.x - p.x, dz = lm.z - p.z;
+  const d = Math.hypot(dx, dz) || 1;
+  const back = 12, up = 3.4;
+  const px = p.x - (dx / d) * back, pz = p.z - (dz / d) * back;
+  window.__lmCam = { px, py: up, pz, tx: lm.x, ty: 2.0, tz: lm.z };
+  return window.__lmCam;
+}
+function clearLmCam() { window.__lmCam = null; }
+function goZonePlace(i) {
+  const z = RAIL.zones[RAIL.cur];
+  if (!z || !z.lm[i]) return;
+  const lm = z.lm[i];
+  /* v17.8: ندوّر على مكان واقف فيه اللاعب ويشوف المعلم والبلد من غير حواجز */
+  const free = (x, zz, pad) => { try { return (collidersAt(x, zz, pad) || []).length === 0; } catch (e) { return true; } };
+  const clearLine = (x, zz) => {
+    for (let t = 2; t <= 7; t++) {
+      const sx = x + (lm.x - x) * t / 9, sz = zz + (lm.z - zz) * t / 9;
+      if (!free(sx, sz, 0.5)) return false;
+    }
+    return true;
+  };
+  let best = null;
+  /* v17.8: اللاعب يقف برّه المعلم (ناحي البلد مش جوه) — البلد تبان ورا المعلم */
+  const outA = Math.atan2(lm.z - z.cz, lm.x - z.cx);
+  for (const d of [24, 21, 27, 18]) {
+    const px0 = lm.x + Math.cos(outA) * d, pz0 = lm.z + Math.sin(outA) * d;
+    if (free(px0, pz0, 2.0)) { best = { px: px0, pz: pz0, c: 0 }; break; }
+  }
+  for (let a = 0; a < 16 && !best; a++) {
+    const ang = a * Math.PI / 8;
+    for (const d of [28, 24, 32, 20, 34]) {
+      const px = lm.x + Math.cos(ang) * d, pz = lm.z + Math.sin(ang) * d;
+      if (!free(px, pz, 2.2)) continue;
+      /* مكان الكاميرا ورا اللاعب لازم يبقى فاضي كمان */
+      const cx2 = px + (px - lm.x) / d * 4, cz2 = pz + (pz - lm.z) / d * 4;
+      if (!free(cx2, cz2, 1.6)) continue;
+      if (!clearLine(px, pz)) continue;
+      const toCenter = Math.hypot(px - z.cx, pz - z.cz);
+      if (!best || toCenter < best.c) best = { px, pz, c: toCenter };
+      break;
+    }
+  }
+  const px = best ? best.px : lm.x + Math.cos(outA) * 24, pz = best ? best.pz : lm.z + Math.sin(outA) * 24;
+  const yaw = Math.atan2(lm.x - px, lm.z - pz);
+  setPlayerPos(px, pz, yaw);
+  railClose();
+  try { camSnap(); } catch (e) {}
+  lmCamFor(lm, { x: px, z: pz });
+  const g = GOV_BY_ID[RAIL.cur];
+  setTimeout(() => { if (g) showLandmarkCard(g, lm); }, 500);
 }
 
 /* ---------- معالم مصر ---------- */
@@ -9327,7 +9448,7 @@ function zoneAirport(g, c) {
   box(zSolid, 0xd94f4f, ax + 4.2, 3.9, az + 6.35, 2.6, 0.5, 0.12); /* لافتة حمرا صغيرة */
   /* طيارة واقفة على المدرج */
   try {
-    const px = ax - 6, pz = az + 3;
+    const px = ax - 9, pz = az + 2;
     cyl(zSolid, 0xf4f6f8, px, 1.9, pz, 1.0, 12, Math.PI / 2);          /* جسم الطيارة */
     box(zSolid, 0xdfe6ee, px, 1.9, pz, 5.6, 0.5, 11.5);                  /* الجنحان */
     box(zSolid, 0x2f6fb0, px, 3.1, pz + 4.6, 0.4, 1.6, 1.6);            /* الدفة */
@@ -9413,7 +9534,18 @@ function airArrive(id, heli) {
   st.at = id; persist();
   const zone = RAIL.zones[id];
   RAIL.cur = id;
-  if (!heli && zone.air) setPlayerPos(zone.air.x, zone.air.z - 52, 0);
+  if (!heli && zone.air) {
+    /* v17.8: ندوّر على مكان فاضي قدام المطار — كان بينزل جوه بيوت */
+    const freeAt = (x, zz) => { try { return !pointInSolid(x, zz, 0.6); } catch (e) { return true; } };
+    let sx = zone.air.x, sz = zone.air.z - 30;
+    outer: for (const dz of [18, 22, 14, 26, 10, 30]) {
+      for (const dx of [0, -9, 9, -18, 18, -27, 27]) {
+        const tx2 = zone.air.x + dx, tz2 = zone.air.z - dz;
+        if (freeAt(tx2, tz2) && freeAt(tx2, tz2 - 5.5) && freeAt(tx2, tz2 + 4)) { sx = tx2; sz = tz2; break outer; }
+      }
+    }
+    setPlayerPos(sx, sz, 0);
+  }
   else setPlayerPos(zone.cx + (heli ? -12 : 0), zone.cz + (heli ? 14 : 0), heli ? 0 : Math.PI);
   try { world.fog.color.set(g.sky); world.fog.near = 70; world.fog.far = 220; } catch (e) {}
   updateRailHud();
@@ -9571,7 +9703,7 @@ Object.assign(window.__game, {
   openRail, railClose, railGovList, railTicket, railPlatform, railTravel, openEgypt,
   railCabPick, railCab, railCabEnd, cabThrottle, cabBrake, cabHorn, leaveZone, railGetOff, railNext,
   routeBetween, railLines: () => LINES, railBuy, ticketPrice, roadPick, roadTravel, roadFuel, roadNext,
-  airPick, airTravel, airportName,
+  airPick, airTravel, airportName, openZonePlaces, goZonePlace, showLandmarkCard,
   railState: () => { const s = railState(); return { visited: [...s.visited], found: [...s.found], govs: GOVS ? GOVS.length : 0, landmarks: allLandmarks(), cur: RAIL.cur }; },
   avatarTo: (x, z) => { setPlayerPos(x, z); return [avatar.position.x, avatar.position.z]; },
   railWhere: () => (RAIL.cur ? { gov: RAIL.cur, zone: RAIL.zones[RAIL.cur] ? { cx: RAIL.zones[RAIL.cur].cx, cz: RAIL.zones[RAIL.cur].cz } : null } : null),
