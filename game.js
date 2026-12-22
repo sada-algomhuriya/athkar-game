@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.9';
+import * as THREE from './vendor/three.module.min.js?v=17.10';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2673,6 +2673,7 @@ function setRamadan(on) {
   if (ramadan) { ramadanDay = 1; save.ramadanDay = 1; lastIftarDay = -1; save.iftarDay = -1; }
   persist();
   updateFastHud();
+  try { if (ramadanGroup) ramadanGroup.visible = !!ramadan; } catch (e) {}
   toast(ramadan ? 'رمضان كريم! الشهر بدأ — صيام وقيام' : 'رمضان اتقفل', 2600);
 }
 function iftarNow() {
@@ -2690,18 +2691,121 @@ function iftarNow() {
   updateHud();
   saveScore();
   updateFastHud();
+  try { cannonSmoke(); } catch (e) {}
   toast('أفطرت — تقبل الله! ' + ar(20) + ' نقطة زيادة', 3200);
   try { showCard('iftar'); } catch (e) {}
+}
+let eidDay = !!(save && save.eidDay);
+/* v17.10: العيدية — بتتاخد من كبير البيت في يوم العيد وتتحول نقاط في المحفظة */
+function takeEidiya() {
+  if (!eidDay) { toast('العيدية بتيجي يوم العيد بس', 2400); return; }
+  if (save.eidiyaTaken) { toast('خدت العيدية خلاص — كل سنة وانت طيب', 2400); return; }
+  save.eidiyaTaken = true;
+  wallet += 50;
+  updateMoneyHud();
+  saveMoney();
+  persist();
+  score(5, 'صلة الرحم', 'خدت العيدية من جدو — ' + ar(50) + ' جنيه في المحفظة');
+  toast('خدت العيدية من جدو — ' + ar(50) + ' جنيه في المحفظة', 3400);
+  try { beep(760, 0.12, 'sine', 0.07); beep(1010, 0.16, 'sine', 0.07, 0.12); } catch (e) {}
+  try {
+    HOME_ACTIONS.living = HOME_ACTIONS.living.filter((x) => x.fn !== takeEidiya);
+    const ha = document.getElementById('homeActs');
+    if (ha && !ha.classList.contains('hidden')) renderHomeActs('living');
+  } catch (e) {}
+}
+function addEidiyaAction() {
+  if (!eidDay || save.eidiyaTaken) return;
+  try {
+    if (!HOME_ACTIONS.living.some((x) => x.fn === takeEidiya)) {
+      HOME_ACTIONS.living.unshift({ label: 'خد العيدية من جدو', fn: takeEidiya });
+    }
+  } catch (e) {}
+}
+/* v17.10: لحن العيد — ألحان أصلية بالـWebAudio، مفيش تسجيل ولا أغاني مدفوعة */
+function eidMelody() {
+  try {
+    initAudio();
+    [[587, 0], [784, 0.18], [880, 0.36], [784, 0.54], [659, 0.72], [587, 0.9], [523, 1.08], [659, 1.26], [587, 1.5]]
+      .forEach(([f, t]) => { beep(f, 0.22, 'triangle', 0.07, t); });
+    setTimeout(() => { try { beep(880, 0.3, 'sine', 0.06, 0); beep(1175, 0.3, 'sine', 0.05, 0.12); } catch (e) {} }, 1900);
+    toast('لحن العيد', 2000);
+  } catch (e) {}
 }
 function eidMorning() {
   ramadan = false;
   save.ramadan = false;
+  eidDay = true; save.eidDay = true; save.eidiyaTaken = false;
+  addEidiyaAction();
   wallet += 50;
   updateMoneyHud();
   saveMoney();
   persist();
   toast('عيد مبارك! العيدية ' + ar(50) + ' جنيه — كل سنة وانت طيب', 4200);
   updateFastHud();
+}
+setTimeout(() => { try { if (ramadan && !RAIL.cur) buildRamadanDeco(HOME.x, HOME.z); } catch (e) {} }, 1600);
+/* v17.10: زينة رمضان — فوانيس معلّقة وهلال مضيء في الشارع + مدفع الإفطار */
+let ramadanGroup = null;
+let ramadanDecoKey = '';
+let cannonAt = null;
+function fanous(x, y, z) {
+  const g = new THREE.Group();
+  const gold = new THREE.MeshLambertMaterial({ color: 0xd9a03f });
+  const lit = new THREE.MeshBasicMaterial({ color: 0xffcf6a });
+  const top = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.28, 6), gold); top.position.y = 0.5;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.62, 6), lit);
+  const bot = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.24, 6), gold);
+  bot.position.y = -0.44; bot.rotation.x = Math.PI;
+  g.add(top); g.add(body); g.add(bot);
+  g.position.set(x, y, z);
+  g.scale.setScalar(0.85);
+  ramadanGroup.add(g);
+}
+function buildRamadanDeco(cx, cz) {
+  if (typeof THREE === 'undefined' || !world) return;
+  if (!ramadanGroup) { ramadanGroup = new THREE.Group(); world.add(ramadanGroup); }
+  const key = Math.round(cx) + ':' + Math.round(cz);
+  if (ramadanDecoKey !== key) {
+    ramadanDecoKey = key;
+    while (ramadanGroup.children.length) ramadanGroup.remove(ramadanGroup.children[0]);
+    const wire = new THREE.MeshBasicMaterial({ color: 0x3a3a3a });
+    for (let i = 0; i < 7; i++) {
+      const z = cz + 8 + i * 6.5;
+      const w = new THREE.Mesh(new THREE.BoxGeometry(12, 0.05, 0.05), wire);
+      w.position.set(cx, 5.4, z); ramadanGroup.add(w);
+      fanous(cx - 5.2, 4.9, z); fanous(cx + 5.2, 4.9, z);
+    }
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 6.4, 6), new THREE.MeshLambertMaterial({ color: 0x8a8a8a }));
+    pole.position.set(cx + 7.4, 3.2, cz + 14); ramadanGroup.add(pole);
+    const moon = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.22, 8, 18, Math.PI * 1.4), new THREE.MeshBasicMaterial({ color: 0xffe08a }));
+    moon.position.set(cx + 7.4, 6.9, cz + 14); moon.rotation.z = -0.6; ramadanGroup.add(moon);
+    const star = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
+    star.position.set(cx + 8.3, 7.7, cz + 14); ramadanGroup.add(star);
+    /* مدفع الإفطار */
+    const dark = new THREE.MeshLambertMaterial({ color: 0x3b3f45 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.5, 8), new THREE.MeshLambertMaterial({ color: 0x6b5a3e }));
+    base.position.set(cx - 9, 0.25, cz + 19); ramadanGroup.add(base);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 2.6, 8), dark);
+    barrel.position.set(cx - 9, 1.15, cz + 19); barrel.rotation.z = Math.PI / 2.6; ramadanGroup.add(barrel);
+    cannonAt = { x: cx - 9, y: 1.6, z: cz + 19 };
+  }
+  ramadanGroup.visible = !!ramadan;
+}
+function cannonSmoke() {
+  if (!cannonAt || !ramadanGroup) return;
+  const puff = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }));
+  puff.position.set(cannonAt.x + 1.1, cannonAt.y + 0.6, cannonAt.z);
+  ramadanGroup.add(puff);
+  let t = 0;
+  const iv = setInterval(() => {
+    t += 1;
+    puff.position.y += 0.18; puff.position.x += 0.06;
+    puff.scale.setScalar(1 + t * 0.22);
+    puff.material.opacity = Math.max(0, 0.85 - t * 0.11);
+    if (t > 8) { clearInterval(iv); try { ramadanGroup.remove(puff); } catch (e) {} }
+  }, 90);
+  try { beep(120, 0.35, 'sine', 0.12); } catch (e) {}
 }
 /* صياغة مصرية للمؤنث: كلمات الأمر بتتغير للبنت بشكل طبيعي */
 const FEM_PAIRS = [
@@ -2839,7 +2943,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.9', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.10', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2847,7 +2951,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.9', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.10', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
@@ -2860,7 +2964,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.9', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.10', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -2879,7 +2983,7 @@ narrator.preload = 'auto';
 /* ------------------------------------------------------------------ */
 const adhanAudio = new Audio();
 adhanAudio.preload = 'auto';
-const ADHAN_MAX_MS = 90000;      /* سقف أمان: لو الملف معلّق يتقفل عند ٩٠ ثانية */
+const ADHAN_MAX_MS = 240000;     /* v17.10: الأذان الكامل — سقف أمان ٤ دقايق */
 const ADHAN_RANGE = 75;          /* أبعد من كده مفيش أذان خالص */
 let adhanActive = false;
 let adhanTimer = 0;
@@ -4419,7 +4523,7 @@ function playAdhan(name) {
   adhanActive = true;
   adhanPlays++;
   adhanAudio.volume = 0.85;
-  adhanAudio.src = 'audio/game-adhan.mp3';
+  adhanAudio.src = 'audio/game-adhan-full.mp3';
   try { adhanAudio.currentTime = 0; } catch (e) {}
   adhanAudio.onended = () => stopAdhan();
   adhanAudio.onerror = () => stopAdhan();
@@ -6837,6 +6941,13 @@ function quranFirstRideTip() {
 
 /* test hooks */
 window.__game = {
+  eidMelody: () => eidMelody(),
+  ramadanDeco: () => (ramadanGroup ? ramadanGroup.children.length : -1),
+  ramadanVisible: () => (ramadanGroup ? ramadanGroup.visible : null),
+  takeEidiya: () => takeEidiya(),
+  eidMorning: () => eidMorning(),
+  setRamadan: (v) => setRamadan(v),
+  iftarNow: () => iftarNow(),
   get mode() { return mode; },
   get stars() { return starsCollected; },
   get points() { return points; },
@@ -8608,12 +8719,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.9', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.10', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.9', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.10', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -8734,6 +8845,7 @@ function openRail() {
       <button class="rBtn" onclick="__game.airPick('heli')">🚁 سافر بالهليكوبتر (تنزل في أي مكان)</button>
       <button class="rBtn" onclick="__game.railCabPick()">وضع سواقة القطر</button>
       <button class="rBtn" onclick="__game.openEgypt()">معالم مصر</button>
+      <button class="rBtn" onclick="__game.eidMelody()">لحن العيد</button>
     `);
   });
 }
@@ -9146,7 +9258,8 @@ function buildZone(g) {
   g.landmarks.forEach((lm, k) => {
     /* v17.8: المعالم على حلقة برّه المدينة — كل معلم له ساحة تبان من بعيد */
     const a = (k / Math.max(1, n)) * Math.PI * 2 + 0.4;
-    const r = 52 + (k % 3) * 7;
+    /* v17.10: كل معلم بنصف قطر مختلف — مفيش معالم على نفس المسافة من مركز البلد */
+    const r = 50 + ((k * 13 + (lm.name ? lm.name.length * 7 : 0)) % 19);
     let lx = c.x + Math.cos(a) * r, lz = c.z + Math.sin(a) * r;
     /* v17.8: مفيش معلم يقف قصاد المطار — كان بيقفل كادر الوصول */
     if (zone.air) {
@@ -9236,6 +9349,7 @@ function buildZone(g) {
     });
   }
   RAIL.zones[g.id] = zone;
+  try { buildRamadanDeco(c.x, c.z); } catch (e) {}
   return zone;
 }
 function setPlayerPos(x, z, faceYaw) {
