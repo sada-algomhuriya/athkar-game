@@ -1,0 +1,2007 @@
+{
+ "version": 1,
+ "note": "كل معلم في الملف ده ليه مقالة ويكيبيديا، ومذكور في مقدمة المقالة المحافظة أو عاصمتها أو أحد مراكزها. المصادر الكاملة في NOTES-v17.6-sources.md",
+ "governorates": [
+  {
+   "id": "cairo",
+   "name": "القاهرة",
+   "capital": "القاهرة",
+   "region": "حضرية",
+   "ground": "#c9c3b4",
+   "sky": "#9fc6e8",
+   "line": "عاصمة مصر وأكبر مدنها، فيها الأزهر والقلعة والمتحف المصري.",
+   "landmarks": [
+    {
+     "name": "برج القاهرة",
+     "type": "tower",
+     "note": "برج في جزيرة الزمالك، أشهر علامة في وسط القاهرة.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D8%B1%D8%AC_%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9"
+    },
+    {
+     "name": "جامع الأزهر",
+     "type": "mosque",
+     "note": "جامع قديم في القاهرة الفاطمية، وأشهر جامع في مصر.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AC%D8%A7%D9%85%D8%B9_%D8%A7%D9%84%D8%A3%D8%B2%D9%87%D8%B1"
+    },
+    {
+     "name": "خان الخليلي",
+     "type": "bazaar",
+     "note": "سوق قديم في القاهرة الفاطمية جنب الحسين.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AE%D8%A7%D9%86_%D8%A7%D9%84%D8%AE%D9%84%D9%8A%D9%84%D9%8A"
+    },
+    {
+     "name": "المتحف المصري",
+     "type": "museum",
+     "note": "متحف في التحرير فيه آثار مصر القديمة.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%85%D8%AA%D8%AD%D9%81_%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%8A"
+    },
+    {
+     "name": "مسجد محمد علي",
+     "type": "mosque",
+     "note": "الجامع الكبير جوه قلعة صلاح الدين.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B3%D8%AC%D8%AF_%D9%85%D8%AD%D9%85%D8%AF_%D8%B9%D9%84%D9%8A"
+    },
+    {
+     "name": "قلعة صلاح الدين الأيوبي",
+     "type": "fort",
+     "note": "قد يُقصد من «قلعة صلاح الدين الأيوبي» ما يلي: قلعة صلاح الدين الأيوبي : قلعة تاريخية في المقطم بمصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%84%D8%B9%D8%A9_%D8%B5%D9%84%D8%A7%D8%AD_%D8%A7%D9%84%D8%AF%D9%8A%D9%86_%D8%A7%D9%84%D8%A3%D9%8A%D9%88%D8%A8%D9%8A_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "قصر البارون",
+     "type": "fort",
+     "note": "قصر البارون إمبان أو أو هو أحد قصور مصر الأثرية ذات الطراز المعماري الخاص",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D8%B5%D8%B1_%D8%A7%D9%84%D8%A8%D8%A7%D8%B1%D9%88%D9%86_%D8%A5%D9%85%D8%A8%D8%A7%D9%86"
+    },
+    {
+     "name": "الكنيسة المعلقة",
+     "type": "church",
+     "note": "تقع الكنيسة المعلقة في حي مصر القديمة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%83%D9%86%D9%8A%D8%B3%D8%A9_%D8%A7%D9%84%D9%85%D8%B9%D9%84%D9%82%D8%A9"
+    },
+    {
+     "name": "باب زويلة",
+     "type": "town",
+     "note": "باب زويلة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D8%A7%D8%A8_%D8%B2%D9%88%D9%8A%D9%84%D8%A9_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "متحف الفن الإسلامي",
+     "type": "museum",
+     "note": "قد يشير اسم متحف الفن الإسلامي إلى أحد ما يلي : متحف الفن الإسلامي : متحف فني",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AA%D8%AD%D9%81_%D8%A7%D9%84%D9%81%D9%86_%D8%A7%D9%84%D8%A5%D8%B3%D9%84%D8%A7%D9%85%D9%8A_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "دار الأوبرا المصرية",
+     "type": "town",
+     "note": "دار الأوبرا المصرية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D8%A7%D8%B1_%D8%A7%D9%84%D8%A3%D9%88%D8%A8%D8%B1%D8%A7_%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%8A%D8%A9"
+    },
+    {
+     "name": "ميدان التحرير",
+     "type": "town",
+     "note": "ميدان التحرير هو أكبر ميادين مدينة القاهرة في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%8A%D8%AF%D8%A7%D9%86_%D8%A7%D9%84%D8%AA%D8%AD%D8%B1%D9%8A%D8%B1"
+    },
+    {
+     "name": "مسجد السلطان حسن",
+     "type": "mosque",
+     "note": "مسجد ومدرسة السلطان الناصر حسن أو مدرسة السلطان حسن أو مسجد السلطان حسن هو أحد المساجد الأثريّة الشهيرة بالقاهرة",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B3%D8%AC%D8%AF_%D9%88%D9%85%D8%AF%D8%B1%D8%B3%D8%A9_%D8%A7%D9%84%D8%B3%D9%84%D8%B7%D8%A7%D9%86_%D8%A7%D9%84%D9%86%D8%A7%D8%B5%D8%B1_%D8%AD%D8%B3%D9%86"
+    },
+    {
+     "name": "حصن بابليون",
+     "type": "town",
+     "note": "يقع حصن بابليون في القاهرة في حي مصر القديمة عند محطة مار جرجس لمترو الأنفاق وكان الإمبراطور تراجان قد أمر ببنائه في القرن الثا…",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AD%D8%B5%D9%86_%D8%A8%D8%A7%D8%A8%D9%84%D9%8A%D9%88%D9%86"
+    },
+    {
+     "name": "قصر عابدين",
+     "type": "fort",
+     "note": "قصر عابدين",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D8%B5%D8%B1_%D8%B9%D8%A7%D8%A8%D8%AF%D9%8A%D9%86"
+    },
+    {
+     "name": "متحف قصر المنيل",
+     "type": "museum",
+     "note": "قصر الأمير محمد علي بالمنيل أو قصر المنيل أو متحف قصر محمد علي بالمنيل أو متحف قصر المنيل هو أحد قصور العهد الملكي في مصر ذات ا…",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D8%B5%D8%B1_%D8%A7%D9%84%D8%A3%D9%85%D9%8A%D8%B1_%D9%85%D8%AD%D9%85%D8%AF_%D8%B9%D9%84%D9%8A_%D8%A8%D8%A7%D9%84%D9%85%D9%86%D9%8A%D9%84"
+    }
+   ],
+   "centers": [
+    "مصر الجديدة",
+    "المعادي",
+    "حلوان",
+    "مدينة نصر",
+    "الزمالك"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "giza",
+   "name": "الجيزة",
+   "capital": "الجيزة",
+   "region": "حضرية",
+   "ground": "#cbbd97",
+   "sky": "#a8cbe8",
+   "line": "فيها أهرامات الجيزة وأبو الهول وآثار سقارة ودهشور.",
+   "landmarks": [
+    {
+     "name": "أهرامات الجيزة",
+     "type": "pyramid",
+     "note": "ثلاثة أهرامات خوفو وخفرع ومنقرع على هضبة الجيزة.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D9%87%D8%B1%D8%A7%D9%85_%D8%A7%D9%84%D8%AC%D9%8A%D8%B2%D8%A9"
+    },
+    {
+     "name": "أبو الهول",
+     "type": "town",
+     "note": "تمثال ضخم بجسم أسد ورأس إنسان جنب الأهرامات.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%A7%D9%84%D9%87%D9%88%D9%84"
+    },
+    {
+     "name": "المتحف المصري الكبير",
+     "type": "museum",
+     "note": "متحف قريب من الأهرامات.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%85%D8%AA%D8%AD%D9%81_%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%8A_%D8%A7%D9%84%D9%83%D8%A8%D9%8A%D8%B1"
+    },
+    {
+     "name": "دهشور",
+     "type": "town",
+     "note": "منطقة أهرامات فيها الهرم المنحني والهرم الأحمر.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%87%D8%B4%D9%88%D8%B1"
+    },
+    {
+     "name": "الجيزة",
+     "type": "town",
+     "note": "قد يُقصد من «الجيزة» ما يلي:",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AC%D9%8A%D8%B2%D8%A9_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "الهرم",
+     "type": "pyramid",
+     "note": "قد يقصد من «الهرم» : الهرم : حي سكني في محافظة الجيزة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%87%D8%B1%D9%85_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "أطفيح",
+     "type": "town",
+     "note": "أطفيح إحدى مراكز محافظة الجيزة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%B7%D9%81%D9%8A%D8%AD"
+    },
+    {
+     "name": "أبو صير",
+     "type": "town",
+     "note": "أبو صير : قرية في محافظة الإسكندرية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B5%D9%8A%D8%B1_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "سقارة",
+     "type": "town",
+     "note": "قرية سقارة هي إحدى القرى التابعة لمركز البدرشين في محافظة الجيزة في جمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D9%82%D8%A7%D8%B1%D8%A9"
+    },
+    {
+     "name": "الواحات البحرية",
+     "type": "town",
+     "note": "الواحات البحرية هي إحدى واحات الصحراء الغربية في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%88%D8%A7%D8%AD%D8%A7%D8%AA_%D8%A7%D9%84%D8%A8%D8%AD%D8%B1%D9%8A%D8%A9"
+    },
+    {
+     "name": "أبو رواش",
+     "type": "town",
+     "note": "قرية أبو رواش هي إحدى القرى التابعة لمركز كرداسة في محافظة الجيزة في جمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B1%D9%88%D8%A7%D8%B4"
+    }
+   ],
+   "centers": [
+    "البدرشين",
+    "الصف",
+    "أطفيح",
+    "العياط",
+    "الواحات البحرية"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "alex",
+   "name": "الإسكندرية",
+   "capital": "الإسكندرية",
+   "region": "ساحلية",
+   "ground": "#c9c9b6",
+   "sky": "#93c4e6",
+   "line": "مدينة على البحر المتوسط، فيها قلعة قايتباي والمكتبة.",
+   "landmarks": [
+    {
+     "name": "قلعة قايتباي",
+     "type": "fort",
+     "note": "قلعة على البحر مكان فنار الإسكندرية القديم.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%84%D8%B9%D8%A9_%D9%82%D8%A7%D9%8A%D8%AA%D8%A8%D8%A7%D9%8A"
+    },
+    {
+     "name": "عمود السواري",
+     "type": "obelisk",
+     "note": "عمود من الجرانيت من العصر الروماني.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B9%D9%85%D9%88%D8%AF_%D8%A7%D9%84%D8%B3%D9%88%D8%A7%D8%B1%D9%8A"
+    },
+    {
+     "name": "مكتبة الإسكندرية",
+     "type": "town",
+     "note": "مكتبة حديثة على شكل قرص شمس مائل.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%83%D8%AA%D8%A8%D8%A9_%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9"
+    },
+    {
+     "name": "المتحف اليوناني الروماني",
+     "type": "museum",
+     "note": "المتحف اليوناني الروماني هو متحف أثري يقع في مدينة الإسكندرية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%85%D8%AA%D8%AD%D9%81_%D8%A7%D9%84%D9%8A%D9%88%D9%86%D8%A7%D9%86%D9%8A_%D8%A7%D9%84%D8%B1%D9%88%D9%85%D8%A7%D9%86%D9%8A"
+    },
+    {
+     "name": "متحف الأحياء المائية",
+     "type": "museum",
+     "note": "أكواريوم الإسكندرية أو متحف ومعرض الأحياء المائية هو أحد أبرز الوجهات السياحية والترفيهية في مدينة الإسكندرية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D9%83%D9%88%D8%A7%D8%B1%D9%8A%D9%88%D9%85_%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9"
+    },
+    {
+     "name": "متحف الإسكندرية القومي",
+     "type": "museum",
+     "note": "متحف الإسكندرية القومي هو أحد متاحف مدينة الإسكندرية في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AA%D8%AD%D9%81_%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9_%D8%A7%D9%84%D9%82%D9%88%D9%85%D9%8A"
+    },
+    {
+     "name": "متحف المجوهرات الملكية",
+     "type": "museum",
+     "note": "متحف المجوهرات الملكية هو متحف يعرض مجوهرات الأسر المالكة التي حكمت مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AA%D8%AD%D9%81_%D8%A7%D9%84%D9%85%D8%AC%D9%88%D9%87%D8%B1%D8%A7%D8%AA_%D8%A7%D9%84%D9%85%D9%84%D9%83%D9%8A%D8%A9"
+    },
+    {
+     "name": "سور الإسكندرية",
+     "type": "town",
+     "note": "سور الإسكندرية هو سور يعود تاريخ بناءه إلى عهد بطليموس الأول",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D9%88%D8%B1_%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9"
+    },
+    {
+     "name": "حدائق الشلالات",
+     "type": "town",
+     "note": "حدائق الشلالات وهي حديقة كبيرة تقع عند بداية شارع فؤاد بمدينة الإسكندرية في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AD%D8%AF%D8%A7%D8%A6%D9%82_%D8%A7%D9%84%D8%B4%D9%84%D8%A7%D9%84%D8%A7%D8%AA"
+    },
+    {
+     "name": "قصر المنتزه",
+     "type": "fort",
+     "note": "قصر المنتزه هو مجمع للقصور الملكية بمصر يقع على مساحة 370 فدان في حي ثان المنتزة شرق مدينة الإسكندرية في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D8%B5%D8%B1_%D8%A7%D9%84%D9%85%D9%86%D8%AA%D8%B2%D9%87"
+    },
+    {
+     "name": "حديقة حيوان الإسكندرية",
+     "type": "museum",
+     "note": "حديقة حيوانات النزهة أو جنينة حيوانات النزهة أو حديقة حيوان الإسكندرية هي ثاني أكبر حديقة للحيوان في مصر بعد حديقة حيوانات الجيزة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AD%D8%AF%D9%8A%D9%82%D8%A9_%D8%AD%D9%8A%D9%88%D8%A7%D9%86_%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9"
+    },
+    {
+     "name": "قصر أنطونيادس",
+     "type": "fort",
+     "note": "قصر أنطونيادس هو قصر أُقيم في عهد محمد علي باشا",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D8%B5%D8%B1_%D8%A3%D9%86%D8%B7%D9%88%D9%86%D9%8A%D8%A7%D8%AF%D8%B3"
+    },
+    {
+     "name": "قصر رأس التين",
+     "type": "fort",
+     "note": "قصر رأس التين يعد من أقدم القصور الموجودة في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D8%B5%D8%B1_%D8%B1%D8%A3%D8%B3_%D8%A7%D9%84%D8%AA%D9%8A%D9%86"
+    },
+    {
+     "name": "ستاد الإسكندرية",
+     "type": "town",
+     "note": "ستاد الإسكندرية هو ملعب متعدد الاستخدامات يقع في مدينة الإسكندرية في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D8%AA%D8%A7%D8%AF_%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9"
+    },
+    {
+     "name": "محطة قطار سيدي جابر",
+     "type": "town",
+     "note": "محطة قطار سيدي جابر هي المحطة الرئيسية الثانية في الإسكندرية لـسكك حديد مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AD%D8%B7%D8%A9_%D9%82%D8%B7%D8%A7%D8%B1_%D8%B3%D9%8A%D8%AF%D9%8A_%D8%AC%D8%A7%D8%A8%D8%B1"
+    },
+    {
+     "name": "مطار الإسكندرية الدولي",
+     "type": "town",
+     "note": "مطار الإسكندرية الدولي سابقًا مطار برج العرب الدولي هو مطار دولي مصري يقع في حي العامرية بمدينة الإسكندرية",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B7%D8%A7%D8%B1_%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9_%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A"
+    },
+    {
+     "name": "مسجد سيدي بشر",
+     "type": "mosque",
+     "note": "مسجد سيدي بشر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B3%D8%AC%D8%AF_%D8%B3%D9%8A%D8%AF%D9%8A_%D8%A8%D8%B4%D8%B1"
+    },
+    {
+     "name": "مقابر كوم الشقافة",
+     "type": "town",
+     "note": "مقابر كوم الشقافة موقع أثري تاريخي يقع في الإسكندرية",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%82%D8%A7%D8%A8%D8%B1_%D9%83%D9%88%D9%85_%D8%A7%D9%84%D8%B4%D9%82%D8%A7%D9%81%D8%A9"
+    },
+    {
+     "name": "جزيرة فاروس",
+     "type": "town",
+     "note": "شبه جزيرة فاروس هي شبه جزيرة تقع في مدينة الإسكندرية في جمهورية مصر العربية كانت تضم قديما فنار الإسكندرية الذى يعد من عجائب ال…",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%B2%D9%8A%D8%B1%D8%A9_%D9%81%D8%A7%D8%B1%D9%88%D8%B3"
+    }
+   ],
+   "centers": [
+    "المنتزه",
+    "العجمي",
+    "سيدي جابر",
+    "برج العرب",
+    "الدخيلة"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "daqahliya",
+   "name": "الدقهلية",
+   "capital": "المنصورة",
+   "region": "دلتا",
+   "ground": "#8fb46a",
+   "sky": "#a8cbe8",
+   "line": "محافظة في قلب الدلتا، عاصمتها المنصورة على النيل.",
+   "landmarks": [
+    {
+     "name": "دار ابن لقمان",
+     "type": "town",
+     "note": "دار قديمة في المنصورة، مكان أسر لويس التاسع.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D8%A7%D8%B1_%D8%A7%D8%A8%D9%86_%D9%84%D9%82%D9%85%D8%A7%D9%86"
+    },
+    {
+     "name": "جامعة المنصورة",
+     "type": "mosque",
+     "note": "جامعة كبيرة على طرف المدينة.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%A7%D9%84%D9%85%D9%86%D8%B5%D9%88%D8%B1%D8%A9"
+    },
+    {
+     "name": "منية النصر",
+     "type": "town",
+     "note": "منية النصر مدينة وقاعدة مركز منية النصر بمحافظة الدقهلية المصرية",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%86%D9%8A%D8%A9_%D8%A7%D9%84%D9%86%D8%B5%D8%B1"
+    },
+    {
+     "name": "ميت غمر",
+     "type": "town",
+     "note": "مِيتْ غَمْر مدينة مصرية تتبع محافظة الدقهلية وهي قاعدة مركز ميت غمر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%8A%D8%AA_%D8%BA%D9%85%D8%B1"
+    },
+    {
+     "name": "طلخا",
+     "type": "town",
+     "note": "طلخا هي مدينة مصرية تتبع محافظة الدقهلية إدارياً وهي قاعدة مركز طلخا",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B7%D9%84%D8%AE%D8%A7"
+    },
+    {
+     "name": "دكرنس",
+     "type": "town",
+     "note": "دكرنس مدينة تقع في محافظة الدقهلية وهي قاعدة مركز دكرنس",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%83%D8%B1%D9%86%D8%B3"
+    },
+    {
+     "name": "بلقاس",
+     "type": "town",
+     "note": "بِلقاس",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D9%84%D9%82%D8%A7%D8%B3"
+    },
+    {
+     "name": "شربين",
+     "type": "town",
+     "note": "شربين مدينة مصرية تتبع محافظة الدقهلية إدارياً",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B4%D8%B1%D8%A8%D9%8A%D9%86"
+    },
+    {
+     "name": "ميت سلسيل",
+     "type": "town",
+     "note": "مِيِـت سَلسِيِل مدينة بـمحافظة الدقهلية وقاعدة مركز ميت سلسيل",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%8A%D8%AA_%D8%B3%D9%84%D8%B3%D9%8A%D9%84"
+    }
+   ],
+   "centers": [
+    "ميت غمر",
+    "طلخا",
+    "دكرنس",
+    "بلقاس",
+    "شربين"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "sharqia",
+   "name": "الشرقية",
+   "capital": "الزقازيق",
+   "region": "دلتا",
+   "ground": "#93b96f",
+   "sky": "#a8cbe8",
+   "line": "محافظة في شرق الدلتا، عاصمتها الزقازيق.",
+   "landmarks": [
+    {
+     "name": "تل بسطة",
+     "type": "temple",
+     "note": "منطقة أثرية فيها آثار مدينة بوباسطة القديمة.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AA%D9%84_%D8%A8%D8%B3%D8%B7%D8%A9"
+    },
+    {
+     "name": "جامعة الزقازيق",
+     "type": "mosque",
+     "note": "جامعة في وسط الزقازيق.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%A7%D9%84%D8%B2%D9%82%D8%A7%D8%B2%D9%8A%D9%82"
+    },
+    {
+     "name": "بلبيس",
+     "type": "town",
+     "note": "مدينة بِلبِيس هي إحدى مدن محافظة الشرقية بمصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D9%84%D8%A8%D9%8A%D8%B3"
+    },
+    {
+     "name": "صفط الحنا",
+     "type": "town",
+     "note": "قرية صفط الحنا هي إحدى القرى التابعة لمركز أبو حماد في محافظة الشرقية في جمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B5%D9%81%D8%B7_%D8%A7%D9%84%D8%AD%D9%86%D8%A7"
+    },
+    {
+     "name": "قنتير",
+     "type": "town",
+     "note": "قرية قنتير هي إحدى القرى التابعة لمركز فاقوس في محافظة الشرقية في جمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%86%D8%AA%D9%8A%D8%B1"
+    },
+    {
+     "name": "الصورة",
+     "type": "town",
+     "note": "قد تقصد بالصورة: الصورة : قرية في محافظة الشرقية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%B5%D9%88%D8%B1%D8%A9_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "صان الحجر",
+     "type": "town",
+     "note": "صان الحجر إحدى مدن مركز الحسينية محافظة الشرقية في جمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B5%D8%A7%D9%86_%D8%A7%D9%84%D8%AD%D8%AC%D8%B1_%D8%A7%D9%84%D9%82%D8%A8%D9%84%D9%8A%D8%A9"
+    },
+    {
+     "name": "العاشر من رمضان",
+     "type": "town",
+     "note": "العاشر من رمضان مدينة مصرية جديدة من مدن الجيل الأول",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%B9%D8%A7%D8%B4%D8%B1_%D9%85%D9%86_%D8%B1%D9%85%D8%B6%D8%A7%D9%86"
+    },
+    {
+     "name": "أبو حماد",
+     "type": "town",
+     "note": "أبو حماد إحدى مدن محافظة الشرقية بجمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%AD%D9%85%D8%A7%D8%AF"
+    },
+    {
+     "name": "ديرب نجم",
+     "type": "church",
+     "note": "مركز ومدينة دِيَرْب نِجْم بغرب الشرقية بمصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%8A%D8%B1%D8%A8_%D9%86%D8%AC%D9%85"
+    },
+    {
+     "name": "ههيا",
+     "type": "town",
+     "note": "مركز ومدينة ههيا بمحافظة الشرقية بمصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%87%D9%87%D9%8A%D8%A7"
+    },
+    {
+     "name": "أولاد صقر",
+     "type": "town",
+     "note": "مركز ومدينة أولاد صقر بمحافظة الشرقية بمصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D9%88%D9%84%D8%A7%D8%AF_%D8%B5%D9%82%D8%B1"
+    },
+    {
+     "name": "كفر صقر",
+     "type": "town",
+     "note": "مركز ومدينة كفر صقر بمحافظة الشرقية بمصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%83%D9%81%D8%B1_%D8%B5%D9%82%D8%B1"
+    },
+    {
+     "name": "منشأة أبو عمر",
+     "type": "town",
+     "note": "منشأة أبو عمر هي مدينة تتبع مركز الحسينية في محافظة الشرقية في جمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%86%D8%B4%D8%A3%D8%A9_%D8%A3%D8%A8%D9%88_%D8%B9%D9%85%D8%B1"
+    }
+   ],
+   "centers": [
+    "بلبيس",
+    "العاشر من رمضان",
+    "فاقوس",
+    "أبو حماد",
+    "ديرب نجم"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "qalyubia",
+   "name": "القليوبية",
+   "capital": "بنها",
+   "region": "دلتا",
+   "ground": "#8fb46a",
+   "sky": "#a8cbe8",
+   "line": "محافظة قريبة من القاهرة، فيها قناطر الخيرية على النيل.",
+   "landmarks": [
+    {
+     "name": "جامعة بنها",
+     "type": "mosque",
+     "note": "جامعة في بنها.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%A8%D9%86%D9%87%D8%A7"
+    },
+    {
+     "name": "قصر محمد علي بشبرا",
+     "type": "fort",
+     "note": "اختار محمد علي مكاناً قصياً ليبنى لنفسه قصراً تهدأ فيه نفسه",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D8%B5%D8%B1_%D9%85%D8%AD%D9%85%D8%AF_%D8%B9%D9%84%D9%8A_%D8%A8%D8%B4%D8%A8%D8%B1%D8%A7_%D8%A7%D9%84%D8%AE%D9%8A%D9%85%D8%A9"
+    },
+    {
+     "name": "شبرا الخيمة",
+     "type": "town",
+     "note": "شُبرُا الخِيمَة مدينة مصرية تقع إداريًا في محافظة القليوبية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B4%D8%A8%D8%B1%D8%A7_%D8%A7%D9%84%D8%AE%D9%8A%D9%85%D8%A9"
+    },
+    {
+     "name": "الخانكة",
+     "type": "bazaar",
+     "note": "الخانكة هي مدينة تابعة لمحافظة القليوبية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AE%D8%A7%D9%86%D9%83%D8%A9"
+    },
+    {
+     "name": "طوخ",
+     "type": "town",
+     "note": "مدينة طوخ",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B7%D9%88%D8%AE"
+    },
+    {
+     "name": "قويسنا",
+     "type": "town",
+     "note": "قُوَيْسِنَا مدينة بمِصرَ",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%88%D9%8A%D8%B3%D9%86%D8%A7"
+    },
+    {
+     "name": "بنها",
+     "type": "town",
+     "note": "بنها هي عاصمة محافظة القليوبية ضمن إقليم القاهرة الكبرى بمصر على بعد حوالي 45 كم إلى شمال القاهرة في منطقة وسط الدلتا",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D9%86%D9%87%D8%A7"
+    },
+    {
+     "name": "الخصوص",
+     "type": "town",
+     "note": "الخصوص مدينة مصرية تتبع محافظة القليوبية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AE%D8%B5%D9%88%D8%B5"
+    }
+   ],
+   "centers": [
+    "شبرا الخيمة",
+    "القناطر الخيرية",
+    "قويسنا",
+    "طوخ",
+    "الخانكة"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "kafrelsheikh",
+   "name": "كفر الشيخ",
+   "capital": "كفر الشيخ",
+   "region": "دلتا",
+   "ground": "#8fb46a",
+   "sky": "#a3c8e6",
+   "line": "محافظة على البحر المتوسط، فيها بحيرة البرلس.",
+   "landmarks": [
+    {
+     "name": "مسجد سيدي إبراهيم الدسوقي",
+     "type": "mosque",
+     "note": "مسجد سيدي إبراهيم الدسوقي أو المسجد الإبراهيمي أو الجامع الدسوقي بمدينة دسوق في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B3%D8%AC%D8%AF_%D8%B3%D9%8A%D8%AF%D9%8A_%D8%A5%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85_%D8%A7%D9%84%D8%AF%D8%B3%D9%88%D9%82%D9%8A"
+    },
+    {
+     "name": "تل الفراعين",
+     "type": "temple",
+     "note": "تل الفراعين",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AA%D9%84_%D8%A7%D9%84%D9%81%D8%B1%D8%A7%D8%B9%D9%8A%D9%86"
+    },
+    {
+     "name": "دسوق",
+     "type": "bazaar",
+     "note": "دسوق",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D8%B3%D9%88%D9%82"
+    },
+    {
+     "name": "بلطيم",
+     "type": "town",
+     "note": "بلطيم",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D9%84%D8%B7%D9%8A%D9%85"
+    },
+    {
+     "name": "فوه",
+     "type": "town",
+     "note": "فوه",
+     "src": "https://ar.wikipedia.org/wiki/%D9%81%D9%88%D8%A9_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "قلين",
+     "type": "town",
+     "note": "قَلِّين",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%84%D9%8A%D9%86"
+    },
+    {
+     "name": "مطوبس",
+     "type": "town",
+     "note": "مطوبِس",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B7%D9%88%D8%A8%D8%B3"
+    },
+    {
+     "name": "سيدي سالم",
+     "type": "town",
+     "note": "سيدي سالم قد يشير إلى:",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D9%8A%D8%AF%D9%8A_%D8%B3%D8%A7%D9%84%D9%85_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "البرلس",
+     "type": "town",
+     "note": "بحيرة البرلس بحيرة مصرية تقع بين البحر المتوسط وبوغاز البرلس",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D8%AD%D9%8A%D8%B1%D8%A9_%D8%A7%D9%84%D8%A8%D8%B1%D9%84%D8%B3"
+    },
+    {
+     "name": "كفر الشيخ",
+     "type": "town",
+     "note": "كفر الشيخ قد تعني: محافظة كفر الشيخ",
+     "src": "https://ar.wikipedia.org/wiki/%D9%83%D9%81%D8%B1_%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    }
+   ],
+   "centers": [
+    "دسوق",
+    "بلطيم",
+    "فوه",
+    "قلين",
+    "سيدي سالم"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "gharbia",
+   "name": "الغربية",
+   "capital": "طنطا",
+   "region": "دلتا",
+   "ground": "#8fb46a",
+   "sky": "#a8cbe8",
+   "line": "محافظة في وسط الدلتا، عاصمتها طنطا.",
+   "landmarks": [
+    {
+     "name": "جامعة طنطا",
+     "type": "mosque",
+     "note": "جامعة في طنطا.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%B7%D9%86%D8%B7%D8%A7"
+    },
+    {
+     "name": "المحلة الكبرى",
+     "type": "town",
+     "note": "المحلة الكبرى هي إحدى أهم المدن المصرية وأكبر مدن محافظة الغربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%85%D8%AD%D9%84%D8%A9_%D8%A7%D9%84%D9%83%D8%A8%D8%B1%D9%89"
+    },
+    {
+     "name": "زفتى",
+     "type": "town",
+     "note": "زفتى هي مدينة مصرية تتبع محافظة الغربية إدارياً وعاصمة مركز زفتى",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B2%D9%81%D8%AA%D9%89"
+    },
+    {
+     "name": "طنطا",
+     "type": "town",
+     "note": "طَنطَا مدينة مصرية وعاصمة محافظة الغربية وإقليم الدلتا",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B7%D9%86%D8%B7%D8%A7"
+    },
+    {
+     "name": "السنطة",
+     "type": "town",
+     "note": "السنطة هي مدينة مصرية في محافظة الغربية وقاعدة مركز السنطة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%B3%D9%86%D8%B7%D8%A9"
+    },
+    {
+     "name": "بسيون",
+     "type": "town",
+     "note": "بسيون مدينة مصرية تتبع محافظة الغربية إدارياً",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D8%B3%D9%8A%D9%88%D9%86"
+    },
+    {
+     "name": "كفر الزيات",
+     "type": "town",
+     "note": "كفر الزيَّات هي مدينة مصرية تتبع محافظة الغربية وهي قاعدة مركز كفر الزيات",
+     "src": "https://ar.wikipedia.org/wiki/%D9%83%D9%81%D8%B1_%D8%A7%D9%84%D8%B2%D9%8A%D8%A7%D8%AA"
+    },
+    {
+     "name": "سمنود",
+     "type": "town",
+     "note": "سَمَنُّود مدينة مصرية تتبع محافظة الغربية إداريا وهي عاصمة مركز سمنود",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D9%85%D9%86%D9%88%D8%AF"
+    }
+   ],
+   "centers": [
+    "المحلة الكبرى",
+    "كفر الزيات",
+    "زفتى",
+    "السنطة",
+    "بسيون"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "monufia",
+   "name": "المنوفية",
+   "capital": "شبين الكوم",
+   "region": "دلتا",
+   "ground": "#8fb46a",
+   "sky": "#a8cbe8",
+   "line": "محافظة في وسط الدلتا، عاصمتها شبين الكوم.",
+   "landmarks": [
+    {
+     "name": "مدينة السادات",
+     "type": "town",
+     "note": "مدينة جديدة في غرب المحافظة.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AF%D9%8A%D9%86%D8%A9_%D8%A7%D9%84%D8%B3%D8%A7%D8%AF%D8%A7%D8%AA"
+    },
+    {
+     "name": "جامعة المنوفية",
+     "type": "mosque",
+     "note": "جامعة في شبين الكوم.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%A7%D9%84%D9%85%D9%86%D9%88%D9%81%D9%8A%D8%A9"
+    },
+    {
+     "name": "قويسنا",
+     "type": "town",
+     "note": "قُوَيْسِنَا مدينة بمِصرَ",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%88%D9%8A%D8%B3%D9%86%D8%A7"
+    },
+    {
+     "name": "منوف",
+     "type": "town",
+     "note": "منُوف",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%86%D9%88%D9%81"
+    },
+    {
+     "name": "أشمون",
+     "type": "town",
+     "note": "أُشْمُون مدينة مصرية قديمة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%B4%D9%85%D9%88%D9%86"
+    },
+    {
+     "name": "الباجور",
+     "type": "town",
+     "note": "الباجور إحدى مدن محافظة المنوفية بجمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A8%D8%A7%D8%AC%D9%88%D8%B1"
+    },
+    {
+     "name": "تلا",
+     "type": "temple",
+     "note": "تلا إحدى مدن محافظة المنوفية بجمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AA%D9%84%D8%A7"
+    },
+    {
+     "name": "شبين الكوم",
+     "type": "town",
+     "note": "شبِين الكُوم مدينة مصرية وهي عاصمة محافظة المنوفية وكذلك عاصمة مركز شبين الكوم",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B4%D8%A8%D9%8A%D9%86_%D8%A7%D9%84%D9%83%D9%88%D9%85"
+    }
+   ],
+   "centers": [
+    "مدينة السادات",
+    "منوف",
+    "أشمون",
+    "الباجور",
+    "تلا"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "beheira",
+   "name": "البحيرة",
+   "capital": "دمنهور",
+   "region": "دلتا",
+   "ground": "#8fb46a",
+   "sky": "#a3c8e6",
+   "line": "محافظة كبيرة في غرب الدلتا، فيها رشيد على البحر.",
+   "landmarks": [
+    {
+     "name": "حجر رشيد",
+     "type": "town",
+     "note": "حَجَر رَشِيد نُصْبٌ تَذكارِيٌّ من حجَر الجرانوديوريت",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AD%D8%AC%D8%B1_%D8%B1%D8%B4%D9%8A%D8%AF"
+    },
+    {
+     "name": "دمنهور",
+     "type": "town",
+     "note": "دَمَنْهُور هي مدينة مصرية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%85%D9%86%D9%87%D9%88%D8%B1"
+    },
+    {
+     "name": "رشيد",
+     "type": "town",
+     "note": "رشيد",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B1%D8%B4%D9%8A%D8%AF"
+    },
+    {
+     "name": "كفر الدوار",
+     "type": "town",
+     "note": "كَفر الدَوَار",
+     "src": "https://ar.wikipedia.org/wiki/%D9%83%D9%81%D8%B1_%D8%A7%D9%84%D8%AF%D9%88%D8%A7%D8%B1"
+    },
+    {
+     "name": "إيتاي البارود",
+     "type": "town",
+     "note": "إيتاي البارود",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A5%D9%8A%D8%AA%D8%A7%D9%8A_%D8%A7%D9%84%D8%A8%D8%A7%D8%B1%D9%88%D8%AF"
+    },
+    {
+     "name": "أبو حمص",
+     "type": "town",
+     "note": "أبو حمص",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%AD%D9%85%D8%B5"
+    },
+    {
+     "name": "إدكو",
+     "type": "town",
+     "note": "إِدكُو مدينة ومركز بشمال محافظة البحيرة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A5%D8%AF%D9%83%D9%88"
+    },
+    {
+     "name": "حوش عيسى",
+     "type": "town",
+     "note": "حوش عيسى",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AD%D9%88%D8%B4_%D8%B9%D9%8A%D8%B3%D9%89"
+    },
+    {
+     "name": "الدلنجات",
+     "type": "town",
+     "note": "الدِلِنجات",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AF%D9%84%D9%86%D8%AC%D8%A7%D8%AA"
+    },
+    {
+     "name": "شبراخيت",
+     "type": "town",
+     "note": "شِبراخيت",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B4%D8%A8%D8%B1%D8%A7%D8%AE%D9%8A%D8%AA"
+    }
+   ],
+   "centers": [
+    "دمنهور",
+    "كفر الدوار",
+    "رشيد",
+    "إيتاي البارود",
+    "أبو حمص"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "damietta",
+   "name": "دمياط",
+   "capital": "دمياط",
+   "region": "ساحلية",
+   "ground": "#a9c48f",
+   "sky": "#93c4e6",
+   "line": "محافظة على البحر المتوسط عند مصب النيل، مشهورة بالأثاث.",
+   "landmarks": [
+    {
+     "name": "رأس البر",
+     "type": "town",
+     "note": "مدينة على لسان بحري بين البحر والنيل.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B1%D8%A3%D8%B3_%D8%A7%D9%84%D8%A8%D8%B1"
+    },
+    {
+     "name": "بحيرة المنزلة",
+     "type": "port",
+     "note": "بحيرة كبيرة مشهورة بالصيد.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D8%AD%D9%8A%D8%B1%D8%A9_%D8%A7%D9%84%D9%85%D9%86%D8%B2%D9%84%D8%A9"
+    },
+    {
+     "name": "دمياط",
+     "type": "town",
+     "note": "دِمْياط مدينة ساحلية وعاصمة محافظة دمياط بأقصى شمال مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%85%D9%8A%D8%A7%D8%B7"
+    },
+    {
+     "name": "عزبة البرج",
+     "type": "tower",
+     "note": "عزبة البرج مدينة تقع مقابل رأس البر عند نهاية نهر النيل",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B9%D8%B2%D8%A8%D8%A9_%D8%A7%D9%84%D8%A8%D8%B1%D8%AC"
+    }
+   ],
+   "centers": [
+    "رأس البر",
+    "فارسكور",
+    "كفر سعد",
+    "الزرقا",
+    "كفر البطيخ"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "portsaid",
+   "name": "بورسعيد",
+   "capital": "بورسعيد",
+   "region": "قناة",
+   "ground": "#b9c3a2",
+   "sky": "#93c4e6",
+   "line": "مدينة على مدخل قناة السويس من البحر المتوسط.",
+   "landmarks": [
+    {
+     "name": "ميناء بورسعيد",
+     "type": "port",
+     "note": "ميناء كبير على البحر المتوسط.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%8A%D9%86%D8%A7%D8%A1_%D8%BA%D8%B1%D8%A8_%D8%A8%D9%88%D8%B1%D8%B3%D8%B9%D9%8A%D8%AF"
+    },
+    {
+     "name": "بورفؤاد",
+     "type": "town",
+     "note": "بُورفُؤاد مدينة مصرية تتبع محافظة بورسعيد وتمثل الشطر الآسيوي لهذه المحافظة الأفروآسيوية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D9%88%D8%B1%D9%81%D8%A4%D8%A7%D8%AF"
+    },
+    {
+     "name": "بورسعيد",
+     "type": "town",
+     "note": "بورسعيد هي مدينة مصرية ساحلية تلقب باسم المدينة الباسلة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D9%88%D8%B1%D8%B3%D8%B9%D9%8A%D8%AF"
+    },
+    {
+     "name": "المناخ",
+     "type": "town",
+     "note": "المُنَاخُ هو متوسط حالات الطقس على المدى الطويل",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%86%D8%A7%D8%AE"
+    },
+    {
+     "name": "الزهور",
+     "type": "town",
+     "note": "زهور أو الزهور يمكن أن تشير إلى: الزهور : مجلة تصدر في القاهرة بين سنة 1910 و 1913",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B2%D9%87%D9%88%D8%B1_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "الشرق",
+     "type": "town",
+     "note": "الشَّرْق هو أحد الاتجاهات الأربعة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B4%D8%B1%D9%82"
+    },
+    {
+     "name": "الضواحي",
+     "type": "museum",
+     "note": "الضواحي هي تحول سكاني من المناطق الحضرية المركزية إلى الضواحي",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%B6%D9%88%D8%A7%D8%AD%D9%8A"
+    }
+   ],
+   "centers": [
+    "بورفؤاد",
+    "المناخ",
+    "الزهور",
+    "الشرق",
+    "الضواحي"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "ismailia",
+   "name": "الإسماعيلية",
+   "capital": "الإسماعيلية",
+   "region": "قناة",
+   "ground": "#a9c48f",
+   "sky": "#9ec8e8",
+   "line": "محافظة على قناة السويس، عاصمتها الإسماعيلية.",
+   "landmarks": [
+    {
+     "name": "فايد",
+     "type": "town",
+     "note": "فايد مدينة مصرية تتبع محافظة الإسماعيلية بجمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D9%81%D8%A7%D9%8A%D8%AF"
+    },
+    {
+     "name": "القنطرة شرق",
+     "type": "town",
+     "note": "القنطرة شرق مركز ومدينة مصرية على الضفة الشرقية لقناة السويس في شبه جزيرة سيناء على الحدود الشمالية لمحافظة الإسماعيلية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%82%D9%86%D8%B7%D8%B1%D8%A9_%D8%B4%D8%B1%D9%82"
+    },
+    {
+     "name": "أبو صوير",
+     "type": "town",
+     "note": "أبو صوير إحدى قرى مركز أبو صوير التابع لمحافظة الإسماعيلية بجمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B5%D9%88%D9%8A%D8%B1"
+    },
+    {
+     "name": "التل الكبير",
+     "type": "temple",
+     "note": "التل الكبير هي مدينة ومركز في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AA%D9%84_%D8%A7%D9%84%D9%83%D8%A8%D9%8A%D8%B1"
+    },
+    {
+     "name": "الإسماعيلية",
+     "type": "town",
+     "note": "قد يُقصد من «إسماعيلية» ما يلي: محافظة الإسماعيلية: محافظة مصرية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A5%D8%B3%D9%85%D8%A7%D8%B9%D9%8A%D9%84%D9%8A%D8%A9_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "نفيشة",
+     "type": "town",
+     "note": "نفيشة إحدى قرى مركز الإسماعيلية التابع لمحافظة الإسماعيلية بجمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D9%86%D9%81%D9%8A%D8%B4%D8%A9"
+    },
+    {
+     "name": "سرابيوم",
+     "type": "town",
+     "note": "سرابيوم : قرية في محافظة الإسماعيلية‏",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D8%B1%D8%A7%D8%A8%D9%8A%D9%88%D9%85_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    }
+   ],
+   "centers": [
+    "فايد",
+    "أبو صوير",
+    "القنطرة غرب",
+    "القنطرة شرق",
+    "التل الكبير"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "suez",
+   "name": "السويس",
+   "capital": "السويس",
+   "region": "قناة",
+   "ground": "#c2b795",
+   "sky": "#9ec8e8",
+   "line": "محافظة على خليج السويس والبحر الأحمر.",
+   "landmarks": [
+    {
+     "name": "ميناء السويس",
+     "type": "port",
+     "note": "ميناء على خليج السويس.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%8A%D9%86%D8%A7%D8%A1_%D8%A7%D9%84%D8%B3%D9%88%D9%8A%D8%B3"
+    },
+    {
+     "name": "خليج السويس",
+     "type": "port",
+     "note": "خليج من البحر الأحمر على ساحل المحافظة.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AE%D9%84%D9%8A%D8%AC_%D8%A7%D9%84%D8%B3%D9%88%D9%8A%D8%B3"
+    },
+    {
+     "name": "الأربعين",
+     "type": "town",
+     "note": "الأربعين أو الأربعينية أو أربعينية الحسين هو اليوم العشرون من شهر صفر والذي يوافق مرور 40 يومًا على مقتل الإمام الحسين بن علي ب…",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%B9%D9%8A%D9%86"
+    },
+    {
+     "name": "عتاقة",
+     "type": "town",
+     "note": "حي عتاقة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B9%D8%AA%D8%A7%D9%82%D8%A9_%28%D8%AD%D9%8A%29"
+    },
+    {
+     "name": "فيصل",
+     "type": "town",
+     "note": "فَيْصَل هو اسم علم ذكر عربي الأصل",
+     "src": "https://ar.wikipedia.org/wiki/%D9%81%D9%8A%D8%B5%D9%84_%28%D8%A7%D8%B3%D9%85%29"
+    },
+    {
+     "name": "السويس",
+     "type": "town",
+     "note": "السُوَيس",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%B3%D9%88%D9%8A%D8%B3"
+    },
+    {
+     "name": "جبل عتاقة",
+     "type": "mountain",
+     "note": "جبل عتاقة هو أحد جبال مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A8%D9%84_%D8%B9%D8%AA%D8%A7%D9%82%D8%A9"
+    }
+   ],
+   "centers": [
+    "الأربعين",
+    "عتاقة",
+    "فيصل",
+    "الجناين",
+    "السويس الجديدة"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "northsinai",
+   "name": "شمال سيناء",
+   "capital": "العريش",
+   "region": "سيناء",
+   "ground": "#d9c69a",
+   "sky": "#9ec8e8",
+   "line": "محافظة في شمال سيناء على البحر المتوسط، عاصمتها العريش.",
+   "landmarks": [
+    {
+     "name": "العريش",
+     "type": "town",
+     "note": "العَرِيش مدينة تقع على ساحل البحر الأبيض المتوسط",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%B9%D8%B1%D9%8A%D8%B4"
+    },
+    {
+     "name": "رفح",
+     "type": "town",
+     "note": "مدينة رفح فد تعني: رفح : قسم إداري في محافظة شمال سيناء",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B1%D9%81%D8%AD_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "بئر العبد",
+     "type": "town",
+     "note": "بئر العبد هي إحدى مدن محافظة شمال سيناء شمال شرق مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D8%A6%D8%B1_%D8%A7%D9%84%D8%B9%D8%A8%D8%AF"
+    },
+    {
+     "name": "الشيخ زويد",
+     "type": "town",
+     "note": "الشيخ زويد هي مدينة مصرية والعاصمة والقاعدة الإدارية لمركز الشيخ زويد في محافظة شمال سيناء في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D8%B2%D9%88%D9%8A%D8%AF"
+    },
+    {
+     "name": "الحسنة",
+     "type": "town",
+     "note": "قد تقصد: أماكن الحسنة : مستوطنة في اليمن الحسنة الحسنة : قرية في منطقة المدينة المنورة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AD%D8%B3%D9%86%D8%A9_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "نخل",
+     "type": "town",
+     "note": "نخلة",
+     "src": "https://ar.wikipedia.org/wiki/%D9%86%D8%AE%D9%84_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    },
+    {
+     "name": "الجورة",
+     "type": "town",
+     "note": "هل تقصد: الجورة : قرية فلسطينية مُهجرة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AC%D9%88%D8%B1%D8%A9_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+    }
+   ],
+   "centers": [
+    "رفح",
+    "الشيخ زويد",
+    "بئر العبد",
+    "الحسنة",
+    "نخل"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "southsinai",
+   "name": "جنوب سيناء",
+   "capital": "الطور",
+   "region": "سيناء",
+   "ground": "#d8bd8c",
+   "sky": "#8fc6ee",
+   "line": "محافظة في جنوب سيناء، فيها دير سانت كاترين وجبل موسى وشرم الشيخ.",
+   "landmarks": [
+    {
+     "name": "دير سانت كاترين",
+     "type": "church",
+     "note": "دير قديم عند سفح جبل موسى.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%8A%D8%B1_%D8%B3%D8%A7%D9%86%D8%AA_%D9%83%D8%A7%D8%AA%D8%B1%D9%8A%D9%86"
+    },
+    {
+     "name": "محمية رأس محمد",
+     "type": "port",
+     "note": "محمية طبيعية على البحر الأحمر.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AD%D9%85%D9%8A%D8%A9_%D8%B1%D8%A3%D8%B3_%D9%85%D8%AD%D9%85%D8%AF"
+    },
+    {
+     "name": "خليج نعمة",
+     "type": "port",
+     "note": "خليج في شرم الشيخ على البحر الأحمر.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AE%D9%84%D9%8A%D8%AC_%D9%86%D8%B9%D9%85%D8%A9"
+    },
+    {
+     "name": "شرم الشيخ",
+     "type": "town",
+     "note": "شرم الشيخ هي مدينة سياحية مصرية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B4%D8%B1%D9%85_%D8%A7%D9%84%D8%B4%D9%8A%D8%AE"
+    },
+    {
+     "name": "دهب",
+     "type": "town",
+     "note": "دهب هي مدينة مصرية سياحية تتبع محافظة جنوب سيناء وتقع على خليج العقبة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%87%D8%A8"
+    },
+    {
+     "name": "نويبع",
+     "type": "town",
+     "note": "نُويبَع هي مدينة مصرية تتبع محافظة جنوب سيناء",
+     "src": "https://ar.wikipedia.org/wiki/%D9%86%D9%88%D9%8A%D8%A8%D8%B9"
+    }
+   ],
+   "centers": [
+    "شرم الشيخ",
+    "دهب",
+    "نويبع",
+    "سانت كاترين",
+    "أبو رديس"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "redsea",
+   "name": "البحر الأحمر",
+   "capital": "الغردقة",
+   "region": "ساحلية",
+   "ground": "#d9c69a",
+   "sky": "#8fc6ee",
+   "line": "محافظة على ساحل البحر الأحمر، عاصمتها الغردقة.",
+   "landmarks": [
+    {
+     "name": "ميناء سفاجا",
+     "type": "port",
+     "note": "ميناء على البحر الأحمر.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%8A%D9%86%D8%A7%D8%A1_%D8%B3%D9%81%D8%A7%D8%AC%D8%A7"
+    },
+    {
+     "name": "جبال البحر الأحمر",
+     "type": "town",
+     "note": "جبال على طول الساحل.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D9%84%D8%B3%D9%84%D8%A9_%D8%AC%D8%A8%D8%A7%D9%84_%D8%A7%D9%84%D8%A8%D8%AD%D8%B1_%D8%A7%D9%84%D8%A3%D8%AD%D9%85%D8%B1"
+    },
+    {
+     "name": "الغردقة",
+     "type": "town",
+     "note": "الغردقة هي العاصمة الإدارية لمحافظة البحر الأحمر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%BA%D8%B1%D8%AF%D9%82%D8%A9"
+    },
+    {
+     "name": "سفاجا",
+     "type": "town",
+     "note": "سفاجا",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D9%81%D8%A7%D8%AC%D8%A7"
+    },
+    {
+     "name": "مرسى علم",
+     "type": "town",
+     "note": "مَرْسَىٰ عَلَم هي مدينة سياحية مصرية تتبع محافظة البحر الأحمر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B1%D8%B3%D9%89_%D8%B9%D9%84%D9%85"
+    },
+    {
+     "name": "رأس غارب",
+     "type": "town",
+     "note": "رَأسْ غَارِب",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B1%D8%A3%D8%B3_%D8%BA%D8%A7%D8%B1%D8%A8"
+    }
+   ],
+   "centers": [
+    "سفاجا",
+    "القصير",
+    "مرسى علم",
+    "رأس غارب",
+    "الشلاتين"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "matrouh",
+   "name": "مطروح",
+   "capital": "مرسى مطروح",
+   "region": "ساحلية",
+   "ground": "#e0d0a8",
+   "sky": "#8fc6ee",
+   "line": "محافظة على البحر المتوسط في غرب مصر، فيها سيوة.",
+   "landmarks": [
+    {
+     "name": "شاطئ عجيبة",
+     "type": "port",
+     "note": "شاطئ صخري في مرسى مطروح.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B4%D8%A7%D8%B7%D8%A6_%D8%B9%D8%AC%D9%8A%D8%A8%D8%A9"
+    },
+    {
+     "name": "جبل الدكرور",
+     "type": "mountain",
+     "note": "جبل في سيوة.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A8%D9%84_%D8%A7%D9%84%D8%AF%D9%83%D8%B1%D9%88%D8%B1"
+    },
+    {
+     "name": "سيدي براني",
+     "type": "town",
+     "note": "سيدي براني أو مدينة براني هي مدينة ساحلية تقع شمال غرب مصر وهي عاصمة «مركز براني» الذي يتبع إداريًّا محافظة مطروح قرب ساحل البح…",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D9%8A%D8%AF%D9%8A_%D8%A8%D8%B1%D8%A7%D9%86%D9%8A"
+    },
+    {
+     "name": "منطقة جبل الموتى",
+     "type": "mountain",
+     "note": "جبل الموتى",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A8%D9%84_%D8%A7%D9%84%D9%85%D9%88%D8%AA%D9%89"
+    },
+    {
+     "name": "راس الحكمة",
+     "type": "town",
+     "note": "رأس الحكمة",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B1%D8%A3%D8%B3_%D8%A7%D9%84%D8%AD%D9%83%D9%85%D8%A9"
+    },
+    {
+     "name": "مرسى مطروح",
+     "type": "town",
+     "note": "مَرْسَىٰ مَطْرُوْح مدينة مصرية وميناء على البحر الأبيض المتوسط وهي عاصمة محافظة مطروح",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B1%D8%B3%D9%89_%D9%85%D8%B7%D8%B1%D9%88%D8%AD"
+    },
+    {
+     "name": "سيوة",
+     "type": "town",
+     "note": "سِيوَّة (باللغة الأمازيغية السيوية:ⵉⵙⵉⵡⴰⵏ أو isiwan) هي مدينة وواحة مصرية في الصحراء الغربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D9%8A%D9%88%D8%A9"
+    },
+    {
+     "name": "العلمين",
+     "type": "town",
+     "note": "العلمين هي إحدى مدن محافظة مطروح في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%B9%D9%84%D9%85%D9%8A%D9%86"
+    }
+   ],
+   "centers": [
+    "سيوة",
+    "الحمام",
+    "السلوم",
+    "الضبعة",
+    "سيدي براني"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "newvalley",
+   "name": "الوادي الجديد",
+   "capital": "الخارجة",
+   "region": "صحراوي",
+   "ground": "#e6d5a4",
+   "sky": "#a8d0ea",
+   "line": "أكبر محافظات مصر مساحة، في الصحراء الغربية، فيها واحات.",
+   "landmarks": [
+    {
+     "name": "معبد هيبس",
+     "type": "temple",
+     "note": "معبد قديم في واحة الخارجة.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B9%D8%A8%D8%AF_%D9%87%D9%8A%D8%A8%D8%B3"
+    },
+    {
+     "name": "معبد دوش",
+     "type": "temple",
+     "note": "معبد روماني في واحة الداخلة.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B9%D8%A8%D8%AF_%D8%AF%D9%88%D8%B4"
+    },
+    {
+     "name": "الصحراء البيضاء",
+     "type": "town",
+     "note": "منطقة صحراوية بيضاء في المحافظة.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AD%D9%85%D9%8A%D8%A9_%D8%A7%D9%84%D8%B5%D8%AD%D8%B1%D8%A7%D8%A1_%D8%A7%D9%84%D8%A8%D9%8A%D8%B6%D8%A7%D8%A1"
+    },
+    {
+     "name": "واحة الداخلة",
+     "type": "oasis",
+     "note": "واحة كبيرة فيها نخل وعيون.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%88%D8%A7%D8%AD%D8%A7%D8%AA_%D8%A7%D9%84%D8%AF%D8%A7%D8%AE%D9%84%D8%A9"
+    },
+    {
+     "name": "مقابر البجوات",
+     "type": "town",
+     "note": "البجوات",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A8%D8%AC%D9%88%D8%A7%D8%AA"
+    },
+    {
+     "name": "معبد الناضورة",
+     "type": "temple",
+     "note": "معبد الناضورة هو معبد أثري يقع بواحة الخارجة بمحافظة الوادي الجديد",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B9%D8%A8%D8%AF_%D8%A7%D9%84%D9%86%D8%A7%D8%B6%D9%88%D8%B1%D8%A9"
+    },
+    {
+     "name": "معبد الغويطة",
+     "type": "temple",
+     "note": "معبد الغويطة أو معبد قصر الغويطة من المعابد الأثرية يقع في جنوب مدينة الخارجة بمحافظة الوادي الجديد",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B9%D8%A8%D8%AF_%D8%A7%D9%84%D8%BA%D9%88%D9%8A%D8%B7%D8%A9"
+    },
+    {
+     "name": "معبد الزيان",
+     "type": "temple",
+     "note": "معبد الزيان أو معبد قصر الزيان من المعابد الأثرية في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B9%D8%A8%D8%AF_%D8%A7%D9%84%D8%B2%D9%8A%D8%A7%D9%86"
+    },
+    {
+     "name": "مكتبة مبارك العامة بالوادي الجديد",
+     "type": "town",
+     "note": "أكبر مكتبات محافظة الوادي الجديد ومن أهم فروع مشروع مكتبة مبارك العامة تقع في وسط مدينة الخارجة عاصمة المحافظة وفي متوسط الكتلة…",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%83%D8%AA%D8%A8%D8%A9_%D9%85%D8%B5%D8%B1_%D8%A7%D9%84%D8%B9%D8%A7%D9%85%D8%A9_%D8%A8%D8%A7%D9%84%D9%88%D8%A7%D8%AF%D9%8A_%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF"
+    },
+    {
+     "name": "الخارجة",
+     "type": "town",
+     "note": "الخَارجَة واحة كبيرة ومدينة مصرية وعاصمة محافظة الوادي الجديد",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AE%D8%A7%D8%B1%D8%AC%D8%A9"
+    }
+   ],
+   "centers": [
+    "الداخلة",
+    "الفرافرة",
+    "باريس",
+    "بلاط",
+    "الخارجة"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "asyut",
+   "name": "أسيوط",
+   "capital": "أسيوط",
+   "region": "صعيد",
+   "ground": "#c9b98f",
+   "sky": "#a8cbe8",
+   "line": "محافظة في وسط الصعيد على النيل، عاصمتها أسيوط.",
+   "landmarks": [
+    {
+     "name": "قناطر أسيوط",
+     "type": "dam",
+     "note": "قناطر أسيوط هي مجموعة سدود على نهر النيل في مدينة أسيوط بصعيد مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%86%D8%A7%D8%B7%D8%B1_%D8%A3%D8%B3%D9%8A%D9%88%D8%B7"
+    },
+    {
+     "name": "دير المحرق",
+     "type": "church",
+     "note": "دير السيدة العذراء المُحرّق بجبل قُسقام",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%8A%D8%B1_%D8%A7%D9%84%D9%85%D8%AD%D8%B1%D9%82"
+    },
+    {
+     "name": "جامعة أسيوط",
+     "type": "mosque",
+     "note": "جامعة أسيوط هي جامعة حكومية مصرية تقع في مدينة أسيوط",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%A3%D8%B3%D9%8A%D9%88%D8%B7"
+    },
+    {
+     "name": "حضارة دير تاسا",
+     "type": "church",
+     "note": "ثقافة دير تاسا من المحتمل أن تكون أقدم ثقافة مشهورة في صعيد مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AB%D9%82%D8%A7%D9%81%D8%A9_%D8%AF%D9%8A%D8%B1_%D8%AA%D8%A7%D8%B3%D8%A7"
+    },
+    {
+     "name": "آثار مير",
+     "type": "temple",
+     "note": "آثار مير",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A2%D8%AB%D8%A7%D8%B1_%D9%85%D9%8A%D8%B1"
+    },
+    {
+     "name": "أسيوط",
+     "type": "town",
+     "note": "أَسيُوط أو سُيوط هي كبرى مدن صعيد مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%B3%D9%8A%D9%88%D8%B7"
+    },
+    {
+     "name": "أبنوب",
+     "type": "town",
+     "note": "أبنوب هي مدينة مصرية ومركز بمحافظة أسيوط",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%86%D9%88%D8%A8"
+    },
+    {
+     "name": "منفلوط",
+     "type": "town",
+     "note": "منفلوط هي مدينة في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%86%D9%81%D9%84%D9%88%D8%B7"
+    },
+    {
+     "name": "أبو تيج",
+     "type": "town",
+     "note": "أبو تيج مدينة مصرية تتبع محافظة أسيوط في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%AA%D9%8A%D8%AC"
+    },
+    {
+     "name": "القوصية",
+     "type": "town",
+     "note": "القوصية هي مدينة ومركز في محافظة أسيوط",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%82%D9%88%D8%B5%D9%8A%D8%A9"
+    },
+    {
+     "name": "ديروط",
+     "type": "church",
+     "note": "ديروط هي مدينة ومركز إحدى أكبر مراكز محافظة أسيوط",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%8A%D8%B1%D9%88%D8%B7"
+    },
+    {
+     "name": "البداري",
+     "type": "town",
+     "note": "مركز البداري يقع في محافظة أسيوط في جمهورية مصر العربية ويعد أحد أكبر مراكز المحافظة من حيث المساحة وعدد السكان",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A8%D8%AF%D8%A7%D8%B1%D9%8A"
+    },
+    {
+     "name": "ساحل سليم",
+     "type": "town",
+     "note": "◌َ ساحِل سِليم مدينة وقاعدة مركز يحمل نفس الاسم بمحافظة أسيوط في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D8%A7%D8%AD%D9%84_%D8%B3%D9%84%D9%8A%D9%85"
+    },
+    {
+     "name": "دير الجبراوي",
+     "type": "church",
+     "note": "قرية دير الجبراوي هي إحدى القرى التابعة لمركز أبنوب في محافظة أسيوط في جمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%8A%D8%B1_%D8%A7%D9%84%D8%AC%D8%A8%D8%B1%D8%A7%D9%88%D9%8A"
+    }
+   ],
+   "centers": [
+    "ديروط",
+    "منفلوط",
+    "أبنوب",
+    "أبو تيج",
+    "القوصية"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "sohag",
+   "name": "سوهاج",
+   "capital": "سوهاج",
+   "region": "صعيد",
+   "ground": "#cbbd92",
+   "sky": "#a8cbe8",
+   "line": "محافظة في الصعيد على النيل، فيها آثار أبيدوس.",
+   "landmarks": [
+    {
+     "name": "معبد أبيدوس",
+     "type": "temple",
+     "note": "معبد سيتي الأول في أبيدوس، من أهم آثار الصعيد.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%8A%D8%AF%D9%88%D8%B3"
+    },
+    {
+     "name": "الدير الأبيض",
+     "type": "church",
+     "note": "دير قديم في جبل سوهاج.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AF%D9%8A%D8%B1_%D8%A7%D9%84%D8%A3%D8%A8%D9%8A%D8%B6"
+    },
+    {
+     "name": "الدير الأحمر",
+     "type": "church",
+     "note": "دير قديم قريب من سوهاج.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AF%D9%8A%D8%B1_%D8%A7%D9%84%D8%A3%D8%AD%D9%85%D8%B1"
+    },
+    {
+     "name": "متحف سوهاج القومي",
+     "type": "museum",
+     "note": "متحف سوهاج القومي يقع على مساحة 950 متر بمسطح 6500 متر مربع",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AA%D8%AD%D9%81_%D8%B3%D9%88%D9%87%D8%A7%D8%AC_%D8%A7%D9%84%D9%82%D9%88%D9%85%D9%8A"
+    },
+    {
+     "name": "جبل الهريدي",
+     "type": "mountain",
+     "note": "جبل الهريدي",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A8%D9%84_%D8%A7%D9%84%D9%87%D8%B1%D9%8A%D8%AF%D9%8A"
+    },
+    {
+     "name": "مسجد العارف بالله",
+     "type": "mosque",
+     "note": "مسجد العارف بالله واحد من أهم المساجد الإسلامية في محافظة سوهاج",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B3%D8%AC%D8%AF_%D8%A7%D9%84%D8%B9%D8%A7%D8%B1%D9%81_%D8%A8%D8%A7%D9%84%D9%84%D9%87"
+    },
+    {
+     "name": "أخميم",
+     "type": "town",
+     "note": "أَخْمِيمُ مدينة مصرية في محافظة سوهاج وهي عاصمة مركز أخميم",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%AE%D9%85%D9%8A%D9%85"
+    },
+    {
+     "name": "سوهاج",
+     "type": "town",
+     "note": "سُوهَاج",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D9%88%D9%87%D8%A7%D8%AC"
+    },
+    {
+     "name": "جرجا",
+     "type": "town",
+     "note": "جرجا",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%B1%D8%AC%D8%A7"
+    }
+   ],
+   "centers": [
+    "جرجا",
+    "طهطا",
+    "طما",
+    "أخميم",
+    "البلينا"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "minya",
+   "name": "المنيا",
+   "capital": "المنيا",
+   "region": "صعيد",
+   "ground": "#c9b98f",
+   "sky": "#a8cbe8",
+   "line": "محافظة في الصعيد على النيل، عاصمتها المنيا.",
+   "landmarks": [
+    {
+     "name": "تل العمارنة",
+     "type": "temple",
+     "note": "آثار مدينة أختاتون القديمة.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AA%D9%84_%D8%A7%D9%84%D8%B9%D9%85%D8%A7%D8%B1%D9%86%D8%A9"
+    },
+    {
+     "name": "مقابر بني حسن",
+     "type": "town",
+     "note": "مقابر منحوتة في الصخر على النيل.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%82%D8%A7%D8%A8%D8%B1_%D8%A8%D9%86%D9%8A_%D8%AD%D8%B3%D9%86"
+    },
+    {
+     "name": "الأشمونين",
+     "type": "town",
+     "note": "آثار مدينة هيرموبوليس القديمة.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A3%D8%B4%D9%85%D9%88%D9%86%D9%8A%D9%86"
+    },
+    {
+     "name": "بردنوها",
+     "type": "town",
+     "note": "قرية برد نوها هي إحدى القرى التابعة لمركز مطاي بمحافظة المنيا في جمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D8%B1%D8%AF%D9%86%D9%88%D9%87%D8%A7"
+    },
+    {
+     "name": "المنيا",
+     "type": "town",
+     "note": "المِنْيَا",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%85%D9%86%D9%8A%D8%A7_%28%D9%85%D8%AF%D9%8A%D9%86%D8%A9%29"
+    },
+    {
+     "name": "ملوي",
+     "type": "town",
+     "note": "مَلّوي",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%84%D9%88%D9%8A"
+    },
+    {
+     "name": "بني مزار",
+     "type": "town",
+     "note": "بني مزار مدينة مصرية تتبع محافظة المنيا",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D9%86%D9%8A_%D9%85%D8%B2%D8%A7%D8%B1"
+    }
+   ],
+   "centers": [
+    "ملوي",
+    "سمالوط",
+    "بني مزار",
+    "مغاغة",
+    "أبو قرقاص"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "benisuef",
+   "name": "بني سويف",
+   "capital": "بني سويف",
+   "region": "صعيد",
+   "ground": "#c9b98f",
+   "sky": "#a8cbe8",
+   "line": "محافظة في شمال الصعيد على النيل، فيها هرم ميدوم.",
+   "landmarks": [
+    {
+     "name": "جامعة بني سويف",
+     "type": "mosque",
+     "note": "جامعة في بني سويف.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%A8%D9%86%D9%8A_%D8%B3%D9%88%D9%8A%D9%81"
+    },
+    {
+     "name": "أبو صير الملق",
+     "type": "town",
+     "note": "أبو صير الملق",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B5%D9%8A%D8%B1_%D8%A7%D9%84%D9%85%D9%84%D9%82"
+    },
+    {
+     "name": "الحيبة",
+     "type": "museum",
+     "note": "قرية الحيبة هي إحدى القرى التابعة لمركز الفشن في محافظة بني سويف في جمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AD%D9%8A%D8%A8%D8%A9"
+    },
+    {
+     "name": "دشاشة",
+     "type": "town",
+     "note": "قرية دشاشة هي إحدى القرى التابعة لمركز سمسطا في محافظة بني سويف في جمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AF%D8%B4%D8%A7%D8%B4%D8%A9"
+    },
+    {
+     "name": "إهناسيا",
+     "type": "town",
+     "note": "مركز إهناسيا هو من أهم مراكز محافظة بني سويف",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A5%D9%87%D9%86%D8%A7%D8%B3%D9%8A%D8%A7"
+    },
+    {
+     "name": "سدمنت الجبل",
+     "type": "mountain",
+     "note": "قرية سدمنت الجبل : هي إحدى القرى التابعة لمركز أهناسيا في محافظة بني سويف في جمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D8%B3%D8%AF%D9%85%D9%86%D8%AA_%D8%A7%D9%84%D8%AC%D8%A8%D9%84"
+    },
+    {
+     "name": "ميدوم",
+     "type": "town",
+     "note": "ميدوم (بالعربية: ميدوم",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%DB%8C%D8%AF%D9%88%D9%85"
+    },
+    {
+     "name": "بني سويف",
+     "type": "town",
+     "note": "بني سويف",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D9%86%D9%8A_%D8%B3%D9%88%D9%8A%D9%81"
+    },
+    {
+     "name": "الواسطى",
+     "type": "town",
+     "note": "الواسطى هي مدينة في محافظة بني سويف وتقع على الحدود بين محافظة الجيزة ومحافظة بني سويف وأهم مكان في المركز هو منطقة ميدوم",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%88%D8%A7%D8%B3%D8%B7%D9%89_%28%D9%85%D8%AF%D9%8A%D9%86%D8%A9%29"
+    }
+   ],
+   "centers": [
+    "الواسطى",
+    "ناصر",
+    "إهناسيا",
+    "ببا",
+    "الفشن"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "fayoum",
+   "name": "الفيوم",
+   "capital": "الفيوم",
+   "region": "صعيد",
+   "ground": "#9fbb72",
+   "sky": "#a8d0ea",
+   "line": "محافظة فيها بحيرة قارون ووادي الحيتان وسواقي الفيوم.",
+   "landmarks": [
+    {
+     "name": "بحيرة قارون",
+     "type": "port",
+     "note": "بحيرة كبيرة في الفيوم.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D8%AD%D9%8A%D8%B1%D8%A9_%D9%82%D8%A7%D8%B1%D9%88%D9%86"
+    },
+    {
+     "name": "هرم هوارة",
+     "type": "pyramid",
+     "note": "هرم في الفيوم قريب من بحيرة قارون.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%87%D8%B1%D9%85_%D9%87%D9%88%D8%A7%D8%B1%D8%A9"
+    },
+    {
+     "name": "محمية قارون",
+     "type": "port",
+     "note": "محمية قارون محمية طبيعية تقع في الفيوم بمصر في الجزء الشمالي الغربي لمنخفض وادي الريان",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AD%D9%85%D9%8A%D8%A9_%D9%82%D8%A7%D8%B1%D9%88%D9%86"
+    },
+    {
+     "name": "محمية وادي الحيتان",
+     "type": "port",
+     "note": "يقع وادي الحيتان داخل محمية وادي الريان والتي تغطي مساحة 1759 كيلومتراً بمحافظة الفيوم على بعد 150 كيلومتر من القاهرة بمصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%88%D8%A7%D8%AF%D9%8A_%D8%A7%D9%84%D8%AD%D9%8A%D8%AA%D8%A7%D9%86"
+    },
+    {
+     "name": "هرم اللاهون",
+     "type": "pyramid",
+     "note": "هرم اللاهون هو أحد أهرامات مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%87%D8%B1%D9%85_%D8%A7%D9%84%D9%84%D8%A7%D9%87%D9%88%D9%86"
+    },
+    {
+     "name": "حديقة حيوان الفيوم",
+     "type": "museum",
+     "note": "حديقة حيوان الفيوم",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AD%D8%AF%D9%8A%D9%82%D8%A9_%D8%AD%D9%8A%D9%88%D8%A7%D9%86_%D8%A7%D9%84%D9%81%D9%8A%D9%88%D9%85"
+    },
+    {
+     "name": "قصر قارون",
+     "type": "fort",
+     "note": "قصر قارون موقع أثري عبارة عن معبد في مدينة اثرية يقع بالقرب من بحيرة قارون بمحافظة الفيوم من المعروف أن «معبد قصر قارون» هو معب…",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D8%B5%D8%B1_%D9%82%D8%A7%D8%B1%D9%88%D9%86"
+    },
+    {
+     "name": "وادي الريان",
+     "type": "town",
+     "note": "تقع محمية وادي الريان في الجزء الجنوبي الغربي لمحافظة الفيوم",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AD%D9%85%D9%8A%D8%A9_%D9%88%D8%A7%D8%AF%D9%8A_%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D9%86"
+    },
+    {
+     "name": "الفيوم",
+     "type": "town",
+     "note": "الفيوم",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%81%D9%8A%D9%88%D9%85"
+    }
+   ],
+   "centers": [
+    "سنورس",
+    "إطسا",
+    "طامية",
+    "أبشواي",
+    "يوسف الصديق"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "qena",
+   "name": "قنا",
+   "capital": "قنا",
+   "region": "صعيد",
+   "ground": "#cbbd92",
+   "sky": "#a8cbe8",
+   "line": "محافظة في الصعيد على النيل، فيها معبد دندرة.",
+   "landmarks": [
+    {
+     "name": "معبد دندرة",
+     "type": "temple",
+     "note": "معبد للإلهة حتحور في دندرة.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AC%D9%85%D8%B9_%D9%85%D8%B9%D8%A7%D8%A8%D8%AF_%D8%AF%D9%86%D8%AF%D8%B1%D8%A9"
+    },
+    {
+     "name": "جامعة جنوب الوادي",
+     "type": "mosque",
+     "note": "جامعة في قنا.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D9%82%D9%86%D8%A7"
+    },
+    {
+     "name": "قنا",
+     "type": "town",
+     "note": "قِنَـا",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%86%D8%A7"
+    },
+    {
+     "name": "نجع حمادي",
+     "type": "town",
+     "note": "نجع حمادي مدينة ومركز في محافظة قنا بجمهورية مصر العربية",
+     "src": "https://ar.wikipedia.org/wiki/%D9%86%D8%AC%D8%B9_%D8%AD%D9%85%D8%A7%D8%AF%D9%8A"
+    },
+    {
+     "name": "قفط",
+     "type": "town",
+     "note": "قفط هي مدينة ومركز بمحافظة قنا",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%81%D8%B7"
+    },
+    {
+     "name": "قوص",
+     "type": "town",
+     "note": "قوص هي مدينة في محافظة قنا في مصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%88%D8%B5"
+    }
+   ],
+   "centers": [
+    "نجع حمادي",
+    "قفط",
+    "قوص",
+    "أرمنت",
+    "دشنا"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "luxor",
+   "name": "الأقصر",
+   "capital": "الأقصر",
+   "region": "صعيد",
+   "ground": "#c9b98f",
+   "sky": "#a8cbe8",
+   "line": "محافظة فيها آثار طيبة القديمة: الكرنك والأقصر ووادي الملوك.",
+   "landmarks": [
+    {
+     "name": "معبد الكرنك",
+     "type": "temple",
+     "note": "مجموعة معابد قديمة في الكرنك.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%83%D8%B1%D9%86%D9%83"
+    },
+    {
+     "name": "معبد الأقصر",
+     "type": "temple",
+     "note": "معبد كبير في وسط مدينة الأقصر.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B9%D8%A8%D8%AF_%D8%A7%D9%84%D8%A3%D9%82%D8%B5%D8%B1"
+    },
+    {
+     "name": "وادي الملوك",
+     "type": "town",
+     "note": "مقابر ملوك مصر القديمة.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%88%D8%A7%D8%AF%D9%8A_%D8%A7%D9%84%D9%85%D9%84%D9%88%D9%83"
+    },
+    {
+     "name": "معبد حتشبسوت",
+     "type": "temple",
+     "note": "معبد في الدير البحري على شكل شرفات.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%AF%D9%8A%D8%B1_%D8%A7%D9%84%D8%A8%D8%AD%D8%B1%D9%8A"
+    },
+    {
+     "name": "تمثالا ممنون",
+     "type": "sphinx",
+     "note": "تمثالان ضخمان قريبين من وادي الملوك.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AA%D9%85%D8%AB%D8%A7%D9%84%D8%A7_%D9%85%D9%85%D9%86%D9%88%D9%86"
+    },
+    {
+     "name": "وادي الملكات",
+     "type": "town",
+     "note": "وادي الملكات هو مكان دفن الملكات في مصر القديمة",
+     "src": "https://ar.wikipedia.org/wiki/%D9%88%D8%A7%D8%AF%D9%8A_%D8%A7%D9%84%D9%85%D9%84%D9%83%D8%A7%D8%AA"
+    },
+    {
+     "name": "معبد الرامسيوم",
+     "type": "temple",
+     "note": "معبد الرامسيوم معبد جنائزي",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B9%D8%A8%D8%AF_%D8%A7%D9%84%D8%B1%D8%A7%D9%85%D8%B3%D9%8A%D9%88%D9%85"
+    },
+    {
+     "name": "مدينة هابو",
+     "type": "town",
+     "note": "مدينة هابو (بالمصرية القديمة: ḏ3mwt",
+     "src": "https://ar.wikipedia.org/wiki/%D9%87%D8%A7%D8%A8%D9%88_%28%D9%85%D8%AF%D9%8A%D9%86%D8%A9%29"
+    }
+   ],
+   "centers": [
+    "إسنا",
+    "أرمنت",
+    "البياضية",
+    "القرنة",
+    "طيبة"
+   ],
+   "verified": 2
+  },
+  {
+   "id": "aswan",
+   "name": "أسوان",
+   "capital": "أسوان",
+   "region": "صعيد",
+   "ground": "#d3bf94",
+   "sky": "#a8d0ea",
+   "line": "محافظة في أقصى جنوب مصر، فيها السد العالي ومعبد فيلة.",
+   "landmarks": [
+    {
+     "name": "السد العالي",
+     "type": "dam",
+     "note": "سد كبير على النيل جنوب أسوان.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%B3%D8%AF_%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%8A"
+    },
+    {
+     "name": "معبد فيلة",
+     "type": "temple",
+     "note": "معبد للإلهة إيزيس على جزيرة فيلة.",
+     "src": "https://ar.wikipedia.org/wiki/%D9%81%D9%8A%D9%84%D8%A9"
+    },
+    {
+     "name": "معابد أبو سمبل",
+     "type": "town",
+     "note": "معبدان منحوتان في الصخر جنوب أسوان.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B3%D9%85%D8%A8%D9%84"
+    },
+    {
+     "name": "المسلة الناقصة",
+     "type": "obelisk",
+     "note": "مسلة قديمة لسه في المحجر.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%85%D8%B3%D9%84%D8%A9_%D8%A7%D9%84%D9%86%D8%A7%D9%82%D8%B5%D8%A9"
+    },
+    {
+     "name": "جزيرة إلفنتين",
+     "type": "town",
+     "note": "جزيرة في النيل فيها آثار قديمة.",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A5%D9%84%D9%81%D9%86%D8%AA%D9%8A%D9%86"
+    },
+    {
+     "name": "خزان أسوان",
+     "type": "dam",
+     "note": "خزان أسوان أو سد أسوان وهو يختلف عن السد العالي",
+     "src": "https://ar.wikipedia.org/wiki/%D8%AE%D8%B2%D8%A7%D9%86_%D8%A3%D8%B3%D9%88%D8%A7%D9%86"
+    },
+    {
+     "name": "بحيرة ناصر",
+     "type": "port",
+     "note": "بحيرة ناصر أو بحيرة السد العالي هي واحدة من أكبر البحيرات الصناعية في العالم",
+     "src": "https://ar.wikipedia.org/wiki/%D8%A8%D8%AD%D9%8A%D8%B1%D8%A9_%D9%86%D8%A7%D8%B5%D8%B1"
+    },
+    {
+     "name": "متحف النوبة",
+     "type": "museum",
+     "note": "متحف النوبة في أسوان في مصر هو متحف أنشأته منظمة اليونسكو في مصر لعرض الآثار الخاصة بالحضارة النوبية القديمة",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AA%D8%AD%D9%81_%D8%A7%D9%84%D9%86%D9%88%D8%A8%D8%A9"
+    },
+    {
+     "name": "متحف أسوان (متحف جزيرة إلفنتين)",
+     "type": "museum",
+     "note": "متحف أسوان أو متحف جزيرة إلفنتين هو أول متاحف أسوان وتم افتتاحه سنة 1917م بالجزء الشرقي لجزيرة إلفنتين بمدينة أسوان",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%AA%D8%AD%D9%81_%D8%A3%D8%B3%D9%88%D8%A7%D9%86_%28%D9%85%D8%AA%D8%AD%D9%81_%D8%AC%D8%B2%D9%8A%D8%B1%D8%A9_%D8%A5%D9%84%D9%81%D9%86%D8%AA%D9%8A%D9%86%29"
+    },
+    {
+     "name": "معبد إدفو",
+     "type": "temple",
+     "note": "معبد إدفو أو معبد حورس",
+     "src": "https://ar.wikipedia.org/wiki/%D9%85%D8%B9%D8%A8%D8%AF_%D8%A5%D8%AF%D9%81%D9%88"
+    },
+    {
+     "name": "كوم أمبو",
+     "type": "town",
+     "note": "مركز كوم أمبو في محافظة أسوان بمصر",
+     "src": "https://ar.wikipedia.org/wiki/%D9%83%D9%88%D9%85_%D8%A3%D9%85%D8%A8%D9%88"
+    }
+   ],
+   "centers": [
+    "كوم أمبو",
+    "إدفو",
+    "دراو",
+    "نصر النوبة",
+    "أبو سمبل"
+   ],
+   "verified": 2
+  }
+ ]
+}

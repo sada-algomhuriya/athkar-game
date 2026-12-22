@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.5.2';
+import * as THREE from './vendor/three.module.min.js?v=17.6.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -307,7 +307,7 @@ const ROAD_HALF = 5;
 const WORLD_R = 4000;
 const SEA_X = 120, DESERT_X = -120;
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), mat(0x8fc96a));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), mat(0x8fc96a));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 world.add(ground);
@@ -1336,6 +1336,8 @@ function unloadChunk(key) {
 
 let lastChunkKey = '';
 function updateChunks(px, pz) {
+  /* جوه محافظة مسافرة: مفيش بناء مدينة حوالينا */
+  if (RAIL.cur) return;
   const ci = Math.round(px / CHUNK), cj = Math.round(pz / CHUNK);
   const key = ci + ',' + cj;
   if (key === lastChunkKey) return;
@@ -2712,7 +2714,7 @@ let wallet = (save && typeof save.wallet === 'number') ? save.wallet : 40;
 let billsDue = (save && typeof save.billsDue === 'number') ? save.billsDue : 0;
 function saveMoney() { save.wallet = wallet; save.billsDue = billsDue; persist(); }
 function updateMoneyHud() {
-  if (el.moneyVal) el.moneyVal.textContent = ar(Math.max(0, wallet)) + ' ج.م';
+  if (el.moneyVal) el.moneyVal.textContent = ar(Math.max(0, wallet)) + ' جنيه';
   if (el.moneyPill) el.moneyPill.classList.toggle('due', billsDue > 0);
 }
 function addMoney(n, msg) {
@@ -2806,7 +2808,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.5.2', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.6.1', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2814,7 +2816,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.5.2', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.6.1', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
@@ -2827,7 +2829,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.5.2', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.6.1', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -3177,7 +3179,7 @@ function placeToastSafe() {
     { left: 0, top: 0, right: vw, bottom: 118 },                              /* صف البِيلز */
   ];
   const blockers = reserved.concat(['hud', 'lifeCard', 'miniMapWrap', 'walkPad', 'actionBtn', 'mountBtn', 'litterBtn',
-    'exitBtn', 'hornBtn', 'placeBar', 'prayerBar', 'goalBar', 'missionBtn', 'controls', 'card', 'parentCard', 'roomNav']
+    'exitBtn', 'hornBtn', 'placeBar', 'prayerBar', 'goalBar', 'missionBtn', 'controls', 'card', 'parentCard', 'roomNav', 'railHud', 'lmCard']
     .map(R).filter(Boolean));
   /* شريط الصلاة بنديله ٨ بكسل مسافة زيادة عن أي توست */
   const bar = document.getElementById('prayerBar');
@@ -4279,7 +4281,10 @@ function updateHudClock() {
   el.clockPill.classList.toggle('due', !!prayerDue);
   if (el.prayerPill) {
     el.prayerPill.style.display = prayerDue ? '' : 'none';
-    if (prayerDue && el.prayerLeft) el.prayerLeft.textContent = ar(Math.max(0, Math.ceil(prayerGrace))) + ' د';
+    if (prayerDue && el.prayerLeft) {
+      const mins = Math.max(0, Math.ceil(prayerGrace));
+      el.prayerLeft.textContent = mins >= 60 ? ar(Math.round(mins / 60)) + ' س' : ar(mins) + ' د';
+    }
   }
 }
 
@@ -4918,16 +4923,17 @@ function camRayT(ax, az, bx, bz, pad) {
 }
 /* كاميرا المشي: تلف حوالين اللاعب لحد ما تلاقي مكان مفتوح وراه، وميلها ثابت */
 function walkCamPose(px, pz, yaw, dt) {
+  const CD = RAIL.cur ? 8.2 : CAM_DIST;
   let bestOff = 0, bestD = -1, clearOff = 0, clearD = -1;
   for (const off of CAM_OFFS) {
     const y2 = yaw + off;
-    const bx = px - Math.sin(y2) * CAM_DIST, bz = pz - Math.cos(y2) * CAM_DIST;
-    const d = CAM_DIST * camRayT(px, pz, bx, bz, 0.5);
-    const fx = d / CAM_DIST;
+    const bx = px - Math.sin(y2) * CD, bz = pz - Math.cos(y2) * CD;
+    const d = CD * camRayT(px, pz, bx, bz, 0.5);
+    const fx = d / CD;
     const cx = px + (bx - px) * fx, cz = pz + (bz - pz) * fx;
     if (!slabBlocked(cx, cz, 1.25 + 0.35 * d)) {
       if (d > clearD) { clearD = d; clearOff = off; }
-      if (d >= CAM_DIST * 0.8) { clearOff = off; clearD = d; break; }
+      if (d >= CD * 0.8) { clearOff = off; clearD = d; break; }
     }
     if (d > bestD) { bestD = d; bestOff = off; }
   }
@@ -4935,7 +4941,7 @@ function walkCamPose(px, pz, yaw, dt) {
   const k = dt ? Math.min(1, dt * 4.5) : 1;
   walkCamOff += (bestOff - walkCamOff) * k;
   const y2 = yaw + walkCamOff;
-  const bx = px - Math.sin(y2) * CAM_DIST, bz = pz - Math.cos(y2) * CAM_DIST;
+  const bx = px - Math.sin(y2) * CD, bz = pz - Math.cos(y2) * CD;
   let d = CAM_DIST * camRayT(px, pz, bx, bz, 0.5);
   const safe = safeCamPoint(px, pz, bx, bz, Math.max(d, 1.6) / CAM_DIST);
   d = Math.min(d, CAM_DIST * safe.t);
@@ -5517,6 +5523,12 @@ const navArrows = [];
 })();
 let navArrivedAt = 0;
 function updateNavGuide(dt) {
+  if (RAIL.cur) {
+    navMark.visible = false;
+    navArrows.forEach((a) => { a.visible = false; });
+    if (el.placeBar) el.placeBar.classList.add('hidden');
+    return;
+  }
   if (el.placeBar) el.placeBar.classList.toggle('hidden', !(mode === 'walk' || mode === 'drive'));
   const t = (mode === 'walk' || mode === 'drive') ? mmTargetNow() : null;
   if (!t) {
@@ -8482,3 +8494,872 @@ Object.assign(window.__game, {
     return { ndcX: +v.x.toFixed(3), ndcY: +v.y.toFixed(3), z: +v.z.toFixed(3) };
   }),
 });
+
+/* ================================================================== */
+/* ---------- v17.6: مبانٍ بتترسم فوراً (بعد دمج المدينة) ---------- */
+function meshSink(glow) {
+  return { push: (p) => {
+    const m = new THREE.Mesh(p.geo, new THREE.MeshStandardMaterial({
+      color: p.color, roughness: glow ? 0.35 : 0.9, metalness: 0.02,
+      emissive: glow ? p.color : 0x000000, emissiveIntensity: glow ? 0.6 : 0,
+    }));
+    if (p.matrix) m.applyMatrix4(p.matrix);
+    m.castShadow = !glow; m.receiveShadow = true;
+    world.add(m);
+  } };
+}
+const zSolid = meshSink(false), zGlow = meshSink(true);
+
+/* v17.6 — محطة القطار ومحافظات مصر                                    */
+/* ================================================================== */
+let GOVS = null;
+let LINES = [];
+const GOV_BY_ID = {};
+const REGIONS = ['حضرية', 'دلتا', 'ساحلية', 'قناة', 'سيناء', 'صحراوي', 'صعيد'];
+const REGION_AR = { 'حضرية': 'القاهرة الكبرى', 'دلتا': 'الدلتا', 'ساحلية': 'الساحل', 'قناة': 'مدن القناة', 'سيناء': 'سيناء', 'صحراوي': 'الواحات والصحرا', 'صعيد': 'الصعيد' };
+const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false };
+
+async function loadGovs() {
+  if (GOVS) return GOVS;
+  try {
+    const r = await (await fetchT('governorates.json?v=17.6.1', { cache: 'no-cache' }, 8000)).json();
+    GOVS = (r && r.governorates) || [];
+  } catch (e) { GOVS = []; }
+  GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
+  try {
+    const rl = await (await fetchT('rail-lines.json?v=17.6.1', { cache: 'no-cache' }, 8000)).json();
+    LINES = (rl && rl.lines) || [];
+  } catch (e) { LINES = []; }
+  buildRailGraph();
+  return GOVS;
+}
+function railState() {
+  if (!save.rail || typeof save.rail !== 'object') save.rail = { visited: [], found: [] };
+  if (!Array.isArray(save.rail.visited)) save.rail.visited = [];
+  if (!Array.isArray(save.rail.found)) save.rail.found = [];
+  return save.rail;
+}
+const RAIL_ADJ = {};
+function buildRailGraph() {
+  Object.keys(RAIL_ADJ).forEach((k) => delete RAIL_ADJ[k]);
+  LINES.forEach((ln) => {
+    for (let i = 0; i < ln.stations.length - 1; i++) {
+      const a = ln.stations[i], b = ln.stations[i + 1];
+      (RAIL_ADJ[a] = RAIL_ADJ[a] || []).push({ to: b, line: ln.id });
+      (RAIL_ADJ[b] = RAIL_ADJ[b] || []).push({ to: a, line: ln.id });
+    }
+  });
+}
+function railHome() { const st = railState(); return st.at && GOV_BY_ID[st.at] ? st.at : 'cairo'; }
+function routeBetween(a, b) {
+  if (!a || !b) return null;
+  if (a === b) return [a];
+  const prev = {}; const seen = { [a]: 1 }; const q = [a];
+  while (q.length) {
+    const cur = q.shift();
+    if (cur === b) break;
+    for (const nb of (RAIL_ADJ[cur] || [])) {
+      if (seen[nb.to]) continue;
+      seen[nb.to] = 1; prev[nb.to] = cur; q.push(nb.to);
+    }
+  }
+  if (!seen[b]) return null;
+  const path = [b]; let c = b;
+  while (c !== a) { c = prev[c]; if (!c) return null; path.unshift(c); }
+  return path;
+}
+function railState2() { return railState(); }
+function govFoundCount(id) {
+  const st = railState();
+  return st.found.filter((f) => f.indexOf(id + ':') === 0).length;
+}
+function govTotalFound() { return railState().found.length; }
+function allLandmarks() { return GOVS ? GOVS.reduce((n, g) => n + g.landmarks.length, 0) : 0; }
+
+/* ---------- مبنى المحطة ---------- */
+const TRAIN_SERVICE = { id: 'train', name: 'محطة القطار', x: RAIL.x, z: RAIL.z, wall: 0xe9e1cd, roof: 0x3f5f8f, sign: 0x7fb0e0, items: [] };
+(function buildRailStation() {
+  SERVICES.push(TRAIN_SERVICE);
+  buildService(TRAIN_SERVICE);
+  TRAIN_SERVICE.act = () => openRail();
+  /* ساعة المحطة فوق الباب */
+  const face = new THREE.Mesh(new THREE.CircleGeometry(1.1, 24), mat(0xf7f2e0, { emissive: 0x3a3520, emissiveIntensity: 0.25 }));
+  face.position.set(RAIL.x, 7.6, RAIL.z + 6.15);
+  world.add(face);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.09, 8, 26), mat(0x2b3a4a));
+  rim.position.set(RAIL.x, 7.6, RAIL.z + 6.2);
+  world.add(rim);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.2, 0.03), mat(0x2b3a4a));
+    tick.position.set(RAIL.x + Math.sin(a) * 0.85, 7.6 + Math.cos(a) * 0.85, RAIL.z + 6.22);
+    tick.rotation.z = -a;
+    world.add(tick);
+  }
+  const handH = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.03), mat(0x1f2a36));
+  handH.position.set(RAIL.x + 0.26, 7.6 + 0.22, RAIL.z + 6.24);
+  handH.rotation.z = -0.9;
+  world.add(handH);
+  /* رصيف ورا المبنى + سكة */
+  box(zSolid, 0xb9b2a2, RAIL.x, 0.22, RAIL.z - 11, 30, 0.44, 7);
+  box(zSolid, 0x8a8577, RAIL.x, 0.55, RAIL.z - 14.2, 30, 0.9, 0.5);
+  box(zSolid, 0x6f6a5e, RAIL.x, 0.08, RAIL.z - 17.5, 34, 0.16, 0.35);
+  box(zSolid, 0x6f6a5e, RAIL.x, 0.08, RAIL.z - 19.6, 34, 0.16, 0.35);
+  for (let k = -15; k <= 15; k += 1.6) {
+    box(zSolid, 0x5a4632, RAIL.x + k, 0.12, RAIL.z - 18.55, 0.5, 0.12, 3.1);
+  }
+  /* مظلة الرصيف */
+  box(zSolid, 0x9aa4ae, RAIL.x, 4.4, RAIL.z - 11, 26, 0.25, 5.5);
+  for (let k = -11; k <= 11; k += 5.5) {
+    cyl(zSolid, 0x7d8891, RAIL.x + k, 2.3, RAIL.z - 8.6, 0.16, 4.2);
+  }
+  addCollider(RAIL.x, RAIL.z - 14.2, 30, 1.2);
+})();
+
+/* ---------- واجهة المحطة ---------- */
+function railEl() { return document.getElementById('railBox'); }
+function railOpen(html) {
+  const box = document.getElementById('rail');
+  const b = railEl();
+  if (!box || !b) return;
+  b.innerHTML = html;
+  box.classList.remove('hidden');
+  box.scrollTop = 0;
+}
+function railClose() {
+  const box = document.getElementById('rail');
+  if (box) box.classList.add('hidden');
+  RAIL.busy = false;
+}
+function openRail() {
+  initAudio();
+  loadGovs().then(() => {
+    const st = railState();
+    const total = allLandmarks();
+    railOpen(`
+      <div class="rHead"><button class="rBack" onclick="__game.railClose()">رجوع</button><h2>محطة القطار</h2></div>
+      <div class="rCard">
+        <div class="rLine">من هنا تسافر محافظات مصر وتتفرج على معالمها.</div>
+        <div class="rStats"><span>محافظات زرتها: <b>${st.visited.length ? ar(st.visited.length) + ' من ' + ar(GOVS.length) : 'ولا محافظة'}</b></span>
+        <span>معالم اكتشفتها: <b>${govTotalFound() ? ar(govTotalFound()) + ' من ' + ar(total) : 'ولا معلم'}</b></span></div>
+      </div>
+      <button class="rBtn gold" onclick="__game.railGovList()">شباك التذاكر — احجز تذكرة</button>
+      <button class="rBtn" onclick="__game.railCabPick()">وضع سواقة القطر</button>
+      <button class="rBtn" onclick="__game.openEgypt()">معالم مصر</button>
+    `);
+  });
+}
+function railGovList() {
+  if (!GOVS) { loadGovs().then(() => railGovList()); return; }
+  const byReg = {};
+  GOVS.forEach((g) => { (byReg[g.region] = byReg[g.region] || []).push(g); });
+  let html = `<div class="rHead"><button class="rBack" onclick="__game.openRail()">رجوع</button><h2>تذاكر — رايح فين؟</h2></div>`;
+  REGIONS.forEach((rg) => {
+    if (!byReg[rg]) return;
+    html += `<div class="rReg">${REGION_AR[rg] || rg}</div>`;
+    byReg[rg].forEach((g) => {
+      const seen = railState().visited.indexOf(g.id) >= 0;
+      html += `<button class="rRow" onclick="__game.railTicket('${g.id}')">
+        <span class="rRowN">${g.name}</span>
+        <span class="rRowC">${g.capital}${seen ? ' · زورتها' : ''}</span></button>`;
+    });
+  });
+  railOpen(html);
+}
+function railTicket(id) {
+  if (!GOVS) { loadGovs().then(() => railTicket('' + id + '')); return; }
+  const g = GOV_BY_ID[id];
+  if (!g) return;
+  const from = railHome();
+  const path = routeBetween(from, id);
+  if (!path) { toast('مفيش خط سكة يوصل للمحافظة دي', 2400); return; }
+  const fromG = GOV_BY_ID[from];
+  const hops = path.length - 1;
+  const mins = 25 + hops * 38;
+  const stops = path.slice(1, -1);
+  railOpen(`
+    <div class="rHead"><button class="rBack" onclick="__game.railGovList()">رجوع</button><h2>تذكرتك</h2></div>
+    <div class="ticket">
+      <div class="tkTop"><span>تذكرة قطار</span><b>قطر ${ar((hops % 7) + 1)}</b></div>
+      <div class="tkFrom">من: <b>${fromG ? fromG.name : 'سلام سيتي'}</b></div>
+      <div class="tkTo">إلى: <b>${g.name}</b></div>
+      <div class="tkRow"><span>محطات: <b>${ar(hops)}</b></span><span>المدة: <b>${ar(Math.floor(mins / 60))} س ${ar(mins % 60)} د</b></span></div>
+      ${stops.length ? '<div class="tkStops">محطات في النص: ' + stops.map((x) => GOV_BY_ID[x] ? GOV_BY_ID[x].name : x).join(' · ') + '</div>' : ''}
+      <div class="tkNote">${g.line}</div>
+    </div>
+    <button class="rBtn gold" onclick="__game.railBuy('${g.id}')">اشتري التذكرة — ${ar(ticketPrice(hops))} جنيه</button>
+    <button class="rBtn" onclick="__game.roadPick('${g.id}')">أو سافر بالعربية</button>
+  `);
+}
+function ticketPrice(hops) { return 8 + hops * 6; }
+function railBuy(id) {
+  const g = GOV_BY_ID[id];
+  if (!g) return;
+  const path = routeBetween(railHome(), id) || [];
+  const hops = Math.max(1, path.length - 1);
+  const price = ticketPrice(hops);
+  if (wallet < price) { toast('التذكرة بـ ' + ar(price) + ' جنيه — فلوسك مش كفاية', 2600); return; }
+  wallet -= price; try { saveMoney(); } catch (e) {} updateMoneyHud();
+  toast('اشتريت تذكرة — ' + ar(price) + ' جنيه', 1800);
+  railPlatform(id);
+}
+function railPlatform(id) {
+  if (!GOVS) { loadGovs().then(() => railPlatform('' + id + '')); return; }
+  const g = GOV_BY_ID[id];
+  if (!g) return;
+  const path = routeBetween(railHome(), id) || [railHome(), id];
+  const nextG = GOV_BY_ID[path[1]] || g;
+  railOpen(`
+    <div class="rHead"><button class="rBack" onclick="__game.railTicket('${id}')">رجوع</button><h2>الرصيف</h2></div>
+    <div class="rCard"><div class="rLine">القطر داخل المحطة… استنى شوية.</div>
+      <div class="rStats"><span>المحطة الجاية: <b>${nextG.name}</b></span></div></div>
+    <div class="rTrack"><i class="rTrainIcon">🚆</i></div>
+    <div id="railBoard" class="rBtn gold off">القطر لسه ما وصلش</div>
+  `);
+  let t = 0;
+  const iv = setInterval(() => {
+    t += 1;
+    const board = document.getElementById('railBoard');
+    if (!board) { clearInterval(iv); return; }
+    if (t >= 3) {
+      clearInterval(iv);
+      board.classList.remove('off');
+      board.textContent = 'القطر وصل — اركب';
+      board.setAttribute('onclick', `__game.railTravel('${id}')`);
+      try { beep(620, 0.14, 'sine', 0.06); } catch (e) {}
+    }
+  }, 900);
+}
+let JOURNEY = null;
+function railTravel(id) {
+  if (!GOVS) { loadGovs().then(() => railTravel('' + id + '')); return; }
+  const g = GOV_BY_ID[id];
+  if (!g) return;
+  const path = routeBetween(railHome(), id);
+  if (!path) { toast('مفيش خط سكة يوصل للمحافظة دي', 2400); return; }
+  JOURNEY = { path, i: 0, dest: id, timer: null };
+  journeyLeg();
+}
+function journeyLeg() {
+  const J = JOURNEY;
+  if (!J) return;
+  if (J.i >= J.path.length - 1) { const d = J.dest; JOURNEY = null; arriveGov(d); return; }
+  const nextId = J.path[J.i + 1];
+  const nextG = GOV_BY_ID[nextId];
+  const isLast = J.i + 1 === J.path.length - 1;
+  railOpen(`
+    <div class="rHead"><h2>في السكة</h2></div>
+    <div class="rTravel"><div class="rScenery"></div></div>
+    <div class="rCard">
+      <div class="rLine">المحطة الجاية: <b>${nextG.name}</b></div>
+      <div class="rStats"><span>محطة ${ar(J.i + 2)} من ${ar(J.path.length)}</span>
+        <span>${isLast ? 'آخر محطة' : 'محطات في النص: ' + ar(J.path.length - 2)}</span></div>
+    </div>
+  `);
+  clearTimeout(J.timer);
+  J.timer = setTimeout(() => journeyStop(nextId), 1700);
+}
+function journeyStop(stationId) {
+  const J = JOURNEY;
+  if (!J) return;
+  const st = GOV_BY_ID[stationId];
+  const isLast = stationId === J.dest;
+  railOpen(`
+    <div class="rHead"><h2>محطة ${st.name}</h2></div>
+    <div class="rCard"><div class="rLine">القطر واقف في محطة <b>${st.name}</b>.</div>
+      <div class="rStats"><span>المحطة ${ar(J.i + 2)} من ${ar(J.path.length)}</span>
+      <span>${isLast ? 'آخر محطة' : 'تقدر تنزل هنا أو تكمّل'}</span></div></div>
+    ${isLast
+      ? '<button class="rBtn gold" onclick="__game.railGetOff()">انزل — وصلنا ' + st.name + '</button>'
+      : '<button class="rBtn gold" onclick="__game.railGetOff()">انزل في ' + st.name + '</button><button class="rBtn" onclick="__game.railNext()">كمّل السكة</button>'}
+  `);
+  clearTimeout(J.timer);
+  J.timer = setTimeout(() => { if (JOURNEY) { JOURNEY.i += 1; journeyLeg(); } }, isLast ? 3000 : 2400);
+}
+function railGetOff() {
+  const J = JOURNEY;
+  if (!J) return;
+  const stationId = J.path[J.i + 1];
+  clearTimeout(J.timer);
+  JOURNEY = null;
+  arriveGov(stationId);
+}
+function railNext() {
+  const J = JOURNEY;
+  if (!J) return;
+  clearTimeout(J.timer);
+  J.i += 1;
+  journeyLeg();
+}
+function arriveGov(id) {
+  const g = GOV_BY_ID[id];
+  if (!g) return;
+  const st = railState();
+  st.at = id;
+  persist();
+  const first = st.visited.indexOf(id) < 0;
+  if (first) { st.visited.push(id); points += 5; persist(); updateHud(); }
+  buildZone(g);
+  railClose();
+  teleportToZone(g);
+  toast(first ? 'وصلت ' + g.name + ' — خدت ٥ نقاط' : 'رجعت ' + g.name, 2400);
+}
+
+/* ---------- مبانٍ ومعالم low-poly ---------- */
+function lmPyramid(x, z, s) {
+  const c = new THREE.Mesh(new THREE.ConeGeometry(6.2 * s, 7.5 * s, 4), mat(0xd9c08a));
+  c.position.set(x, 3.75 * s, z); c.rotation.y = Math.PI / 4; world.add(c);
+  addCollider(x, z, 9 * s, 9 * s);
+}
+function lmTower(x, z, s) {
+  cyl(zSolid, 0xe8e2d2, x, 9 * s, z, 1.9 * s, 18 * s);
+  cyl(zSolid, 0xd9c07a, x, 19 * s, z, 1.2 * s, 3 * s);
+  addCollider(x, z, 4 * s, 4 * s);
+}
+function lmMosque(x, z, s) {
+  box(zSolid, 0xf0e8d6, x, 3 * s, z, 9 * s, 6 * s, 9 * s);
+  const d = new THREE.Mesh(new THREE.SphereGeometry(3.4 * s, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x3f8f6f));
+  d.position.set(x, 6 * s, z); world.add(d);
+  cyl(zSolid, 0xf0e8d6, x + 5.6 * s, 8 * s, z - 3 * s, 0.8 * s, 16 * s);
+  const top = new THREE.Mesh(new THREE.ConeGeometry(0.9 * s, 2 * s, 8), mat(0x3f8f6f));
+  top.position.set(x + 5.6 * s, 17 * s, z - 3 * s); world.add(top);
+  addCollider(x, z, 10 * s, 10 * s);
+}
+function lmChurch(x, z, s) {
+  box(zSolid, 0xefe6d8, x, 3 * s, z, 8 * s, 6 * s, 8 * s);
+  cyl(zSolid, 0xefe6d8, x - 4 * s, 8 * s, z, 1.5 * s, 10 * s);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(1.7 * s, 2.4 * s, 8), mat(0x8a6a3b));
+  cap.position.set(x - 4 * s, 14 * s, z); world.add(cap);
+  addCollider(x, z, 9 * s, 9 * s);
+}
+function lmMuseum(x, z, s) {
+  box(zSolid, 0xf2ece0, x, 4 * s, z, 14 * s, 8 * s, 10 * s);
+  for (let i = -2; i <= 2; i++) cyl(zSolid, 0xe0d6c2, x + i * 2.6 * s, 3 * s, z + 5.2 * s, 0.5 * s, 6 * s);
+  box(zSolid, 0xd9c9a8, x, 8.4 * s, z, 15 * s, 0.8 * s, 11 * s);
+  addCollider(x, z, 14 * s, 10 * s);
+}
+function lmFort(x, z, s) {
+  box(zSolid, 0xcbb897, x, 3 * s, z, 14 * s, 6 * s, 14 * s);
+  for (let i = -3; i <= 3; i++) {
+    box(zSolid, 0xb9a684, x + i * 2 * s, 6.6 * s, z + 6.9 * s, 1.1 * s, 1.2 * s, 0.6 * s);
+    box(zSolid, 0xb9a684, x + i * 2 * s, 6.6 * s, z - 6.9 * s, 1.1 * s, 1.2 * s, 0.6 * s);
+  }
+  for (let i = -1; i <= 1; i++) cyl(zSolid, 0xcbb897, x + i * 6.6 * s, 4.5 * s, z, 2 * s, 9 * s);
+  addCollider(x, z, 15 * s, 15 * s);
+}
+function lmTemple(x, z, s) {
+  box(zSolid, 0xd9c8a2, x, 0.6 * s, z, 13 * s, 1.2 * s, 9 * s);
+  for (let i = -2; i <= 2; i++) {
+    cyl(zSolid, 0xe4d6b4, x + i * 2.4 * s, 3.2 * s, z + 3.6 * s, 0.55 * s, 6 * s);
+    cyl(zSolid, 0xe4d6b4, x + i * 2.4 * s, 3.2 * s, z - 3.6 * s, 0.55 * s, 6 * s);
+  }
+  box(zSolid, 0xd0bd93, x, 6.6 * s, z, 13 * s, 1.1 * s, 9 * s);
+  addCollider(x, z, 13 * s, 9 * s);
+}
+function lmObelisk(x, z, s) {
+  box(zSolid, 0xd7c7a4, x, 5 * s, z, 1.2 * s, 10 * s, 1.2 * s);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.85 * s, 1.6 * s, 4), mat(0xe8d9b4));
+  tip.position.set(x, 10.8 * s, z); world.add(tip);
+  addCollider(x, z, 2 * s, 2 * s);
+}
+function lmDam(x, z, s) {
+  box(zSolid, 0xb9b2a2, x, 2.4 * s, z, 20 * s, 4.8 * s, 3.2 * s);
+  box(zGlow, 0x4f9ed9, x, 3.2 * s, z + 2 * s, 19 * s, 1.6 * s, 1.2 * s);
+  addCollider(x, z, 20 * s, 4 * s);
+}
+function lmPort(x, z, s) {
+  box(zSolid, 0xa89678, x, 0.5 * s, z, 22 * s, 1 * s, 10 * s);
+  for (let i = -2; i <= 2; i++) {
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4 * s, 1.2 * s, 1.5 * s), mat(0xf2f2f2));
+    hull.position.set(x + i * 4 * s, 0.9 * s, z - 5 * s); world.add(hull);
+    box(zSolid, 0xe0e0e0, x + i * 4 * s, 2.2 * s, z - 5 * s, 0.18 * s, 3 * s, 0.18 * s);
+  }
+  addCollider(x, z, 22 * s, 10 * s);
+}
+function lmMountain(x, z, s) {
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry((4 - i * 0.6) * s, (9 - i) * s, 6), mat(0xb59a72));
+    m.position.set(x + (i - 1) * 5 * s, (9 - i) * s / 2, z + (i % 2) * 3 * s);
+    world.add(m);
+  }
+  addCollider(x, z, 12 * s, 8 * s);
+}
+function lmOasis(x, z, s) {
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(4 * s, 20), mat(0x4f9ed9));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(x, 0.12, z); world.add(pool);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const px = x + Math.cos(a) * 5.4 * s, pz = z + Math.sin(a) * 5.4 * s;
+    cyl(zSolid, 0x8a6a44, px, 3 * s, pz, 0.3 * s, 6 * s);
+    for (let k = 0; k < 4; k++) {
+      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.4 * s, 2.6 * s, 4), mat(0x3f8f4f));
+      leaf.position.set(px + Math.cos(k * 1.6) * 0.9 * s, 6.4 * s, pz + Math.sin(k * 1.6) * 0.9 * s);
+      leaf.rotation.z = Math.cos(k * 1.6) * 0.9; leaf.rotation.x = Math.sin(k * 1.6) * 0.9;
+      world.add(leaf);
+    }
+  }
+  addCollider(x, z, 4 * s, 4 * s);
+}
+function lmBridge(x, z, s) {
+  box(zSolid, 0xb0a894, x, 3.4 * s, z, 24 * s, 1 * s, 6 * s);
+  for (let i = -2; i <= 2; i++) {
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(2.4 * s, 0.35 * s, 6, 12, Math.PI), mat(0x9a927e));
+    arch.position.set(x + i * 4.6 * s, 3 * s, z); arch.rotation.y = Math.PI / 2; world.add(arch);
+  }
+  addCollider(x, z, 24 * s, 6 * s);
+}
+function lmStadium(x, z, s) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(8 * s, 1.6 * s, 8, 24), mat(0xd9d2c2));
+  ring.rotation.x = Math.PI / 2; ring.position.set(x, 1.6 * s, z); world.add(ring);
+  const field = new THREE.Mesh(new THREE.CircleGeometry(6.6 * s, 20), mat(0x4f9d4a));
+  field.rotation.x = -Math.PI / 2; field.position.set(x, 0.14, z); world.add(field);
+  addCollider(x, z, 18 * s, 18 * s);
+}
+function lmSilo(x, z, s) {
+  for (let i = -1; i <= 1; i++) {
+    cyl(zSolid, 0xd9d2c2, x + i * 3.4 * s, 6 * s, z, 2.2 * s, 12 * s);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(2.2 * s, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xb9b2a2));
+    cap.position.set(x + i * 3.4 * s, 12 * s, z); world.add(cap);
+  }
+  addCollider(x, z, 11 * s, 6 * s);
+}
+function lmLighthouse(x, z, s) {
+  cyl(zSolid, 0xf2f2f2, x, 8 * s, z, 2.4 * s, 16 * s);
+  cyl(zSolid, 0xd94f4f, x, 6 * s, z, 2.5 * s, 1.6 * s);
+  cyl(zSolid, 0xd94f4f, x, 12 * s, z, 2.1 * s, 1.6 * s);
+  box(zGlow, 0xffe9a8, x, 16.6 * s, z, 2.6 * s, 1.6 * s, 2.6 * s);
+  addCollider(x, z, 5 * s, 5 * s);
+}
+function lmBazaar(x, z, s) {
+  for (let i = -2; i <= 2; i++) {
+    box(zSolid, 0xe0cfa8, x + i * 3.4 * s, 2.4 * s, z, 0.5 * s, 4.8 * s, 0.5 * s);
+    box(zGlow, 0xd94f4f, x + i * 3.4 * s, 4.2 * s, z + 1.6 * s, 3 * s, 0.5 * s, 1.6 * s);
+  }
+  box(zSolid, 0xc9a26a, x, 5.2 * s, z, 18 * s, 0.5 * s, 6 * s);
+  addCollider(x, z, 18 * s, 6 * s);
+}
+function lmSphinx(x, z, s) {
+  box(zSolid, 0xd9c08a, x, 1.8 * s, z, 8 * s, 3.2 * s, 3.6 * s);
+  box(zSolid, 0xd9c08a, x + 3 * s, 3.6 * s, z, 2.4 * s, 2.6 * s, 2.6 * s);
+  addCollider(x, z, 9 * s, 4 * s);
+}
+const LM_BUILD = {
+  pyramid: lmPyramid, tower: lmTower, mosque: lmMosque, church: lmChurch, museum: lmMuseum,
+  fort: lmFort, temple: lmTemple, obelisk: lmObelisk, dam: lmDam, port: lmPort,
+  mountain: lmMountain, oasis: lmOasis, bridge: lmBridge, stadium: lmStadium,
+  silo: lmSilo, lighthouse: lmLighthouse, bazaar: lmBazaar, sphinx: lmSphinx,
+};
+
+/* ---------- لبس حسب البيئة (نسخة أولى — بتتوسّع) ---------- */
+const CLOTHES = {
+  _default: { galabiya: 0x3f5f8f, head: 0x2a2118, scarf: 0x8a3f4f, dress: 0x5a6f8f, skin: 0xe8bd93 },
+  nubian:   { galabiya: 0xf7f7f2, head: 0xf7f7f2, scarf: 0xd94f8a, dress: 0x2f6fa8, skin: 0x8a5a3a },
+  saidi:    { galabiya: 0xf7f7f2, head: 0xf7f7f2, scarf: 0x24242c, dress: 0x24242c, skin: 0xd8a878 },
+  fallah:   { galabiya: 0xdfe8f0, head: 0xf7f7f2, scarf: 0x8a3f4f, dress: 0x7a3f5a, skin: 0xd8a878 },
+  bedouin:  { galabiya: 0xd9cbb0, head: 0xf7f7f2, scarf: 0x6a3f2a, dress: 0x8a3f2a, skin: 0xc9996f },
+  bahari:   { galabiya: 0xe8eef5, head: 0x2a2118, scarf: 0x3f8fa8, dress: 0x3f7f9a, skin: 0xe8bd93 },
+};
+const CLOTHES_BY_GOV = {
+  aswan: 'nubian', luxor: 'saidi', qena: 'saidi', sohag: 'saidi', asyut: 'saidi', minya: 'saidi',
+  benisuef: 'saidi', fayoum: 'fallah', cairo: 'bahari', giza: 'fallah', alex: 'bahari', damietta: 'bahari',
+  portsaid: 'bahari', ismailia: 'bahari', suez: 'bahari', daqahliya: 'fallah', sharqia: 'fallah',
+  qalyubia: 'fallah', kafrelsheikh: 'fallah', gharbia: 'fallah', monufia: 'fallah', beheira: 'fallah',
+  northsinai: 'bedouin', southsinai: 'bedouin', matrouh: 'bedouin', redsea: 'bedouin', newvalley: 'bedouin',
+};
+const pedGeoCache = {};
+function pedZoneGeo(kind, cloth) {
+  const key = kind + ':' + cloth.galabiya + ':' + cloth.head + ':' + (cloth.scarf || 0) + ':' + cloth.skin;
+  if (pedGeoCache[key]) return pedGeoCache[key];
+  const parts = [];
+  const isW = kind === 'woman', isC = kind === 'child';
+  const h = isC ? 0.72 : 1;
+  const body = isC ? (isW ? (cloth.dress || cloth.galabiya) : 0xf2c04c) : (isW ? (cloth.dress || cloth.galabiya) : cloth.galabiya);
+  parts.push({ geo: new THREE.BoxGeometry(0.34 * h, 0.62 * h, 0.24 * h), color: 0x2b2b33, matrix: new THREE.Matrix4().setPosition(0, 0.33 * h, 0) });
+  parts.push({ geo: new THREE.BoxGeometry(0.5 * h, 0.78 * h, 0.3 * h), color: body, matrix: new THREE.Matrix4().setPosition(0, 1.02 * h, 0) });
+  parts.push({ geo: new THREE.SphereGeometry(0.17 * h, 12, 10), color: cloth.skin, matrix: new THREE.Matrix4().setPosition(0, 1.58 * h, 0) });
+  if (isW) {
+    parts.push({ geo: new THREE.SphereGeometry(0.2 * h, 12, 10), color: cloth.scarf || 0x8a3f4f, matrix: new THREE.Matrix4().setPosition(0, 1.6 * h, -0.02) });
+    parts.push({ geo: new THREE.BoxGeometry(0.42 * h, 0.5 * h, 0.16 * h), color: cloth.scarf || 0x8a3f4f, matrix: new THREE.Matrix4().setPosition(0, 1.42 * h, -0.1) });
+    /* شريط تطريز على الفستان */
+    parts.push({ geo: new THREE.BoxGeometry(0.52 * h, 0.07 * h, 0.32 * h), color: cloth.scarf || 0x8a3f4f, matrix: new THREE.Matrix4().setPosition(0, 1.3 * h, 0) });
+    parts.push({ geo: new THREE.BoxGeometry(0.52 * h, 0.06 * h, 0.32 * h), color: 0xd9c07a, matrix: new THREE.Matrix4().setPosition(0, 0.78 * h, 0) });
+  } else {
+    parts.push({ geo: new THREE.SphereGeometry(0.18 * h, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), color: cloth.head, matrix: new THREE.Matrix4().setPosition(0, 1.6 * h, 0) });
+    parts.push({ geo: new THREE.BoxGeometry(0.2 * h, 0.08 * h, 0.2 * h), color: cloth.head, matrix: new THREE.Matrix4().setPosition(0, 1.74 * h, 0) });
+  }
+  const g = mergeParts(parts);
+  pedGeoCache[key] = g;
+  return g;
+}
+
+/* ---------- بناء منطقة محافظة ---------- */
+function zoneCenter(i) {
+  return { x: RAIL.zoneBase + (i % 5) * 300, z: RAIL.zoneBase + Math.floor(i / 5) * 300 };
+}
+function buildZone(g) {
+  if (RAIL.zones[g.id]) return RAIL.zones[g.id];
+  const i = GOVS.indexOf(g);
+  const c = zoneCenter(i);
+  const zone = { id: g.id, cx: c.x, cz: c.z, lm: [] };
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(112, 32), mat(new THREE.Color(g.ground).getHex()));
+  disc.rotation.x = -Math.PI / 2; disc.position.set(c.x, 0.06, c.z); world.add(disc);
+  /* شوارع المحافظة */
+  const road = 0x6f6a5e;
+  box(zSolid, road, c.x, 0.10, c.z, 118, 0.04, 6);
+  box(zSolid, road, c.x, 0.10, c.z, 6, 0.04, 118);
+  box(zSolid, 0xb8b2a2, c.x, 0.11, c.z + 4.6, 118, 0.03, 0.5);
+  box(zSolid, 0xb8b2a2, c.x + 4.6, 0.11, c.z, 0.5, 0.03, 118);
+  /* بيوت بألوان المحافظة على جنب الشارع */
+  const gcol = new THREE.Color(g.ground);
+  const tint = (f) => new THREE.Color(gcol.r * f + 0.5, gcol.g * f + 0.5, gcol.b * f + 0.5).getHex();
+  const hcols = [0xf7f2e6, tint(0.35), 0xefe4cc, tint(0.2), 0xfaf5ea];
+  const awnings = [0xd94f4f, 0x3f8f6f, 0x3f5f8f, 0xd9a03f];
+  for (let k = 0; k < 24; k++) {
+    /* صفين بيوت على جنب الشارع الرئيسي (قدام اللاعب) + حلقة ورا */
+    let hx, hz;
+    if (k < 12) {
+      const side = k % 2 ? 1 : -1;
+      const row = Math.floor(k / 2);
+      hx = c.x + side * (6.4 + (row % 2) * 1.2);
+      hz = c.z + 12 + row * 11;
+    } else {
+      const ang = ((k - 12) / 12) * Math.PI * 2 + 0.2;
+      hx = c.x + Math.cos(ang) * (36 + (k % 3) * 5);
+      hz = c.z + Math.sin(ang) * (36 + (k % 3) * 5);
+    }
+    const w = 4.2 + (k % 2) * 1.2, hh = 4.2 + (k % 3) * 1.1;
+    box(zSolid, hcols[k % hcols.length], hx, hh / 2, hz, w, hh, w);
+    box(zSolid, 0xb4795a, hx, hh + 0.16, hz, w + 0.6, 0.34, w + 0.6);
+    box(zSolid, awnings[k % awnings.length], hx, hh * 0.58, hz + w / 2 + 0.28, w * 0.8, 0.18, 0.5);
+    box(zGlow, 0xbfe6ff, hx, hh * 0.62, hz + w / 2 + 0.03, 1.0, 0.95, 0.08);
+    box(zSolid, 0x8a6a44, hx, 1.0, hz + w / 2 + 0.06, 0.9, 2.0, 0.12);
+    addCollider(hx, hz, w, w);
+  }
+  /* أكشاك سوق على جنب الشارع */
+  for (let k = 0; k < 6; k++) {
+    const sx = c.x + (k < 3 ? -8 - k * 3 : 8 + (k - 3) * 3);
+    const sz = c.z + (k % 2 ? 5.5 : -5.5);
+    box(zSolid, 0xe0cfa8, sx, 1.1, sz, 2.4, 2.2, 2.0);
+    box(zSolid, awnings[k % awnings.length], sx, 2.35, sz, 2.8, 0.16, 2.4);
+    addCollider(sx, sz, 2.4, 2.0);
+  }
+  /* شريط محطة الرجوع */
+  box(zSolid, 0xd9d2c2, c.x, 2, c.z + 40, 12, 4, 6);
+  box(zGlow, 0x7fb0e0, c.x, 4.3, c.z + 43.2, 8, 1.1, 0.3);
+  addCollider(c.x, c.z + 40, 12, 6);
+  zone.home = { x: c.x, z: c.z };
+  const n = g.landmarks.length;
+  g.landmarks.forEach((lm, k) => {
+    let lx, lz;
+    if (k === 0) { lx = c.x + 4.2; lz = c.z + 19; }
+    else if (k === 1) { lx = c.x - 5.5; lz = c.z + 33; }
+    else {
+      const a = ((k - 2) / Math.max(1, n - 2)) * Math.PI * 2 + 0.5;
+      const r = 30 + (k % 3) * 7;
+      lx = c.x + Math.cos(a) * r; lz = c.z + Math.sin(a) * r;
+    }
+    const fn = LM_BUILD[lm.type] || lmMuseum;
+    try { fn(lx, lz, 0.85); } catch (e) { console.warn('lm-fail', lm.name, e && e.message); }
+    zone.lm.push({ name: lm.name, note: lm.note, x: lx, z: lz });
+    /* لوحة صغيرة جنب المعلم */
+    box(zSolid, 0xf7f2e0, lx, 0.9, lz + 3.6, 2.6, 1.1, 0.16);
+  });
+  /* زينة حسب المنطقة */
+  const deco = g.region === 'صعيد' || g.region === 'صحراوي' ? 'palm' : (g.region === 'ساحلية' || g.region === 'قناة' ? 'boat' : 'tree');
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * Math.PI * 2 + 0.7;
+    const r = 44 + (k % 3) * 6;
+    const dx = c.x + Math.cos(a) * r, dz = c.z + Math.sin(a) * r;
+    if (deco === 'palm') {
+      cyl(zSolid, 0x8a6a44, dx, 3, dz, 0.35, 6);
+      for (let q = 0; q < 4; q++) {
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.5, 3, 4), mat(0x3f8f4f));
+        leaf.position.set(dx + Math.cos(q * 1.6) * 1.1, 6.6, dz + Math.sin(q * 1.6) * 1.1);
+        leaf.rotation.z = Math.cos(q * 1.6); leaf.rotation.x = Math.sin(q * 1.6);
+        world.add(leaf);
+      }
+    } else if (deco === 'boat') {
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 1.1), mat(0xf2f2f2));
+      hull.position.set(dx, 0.6, dz); world.add(hull);
+    } else {
+      cyl(zSolid, 0x8a6a44, dx, 1.6, dz, 0.28, 3.2);
+      sph(zSolid, 0x4f9d4a, dx, 3.8, dz, 1.5);
+    }
+  }
+  /* ناس ماشية بلبس المحافظة (لبس مؤقت لحد مكتبة اللبس) */
+  const cloth = CLOTHES[CLOTHES_BY_GOV[g.id] || 'fallah'] || CLOTHES._default;
+  const kinds = ['man', 'woman', 'child'];
+  for (let k = 0; k < 15; k++) {
+    const kind = kinds[k % 3];
+    const geo = pedZoneGeo(kind, cloth);
+    const m = new THREE.Mesh(geo, pedMat);
+    m.castShadow = true;
+    world.add(m);
+    const alongX = k >= 3 && k % 3 === 0;
+    const off = 1.2 + (k % 3) * 1.1;
+    const fx = k < 3 ? [c.x - 1.6, c.x + 1.4, c.x + 0.3][k] : c.x + (k % 2 ? off + 2 : -off - 2);
+    const fz = k < 3 ? 0 : c.z + 6 + (k % 4) * 9;
+    peds.push({
+      mesh: m, axis: alongX ? 'x' : 'z',
+      fixed: alongX ? fz : fx,
+      from: alongX ? c.x - 24 : c.z + 4, to: alongX ? c.x + 24 : c.z + 70,
+      speed: 0.85 + (k % 3) * 0.15, t: (k * 0.11) % 1, dir: 1, flee: 0, zone: g.id,
+    });
+  }
+  RAIL.zones[g.id] = zone;
+  return zone;
+}
+function setPlayerPos(x, z, faceYaw) {
+  try {
+    walkState.pos.set(x, 0, z);
+    if (typeof faceYaw === 'number') {
+      walkState.yaw = faceYaw;
+      avatar.rotation.y = faceYaw;
+    }
+  } catch (e) {}
+  avatar.position.set(x, 0, z);
+  try { if (typeof snapWalkCam === 'function') snapWalkCam(); } catch (e) {}
+  if (typeof camSnap === 'function') { try { camSnap(); } catch (e) {} }
+}
+function teleportToZone(g) {
+  const zone = RAIL.zones[g.id];
+  if (!zone || !avatar) return;
+  const face = 0;
+  setPlayerPos(zone.home.x, zone.home.z, face);
+  RAIL.cur = g.id;
+  try { world.fog.color.set(g.sky); world.fog.near = 70; world.fog.far = 220; } catch (e) {}
+  if (typeof camSnap === 'function') { try { camSnap(); } catch (e) {} }
+  updateRailHud();
+}
+function leaveZone() {
+  if (!RAIL.cur) return;
+  RAIL.cur = null;
+  setPlayerPos(RAIL.x, RAIL.z + 9);
+  try { world.fog.color.set(SKY); world.fog.near = 110; world.fog.far = 260; } catch (e) {}
+  if (typeof camSnap === 'function') { try { camSnap(); } catch (e) {} }
+  updateRailHud();
+  toast('رجعت سلام سيتي', 1800);
+}
+function updateRailHud() {
+  const bar = document.getElementById('railHud');
+  const on = !!RAIL.cur;
+  document.body.classList.toggle('zoneOn', on);
+  if (!bar) return;
+  if (!on) { bar.classList.add('hidden'); return; }
+  const g = GOV_BY_ID[RAIL.cur];
+  bar.classList.remove('hidden');
+  bar.querySelector('.rhName').textContent = g ? g.name : '';
+  const f = g ? govFoundCount(g.id) : 0;
+  bar.querySelector('.rhCount').textContent = g
+    ? (f > 0 ? 'اكتشفت ' + ar(f) + ' من ' + ar(g.landmarks.length) + ' معالم' : 'لسه ما اكتشفتش معالم')
+    : '';
+}
+
+/* ---------- الاكتشاف ---------- */
+function checkDiscovery() {
+  if (!RAIL.cur) return;
+  const g = GOV_BY_ID[RAIL.cur];
+  const zone = RAIL.zones[RAIL.cur];
+  if (!g || !zone || !avatar) return;
+  const st = railState();
+  zone.lm.forEach((lm) => {
+    const key = g.id + ':' + lm.name;
+    if (st.found.indexOf(key) >= 0) return;
+    const d = Math.hypot(walkState.pos.x - lm.x, walkState.pos.z - lm.z);
+    if (d < 8) {
+      st.found.push(key);
+      points += 3;
+      persist(); updateHud();
+      showLandmarkCard(g, lm);
+    }
+  });
+  updateRailHud();
+}
+function showLandmarkCard(g, lm) {
+  const c = document.getElementById('lmCard');
+  if (!c) return;
+  c.innerHTML = `<div class="lmName">${lm.name}</div><div class="lmGov">${g.name} — ${g.capital}</div>
+    <div class="lmNote">${lm.note}</div><div class="lmPts">+٣ نقاط</div>`;
+  c.classList.remove('hidden');
+  clearTimeout(showLandmarkCard._t);
+  showLandmarkCard._t = setTimeout(() => c.classList.add('hidden'), 5200);
+  try { beep(760, 0.1, 'sine', 0.05); beep(980, 0.12, 'sine', 0.05, 0.1); } catch (e) {}
+}
+
+/* ---------- معالم مصر ---------- */
+function openEgypt() {
+  loadGovs().then(() => {
+    const st = railState();
+    let html = `<div class="rHead"><button class="rBack" onclick="__game.openRail()">رجوع</button><h2>معالم مصر</h2></div>
+      <div class="rCard"><div class="rStats"><span>محافظات زرتها: <b>${st.visited.length ? ar(st.visited.length) + ' من ' + ar(GOVS.length) : 'ولا محافظة'}</b></span>
+      <span>معالم اكتشفتها: <b>${govTotalFound() ? ar(govTotalFound()) + ' من ' + ar(allLandmarks()) : 'ولا معلم'}</b></span></div></div>`;
+    REGIONS.forEach((rg) => {
+      const list = GOVS.filter((g) => g.region === rg);
+      if (!list.length) return;
+      html += `<div class="rReg">${REGION_AR[rg] || rg}</div>`;
+      list.forEach((g) => {
+        const seen = st.visited.indexOf(g.id) >= 0;
+        const f = govFoundCount(g.id);
+        html += `<div class="rRow ro"><span class="rRowN">${seen ? '✓ ' : ''}${g.name}</span>
+          <span class="rRowC">${f ? ar(f) + ' من ' + ar(g.landmarks.length) + ' معلم' : (seen ? 'لسه ما اكتشفتش' : 'ما زرتهاش')}</span></div>`;
+      });
+    });
+    railOpen(html);
+  });
+}
+
+/* ---------- وضع سواقة القطر ---------- */
+function roadPick(id) {
+  if (!GOVS) { loadGovs().then(() => roadPick('' + id + '')); return; }
+  const g = GOV_BY_ID[id];
+  if (!g) return;
+  const path = routeBetween(railHome(), id) || [railHome(), id];
+  const hops = Math.max(1, path.length - 1);
+  railOpen(`
+    <div class="rHead"><button class="rBack" onclick="__game.railGovList()">رجوع</button><h2>بالعربية — ${g.name}</h2></div>
+    <div class="rCard"><div class="rLine">تطلع من ${GOV_BY_ID[railHome()] ? GOV_BY_ID[railHome()].name : 'سلام سيتي'} بالعربية.</div>
+      <div class="rStats"><span>المسافة: <b>${ar(hops * 85)} كم</b></span><span>بنزين: <b>${ar(Math.round(fuel))}٪</b></span><span>معاك: <b>${ar(wallet)} جنيه</b></span></div></div>
+    <button class="rBtn gold" onclick="__game.roadTravel('${g.id}','farm')">الطريق الزراعي</button>
+    <button class="rBtn" onclick="__game.roadTravel('${g.id}','desert')">الطريق الصحراوي</button>
+  `);
+}
+const ROAD = { on: false, id: null, kind: 'farm', leg: 0, legs: 2, timer: null };
+function roadTravel(id, kind) {
+  if (!GOVS) { loadGovs().then(() => roadTravel('' + id + '', kind)); return; }
+  const g = GOV_BY_ID[id];
+  if (!g) return;
+  ROAD.on = true; ROAD.id = id; ROAD.kind = kind; ROAD.leg = 0;
+  const path = routeBetween(railHome(), id) || [railHome(), id];
+  ROAD.legs = Math.max(1, path.length - 1);
+  roadLeg();
+}
+function roadLeg() {
+  if (!ROAD.on) return;
+  const g = GOV_BY_ID[ROAD.id];
+  const farm = ROAD.kind === 'farm';
+  ROAD.leg += 1;
+  const total = ROAD.legs;
+  const distLeft = Math.max(0, (total - ROAD.leg + 1) * 85);
+  railOpen(`
+    <div class="rHead"><h2>على الطريق ${farm ? 'الزراعي' : 'الصحراوي'}</h2></div>
+    <div class="rTravel road ${farm ? 'farm' : 'desert'}"><div class="rScenery"></div></div>
+    <div class="rCard"><div class="rLine">رايحين <b>${g.name}</b> — باقي ${ar(distLeft)} كم</div>
+      <div class="rStats"><span>الطريق: <b>${farm ? 'زراعي' : 'صحراوي'}</b></span><span>بنزين: <b>${ar(Math.round(fuel))}٪</b></span></div></div>
+    ${fuel < 25 ? '<button class="rBtn gold" onclick="__game.roadFuel()">قف في بنزينة وفوّل</button>' : ''}
+    <button class="rBtn ${fuel < 25 ? '' : 'gold'}" onclick="__game.roadNext()">كمّل السواقة</button>
+  `);
+}
+function roadFuel() {
+  const price = 15;
+  if (wallet < price) { toast('التفويلة بـ ' + ar(price) + ' جنيه — فلوسك مش كفاية', 2400); return; }
+  wallet -= price; try { saveMoney(); } catch (e) {}
+  fuel = 100;
+  try { updateFuelHud(); } catch (e) {}
+  updateMoneyHud();
+  toast('فوّلت العربية — ' + ar(price) + ' جنيه', 2000);
+  roadLeg();
+}
+function roadNext() {
+  if (!ROAD.on) return;
+  if (ROAD.leg >= ROAD.legs) {
+    const id = ROAD.id; ROAD.on = false;
+    arriveGov(id);
+    return;
+  }
+  roadLeg();
+}
+function railCabPick() {
+  if (!GOVS) { loadGovs().then(() => railCabPick()); return; }
+  let html = `<div class="rHead"><button class="rBack" onclick="__game.openRail()">رجوع</button><h2>سواقة القطر</h2></div>
+    <div class="rCard"><div class="rLine">اختار محافظة واقعد في الكابينة. لازم توقف عند الرصيف.</div></div>`;
+  GOVS.forEach((g) => {
+    html += `<button class="rRow" onclick="__game.railCab('${g.id}')"><span class="rRowN">${g.name}</span><span class="rRowC">${g.capital}</span></button>`;
+  });
+  railOpen(html);
+}
+const CAB = { speed: 0, dist: 400, on: false, gov: null, timer: null, path: [], i: 0 };
+function railCab(id) {
+  if (!GOVS) { loadGovs().then(() => railCab('' + id + '')); return; }
+  const g = GOV_BY_ID[id];
+  if (!g) return;
+  const path = routeBetween(railHome(), id) || [railHome(), id];
+  CAB.path = path; CAB.i = 0; CAB.gov = id; CAB.on = true; CAB.speed = 0; CAB.thr = 0; CAB.brk = 0;
+  cabLeg();
+}
+function cabLeg() {
+  const toId = CAB.path[CAB.i + 1];
+  const toG = GOV_BY_ID[toId];
+  if (!toG) { railCabEnd(); return; }
+  const isLast = CAB.i + 1 === CAB.path.length - 1;
+  CAB.dist = 300 + CAB.i * 40; CAB.done = false; CAB.speed = 0;
+  railOpen(`
+    <div class="rHead"><button class="rBack" onclick="__game.railCabEnd()">اقفل</button><h2>كابينة القطر — ${GOV_BY_ID[CAB.gov].name}</h2></div>
+    <div class="rCard"><div class="rLine">المحطة الجاية: <b>${toG.name}</b> ${isLast ? '(آخر محطة)' : '(محطة ' + ar(CAB.i + 2) + ' من ' + ar(CAB.path.length) + ')'}</div></div>
+    <div class="cab"><div class="cabView"><div class="cabRail"></div><div class="cabPole p1"></div><div class="cabPole p2"></div><div class="cabPole p3"></div></div>
+      <div class="cabDash"><div class="cabSpeed"><b id="cabSpd">٠</b><span class="cabUnit">كم/س</span></div>
+        <div class="cabDist"><span class="cabLbl">الرصيف</span> <b id="cabDist">${ar(CAB.dist)}</b><span class="cabUnit">م</span></div>
+        <div class="cabGauge"><i id="cabBar"></i></div></div></div>
+    <div class="cabBtns">
+      <button id="cabThr" onpointerdown="__game.cabThrottle(1)" onpointerup="__game.cabThrottle(0)" onpointerleave="__game.cabThrottle(0)">زوّد السرعة</button>
+      <button id="cabBrk" onpointerdown="__game.cabBrake(1)" onpointerup="__game.cabBrake(0)" onpointerleave="__game.cabBrake(0)">فرامل</button>
+      <button class="cabHorn" onclick="__game.cabHorn()">الكلاكس</button>
+    </div>
+    <div id="cabMsg" class="cabMsg">ابدأ التسريع… محطة ${toG.name} على بعد ${ar(CAB.dist)} متر</div>
+  `);
+  if (CAB.timer) clearInterval(CAB.timer);
+  CAB.timer = setInterval(cabTick, 100);
+}
+function cabThrottle(v) { CAB.thr = v; }
+function cabBrake(v) { CAB.brk = v; }
+function cabHorn() { try { beep(420, 0.3, 'square', 0.07); } catch (e) {} }
+function cabTick() {
+  if (!CAB.on) { clearInterval(CAB.timer); return; }
+  const acc = CAB.thr ? 9 : 0;
+  const dec = CAB.brk ? 16 : 1.6;
+  CAB.speed = Math.max(0, Math.min(120, CAB.speed + (acc - dec) * 0.1));
+  CAB.dist = Math.max(0, CAB.dist - CAB.speed * 0.1 * 0.6);
+  const spd = document.getElementById('cabSpd');
+  const dst = document.getElementById('cabDist');
+  const bar = document.getElementById('cabBar');
+  const msg = document.getElementById('cabMsg');
+  if (spd) spd.textContent = ar(Math.round(CAB.speed));
+  if (dst) dst.textContent = ar(Math.round(CAB.dist));
+  if (bar) bar.style.width = Math.min(100, Math.round(CAB.speed / 1.2)) + '%';
+  if (!msg) { clearInterval(CAB.timer); return; }
+  if (CAB.dist <= 0 && !CAB.done) {
+    CAB.done = true;
+    clearInterval(CAB.timer);
+    const toG = GOV_BY_ID[CAB.path[CAB.i + 1]];
+    if (CAB.speed <= 12) {
+      msg.textContent = 'وقفت صح ✓ — محطة ' + toG.name;
+      const isLast = CAB.i + 1 === CAB.path.length - 1;
+      setTimeout(() => {
+        if (!CAB.on) return;
+        if (isLast) { CAB.on = false; arriveGov(CAB.gov); }
+        else { CAB.i += 1; cabLeg(); }
+      }, 1300);
+    } else {
+      msg.textContent = 'عدّيت محطة ' + toG.name + ' بسرعة — ارجع بالفرامل وجرب تاني';
+      CAB.dist = 60; CAB.done = false;
+      CAB.timer = setInterval(cabTick, 100);
+    }
+  } else if (CAB.speed > 0) {
+    msg.textContent = CAB.speed > 40 ? 'فرمل… السرعة عالية' : 'فرمل… قرّب من المحطة';
+  }
+}
+function railCabEnd() {
+  CAB.on = false;
+  if (CAB.timer) clearInterval(CAB.timer);
+  openRail();
+}
+
+/* واجهة المحطة: ربط الدوال + فحص الاكتشاف */
+Object.assign(window.__game, {
+  openRail, railClose, railGovList, railTicket, railPlatform, railTravel, openEgypt,
+  railCabPick, railCab, railCabEnd, cabThrottle, cabBrake, cabHorn, leaveZone, railGetOff, railNext,
+  routeBetween, railLines: () => LINES, railBuy, ticketPrice, roadPick, roadTravel, roadFuel, roadNext,
+  railState: () => { const s = railState(); return { visited: [...s.visited], found: [...s.found], govs: GOVS ? GOVS.length : 0, landmarks: allLandmarks(), cur: RAIL.cur }; },
+  avatarTo: (x, z) => { setPlayerPos(x, z); return [avatar.position.x, avatar.position.z]; },
+  railWhere: () => (RAIL.cur ? { gov: RAIL.cur, zone: RAIL.zones[RAIL.cur] ? { cx: RAIL.zones[RAIL.cur].cx, cz: RAIL.zones[RAIL.cur].cz } : null } : null),
+});
+setInterval(() => { try { checkDiscovery(); } catch (e) {} }, 300);

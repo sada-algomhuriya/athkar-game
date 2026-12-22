@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "note": "خطوط سكة حديد مصر كبيانات — الترتيب الجغرافي للمحافظات على كل خط. المصدر: Egyptian National Railways (en.wikipedia) + صفحات المحافظات.",
+ "source": "https://en.wikipedia.org/wiki/Egyptian_National_Railways",
+ "lines": [
+  {"id": "alex", "name": "القاهرة — الإسكندرية", "stations": ["cairo", "qalyubia", "gharbia", "beheira", "alex"]},
+  {"id": "said", "name": "القاهرة — أسوان (الوجه القبلي)", "stations": ["cairo", "giza", "benisuef", "minya", "asyut", "sohag", "qena", "luxor", "aswan"]},
+  {"id": "portsaid", "name": "القاهرة — الإسماعيلية — بورسعيد", "stations": ["cairo", "sharqia", "ismailia", "portsaid"]},
+  {"id": "damietta", "name": "القاهرة — المنصورة — دمياط", "stations": ["cairo", "daqahliya", "damietta"]},
+  {"id": "matrouh", "name": "الإسكندرية — مرسى مطروح (الساحل)", "stations": ["alex", "matrouh"]},
+  {"id": "fayoum", "name": "القاهرة — الفيوم", "stations": ["cairo", "giza", "fayoum"]},
+  {"id": "kafr", "name": "طنطا — كفر الشيخ", "stations": ["gharbia", "kafrelsheikh"]},
+  {"id": "zagazig", "name": "الزقازيق — المنصورة", "stations": ["sharqia", "daqahliya"]},
+  {"id": "suezline", "name": "الإسماعيلية — السويس", "stations": ["ismailia", "suez"]},
+  {"id": "sinai", "name": "الإسماعيلية — شمال سيناء", "stations": ["ismailia", "northsinai"]},
+  {"id": "redsea", "name": "قنا — البحر الأحمر", "stations": ["qena", "redsea"]},
+  {"id": "southsinai", "name": "السويس — جنوب سيناء", "stations": ["suez", "southsinai"]},
+  {"id": "newvalley", "name": "أسيوط — الوادي الجديد", "stations": ["asyut", "newvalley"]},
+  {"id": "monufia", "name": "طنطا — المنوفية", "stations": ["gharbia", "monufia"]},
+  {"id": "benisuef2", "name": "الجيزة — بني سويف", "stations": ["giza", "benisuef"]}
+ ]
+}
