@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.7';
+import * as THREE from './vendor/three.module.min.js?v=17.7.1';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -517,18 +517,24 @@ house(HOME.x, HOME.z, 0, 0xf7efe0, 0xb4553f, { doorColor: 0xc9a227, flat: true }
   try {
     const roofHeli = buildHeli();
     roofHeli.scale.setScalar(0.78);
-    roofHeli.position.set(rx + 1.35, ry + 1.02, rz + 1.35);
+    roofHeli.position.set(rx + 1.35, ry + 0.16, rz + 1.35);
     roofHeli.rotation.y = -0.7;
     world.add(roofHeli);
-    box(solidParts, 0x6f7b86, rx + 1.35, ry + 0.03, rz + 1.35, 2.6, 0.05, 2.6);  /* مربع الهبوط */
+    cyl(solidParts, 0x4a5560, rx + 1.35, ry + 0.05, rz + 1.35, 1.9, 0.06);
+    cyl(solidParts, 0xf2f2f2, rx + 1.35, ry + 0.09, rz + 1.35, 1.62, 0.05);
+    cyl(solidParts, 0x2f6fb0, rx + 1.35, ry + 0.11, rz + 1.35, 1.5, 0.05);
+    /* حرف H أبيض في النص */
+    box(solidParts, 0xf7f7f7, rx + 1.35 - 0.42, ry + 0.14, rz + 1.35, 0.22, 0.04, 1.0);
+    box(solidParts, 0xf7f7f7, rx + 1.35 + 0.42, ry + 0.14, rz + 1.35, 0.22, 0.04, 1.0);
+    box(solidParts, 0xf7f7f7, rx + 1.35, ry + 0.14, rz + 1.35, 0.62, 0.04, 0.22);
     window.__roofHeli = roofHeli;
   } catch (e) {}
-  box(solidParts, 0x8f9aa6, rx + 1.9, ry + 0.85, rz - 2.0, 1.4, 1.5, 1.4);
-  cyl(solidParts, 0x76818d, rx + 1.9, ry + 1.7, rz - 2.0, 0.72, 0.2);
-  box(solidParts, 0xa4613c, rx - 2.1, ry + 0.3, rz - 1.9, 0.7, 0.6, 0.7);
-  cone(solidParts, 0x3f7a34, rx - 2.1, ry + 1.1, rz - 1.9, 0.55, 1.1, 0, 7);
-  box(solidParts, 0xa4613c, rx - 0.4, ry + 0.3, rz - 2.2, 0.6, 0.6, 0.6);
-  cone(solidParts, 0x4e8a3a, rx - 0.4, ry + 1.0, rz - 2.2, 0.5, 1.0, 0, 7);
+  box(solidParts, 0x8f9aa6, rx - 2.3, ry + 0.85, rz + 2.3, 1.3, 1.5, 1.3);
+  cyl(solidParts, 0x76818d, rx - 2.3, ry + 1.7, rz + 2.3, 0.66, 0.2);
+  box(solidParts, 0xa4613c, rx - 2.4, ry + 0.3, rz + 2.2, 0.7, 0.6, 0.7);
+  cone(solidParts, 0x3f7a34, rx - 2.4, ry + 1.1, rz + 2.2, 0.55, 1.1, 0, 7);
+  box(solidParts, 0xa4613c, rx - 0.9, ry + 0.3, rz + 2.4, 0.6, 0.6, 0.6);
+  cone(solidParts, 0x4e8a3a, rx - 0.9, ry + 1.0, rz + 2.4, 0.5, 1.0, 0, 7);
   box(solidParts, 0xb9bfae, rx - 1.7, ry + 1.9, rz, 0.08, 0.08, 4.4);
   box(solidParts, 0xb9bfae, rx - 1.7, ry + 1.4, rz - 2.0, 0.1, 1.2, 0.1);
   box(solidParts, 0xb9bfae, rx - 1.7, ry + 1.4, rz + 2.0, 0.1, 1.2, 0.1);
@@ -1040,6 +1046,7 @@ world.add(homeRing);
 const homeArrow = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 4), mat(0xf2d472, { emissive: 0x6b5310, emissiveIntensity: 0.5 }));
 homeArrow.position.set(HOME.x, 8.6, HOME.doorZ + 0.2);
 homeArrow.rotation.x = Math.PI;
+homeArrow.visible = false;   /* v17.7.2: المعيّن الأصفر اتشال — مكانه لافتة «بيتك» مكتوبة */
 world.add(homeArrow);
 try {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160;
@@ -1050,8 +1057,9 @@ try {
   q.font = 'bold 84px "Noto Naskh Arabic", system-ui, sans-serif';
   q.fillText('بيتك', 256, 84);
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-  const lbl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.06), new THREE.MeshBasicMaterial({ map: tx, transparent: true }));
-  lbl.position.set(HOME.x, 9.6, HOME.doorZ + 0.2);
+  const lbl = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false }));
+  lbl.scale.set(5.6, 1.75, 1);
+  lbl.position.set(HOME.x, 8.8, HOME.doorZ + 0.2);
   world.add(lbl); window.__homeLabel = lbl;
 } catch (e) {}
 
@@ -2831,7 +2839,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.7', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.7.1', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2839,7 +2847,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.7', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.7.1', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
@@ -2852,7 +2860,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.7', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.7.1', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4019,10 +4027,16 @@ function setRoomView(v, glide) {
     b.classList.toggle('on', b.dataset.room === v);
   });
   if (v === 'roof') {
+    try {
+      document.getElementById('card')?.classList.add('hidden');
+      document.getElementById('parentCard')?.classList.add('hidden');
+      document.querySelectorAll('.cardBox').forEach((e) => e.classList.add('hidden'));
+      cardOpen = false;
+    } catch (e) {}
     missionEvent('roof');
     if (el.homeActs) el.homeActs.classList.add('hidden');
     roomAvatar.visible = false;
-    setAction('اركب الهليكوبتر 🚁', () => airPick('heli'));
+    setAction('اركب الهليكوبتر', () => airPick('heli'));
     beep(620, 0.08, 'sine', 0.08);
     return;
   }
@@ -5463,7 +5477,7 @@ function updatePrompts(p, slow) {
 function updateRoom() {
   const t = performance.now() / 1000;
   /* v17.7: زرار السطح/الهليكوبتر ما يتشالش من تحت إيد اللاعب */
-  if (roomView === 'roof' && el.actionBtn.classList.contains('hidden')) setAction('اركب الهليكوبتر 🚁', () => airPick('heli'));
+  if (roomView === 'roof' && el.actionBtn.classList.contains('hidden')) setAction('اركب الهليكوبتر', () => airPick('heli'));
   else if (roomView === 'living' && el.actionBtn.classList.contains('hidden')) setAction('اطلع السطح', () => setRoomView('roof'));
   const glow = roomGroup.userData.wardrobe.userData.glow;
   glow.scale.setScalar(1 + Math.sin(t * 2.4) * 0.06);
@@ -5732,6 +5746,29 @@ function mmDraw() {
   const toScr = (x, z) => ({ x: ((x + MAP_HALF) * px - sx) * k, y: ((z + MAP_HALF) * px - sy) * k });
 
   g.fillStyle = '#16202b'; g.fillRect(0, 0, W, H);
+  /* v17.7.2: في المحافظة الميني-ماب بيرسم المحافظة نفسها (مش خريطة المدينة) */
+  if (RAIL.cur && RAIL.zones[RAIL.cur]) {
+    const z = RAIL.zones[RAIL.cur];
+    const sc = 0.42;
+    const T = (x, zz) => ({ x: W / 2 + (x - p.x) * sc, y: H / 2 + (zz - p.z) * sc });
+    const c0 = T(z.cx, z.cz);
+    g.beginPath(); g.arc(c0.x, c0.y, 112 * sc, 0, Math.PI * 2);
+    g.fillStyle = '#4a5a44'; g.fill();
+    g.strokeStyle = '#8b8778'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(c0.x - 59 * sc, c0.y); g.lineTo(c0.x + 59 * sc, c0.y);
+    g.moveTo(c0.x, c0.y - 59 * sc); g.lineTo(c0.x, c0.y + 59 * sc); g.stroke();
+    if (z.air) {
+      const a = T(z.air.x, z.air.z);
+      g.fillStyle = '#c9a227'; g.fillRect(a.x - 6, a.y - 6, 12, 12);
+      g.fillStyle = '#12212e'; g.font = 'bold 11px system-ui'; g.textAlign = 'center';
+      g.fillText('✈', a.x, a.y + 4);
+    }
+    const h0 = T(z.home.x, z.home.z);
+    g.fillStyle = '#e94f4f'; g.beginPath(); g.arc(h0.x, h0.y, 4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(W / 2, H / 2, 4.5, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#0b1018'; g.lineWidth = 2; g.stroke();
+    return;
+  }
   g.drawImage(base, sx, sy, src, src, 0, 0, W, H);
 
   /* الأماكن المهمة */
@@ -6392,7 +6429,7 @@ function parentAsk(force, who) {
   parentShow(l, [
     { label: 'حاضر يا ' + l.who, cls: 'ok', fn: () => parentAnswer('ok') },
     { label: 'بعدين', fn: () => parentAnswer('later') },
-    { label: 'أوف، مش فاضي', cls: 'bad', fn: () => parentAnswer('rude') },
+    { label: 'مش قادر دلوقتي يا ماما', cls: 'bad', fn: () => parentAnswer('rude') },
   ]);
 }
 function parentAnswer(kind) {
@@ -8565,12 +8602,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.7', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.7.1', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.7', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.7.1', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -9276,23 +9313,56 @@ function airSign(text, x, y, z) {
   return m;
 }
 function zoneAirport(g, c) {
-  const ax = c.x - 26, az = c.z + 95;
+  const ax = c.x - 26, az = c.z + 80;
   box(zSolid, 0x4a4a52, ax, 0.08, az, 36, 0.05, 7.2);            /* المدرج */
   for (let k = -3; k <= 3; k++) box(zSolid, 0xf2f2f2, ax + k * 5, 0.13, az, 0.5, 0.03, 6.4);
-  box(zSolid, 0xf0efe8, ax - 15, 5, az + 9, 3.4, 10, 3.4);        /* برج المراقبة */
-  box(zGlow, 0x9fd8ff, ax - 15, 10.6, az + 9, 4.2, 1.6, 4.2);
+  box(zSolid, 0xf0efe8, ax + 16.5, 5.5, az + 15, 3.2, 11, 3.2);      /* برج المراقبة (يمين في الكادر) */
+  box(zGlow, 0x9fd8ff, ax + 16.5, 11.6, az + 15, 4.0, 1.8, 4.0);
+  cyl(zSolid, 0xcfd6dc, ax + 16.5, 12.8, az + 15, 0.3, 2.2);
   box(zSolid, 0xe9e3d2, ax + 8, 2.2, az + 9, 11, 4.4, 5);         /* مبنى الركاب */
   box(zSolid, 0xb8b2a2, ax + 8, 4.5, az + 9, 12, 0.4, 6);
   /* شبابيك وباب المبنى على الجهة اللي اللاعب جاي منها */
   for (let w2 = -2; w2 <= 2; w2++) box(zGlow, 0xbfe6ff, ax + 8 + w2 * 2, 2.9, az + 6.42, 1.5, 1.1, 0.1);
   box(zSolid, 0x3f5f8f, ax + 8, 1.2, az + 6.4, 2.2, 2.4, 0.14);   /* الباب */
   box(zSolid, 0xd94f4f, ax + 4.2, 3.9, az + 6.35, 2.6, 0.5, 0.12); /* لافتة حمرا صغيرة */
+  /* طيارة واقفة على المدرج */
+  try {
+    const px = ax - 6, pz = az + 3;
+    cyl(zSolid, 0xf4f6f8, px, 1.9, pz, 1.0, 12, Math.PI / 2);          /* جسم الطيارة */
+    box(zSolid, 0xdfe6ee, px, 1.9, pz, 5.6, 0.5, 11.5);                  /* الجنحان */
+    box(zSolid, 0x2f6fb0, px, 3.1, pz + 4.6, 0.4, 1.6, 1.6);            /* الدفة */
+    cyl(zSolid, 0x9aa4ae, px - 1.1, 0.7, pz - 2.6, 0.35, 0.9);
+    cyl(zSolid, 0x9aa4ae, px + 1.1, 0.7, pz - 2.6, 0.35, 0.9);
+    cyl(zSolid, 0x9aa4ae, px - 1.1, 0.7, pz + 2.2, 0.35, 0.9);
+    cyl(zSolid, 0x9aa4ae, px + 1.1, 0.7, pz + 2.2, 0.35, 0.9);
+    addCollider(px, pz, 6, 11);
+  } catch (e) {}
+  /* ٤ ناس واقفين قدام المبنى */
+  const pcols = [0x2f6fb0, 0xd9a03f, 0x3f8f6f, 0xc85a5a];
+  for (let i = 0; i < 4; i++) {
+    const hx2 = ax + 4 + i * 2.4, hz2 = az + 4.6;
+    cyl(zSolid, pcols[i], hx2, 0.9, hz2, 0.34, 1.8);
+    sph(zSolid, 0xe8c9a0, hx2, 2.05, hz2, 0.3);
+  }
   const nm = airportName(g);
   try {
     const sg = airSign(nm, ax + 8, 6.6, az + 6.2);
     sg.rotation.y = Math.PI;                                       /* اللافتة تبان للاعب الجاي */
   } catch (e) {}
-  addCollider(ax - 15, az + 9, 3.4, 3.4); addCollider(ax + 8, az + 9, 11, 5);
+  /* المدينة باينة ورا المطار */
+  for (let b2 = 0; b2 < 6; b2++) {
+    const bx = ax + (b2 - 2.5) * 7.5, bz = az + 26 + (b2 % 2) * 5, bh = 6 + (b2 % 3) * 2.5;
+    box(zSolid, [0xefe4cc, 0xf7f2e6, 0xdcd3bd][b2 % 3], bx, bh / 2, bz, 6, bh, 6);
+    box(zGlow, 0xbfe6ff, bx, bh * 0.62, bz - 3.05, 1.2, 1.0, 0.1);
+  }
+  /* هناجر ونخل على جنب المدرج */
+  box(zSolid, 0xb8bec6, ax - 19, 2.6, az + 4, 9, 5.2, 7);
+  for (let t2 = 0; t2 < 4; t2++) {
+    const tx2 = ax + 22 + (t2 % 2) * 3, tz2 = az + 14 + t2 * 5;
+    cyl(zSolid, 0x8a6a44, tx2, 2.4, tz2, 0.3, 4.8);
+    sph(zSolid, 0x3f8f4f, tx2, 5.2, tz2, 1.5);
+  }
+  addCollider(ax + 16.5, az + 15, 3.2, 3.2); addCollider(ax + 8, az + 9, 11, 5);
   return { x: ax + 8, z: az + 14, name: nm };
 }
 function airPick(kind) {
@@ -9343,7 +9413,7 @@ function airArrive(id, heli) {
   st.at = id; persist();
   const zone = RAIL.zones[id];
   RAIL.cur = id;
-  if (!heli && zone.air) setPlayerPos(zone.air.x, zone.air.z - 34, 0);
+  if (!heli && zone.air) setPlayerPos(zone.air.x, zone.air.z - 52, 0);
   else setPlayerPos(zone.cx + (heli ? -12 : 0), zone.cz + (heli ? 14 : 0), heli ? 0 : Math.PI);
   try { world.fog.color.set(g.sky); world.fog.near = 70; world.fog.far = 220; } catch (e) {}
   updateRailHud();
