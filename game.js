@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.10';
+import * as THREE from './vendor/three.module.min.js?v=17.13';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2732,6 +2732,57 @@ function eidMelody() {
     toast('لحن العيد', 2000);
   } catch (e) {}
 }
+function eidPrayer() {
+  if (!eidDay) { toast('صلاة العيد بتبقى يوم العيد بس', 2400); return; }
+  if (save.eidPrayed) { toast('صليت العيد خلاص — تقبل الله', 2400); return; }
+  save.eidPrayed = true;
+  persist();
+  score(5, 'صلاة العيد', 'صليت العيد في الساحة مع الناس — ' + ar(5) + ' نقاط');
+  toast('صليت العيد في الساحة — تقبل الله', 3400);
+  try { beep(600, 0.14, 'sine', 0.06); beep(800, 0.18, 'sine', 0.06, 0.16); } catch (e) {}
+}
+/* v17.11: عادات رمضان والعيد في مصر — كل بند بمصدره */
+let CUSTOMS = null;
+async function loadCustoms() {
+  if (CUSTOMS) return CUSTOMS;
+  try {
+    const r = await fetchT('ramadan-customs.json?v=17.13', { cache: 'no-cache' }, 6000);
+    CUSTOMS = await r.json();
+  } catch (e) { CUSTOMS = { items: [] }; }
+  return CUSTOMS;
+}
+function showCustomCard(it) {
+  const c = document.getElementById('lmCard');
+  if (!c) return;
+  let host = 'ويكيبيديا العربية';
+  let art = (it.src || '').split('/wiki/')[1] || '';
+  try { art = decodeURIComponent(art).replace(/_/g, ' '); } catch (e) { art = art.replace(/%20/g, ' '); }
+  c.innerHTML = `<div class="lmName">${it.name}</div>
+    <div class="lmGov">عادة مصرية · <b>${it.when === 'eid' ? 'العيد' : 'رمضان'}</b></div>
+    <div class="lmNote">${it.note || ''}</div>
+    <div class="lmSrc">المصدر: ${host} — ${art}</div>
+    <button class="lmClose" onclick="document.getElementById('lmCard').classList.add('hidden')">تمام</button>`;
+  c.classList.remove('hidden');
+  clearTimeout(showCustomCard._t);
+  showCustomCard._t = setTimeout(() => c.classList.add('hidden'), 14000);
+}
+async function openCustoms() {
+  const d = await loadCustoms();
+  const when = eidDay && !ramadan ? 'eid' : 'ramadan';
+  const items = (d.items || []).filter((x) => x.when === when);
+  let html = `<div class="rHead"><button class="rBack" onclick="__game.openRail()">رجوع</button><h2>${when === 'eid' ? 'عادات العيد' : 'عادات رمضان'}</h2></div>
+    <div class="rCard"><div class="rLine">عادات مصرية في ${when === 'eid' ? 'العيد' : 'رمضان'} — دوس على أي واحدة تقرا عنها. ${ar(items.length)} عادة.</div></div>`;
+  items.forEach((it, i) => {
+    html += `<button class="rRow" onclick="__game.showCustom(${i})"><span class="rRowN">${it.name}</span><span class="rRowC">عادة مصرية</span></button>`;
+  });
+  html += `<button class="rBtn" onclick="__game.railClose()">تمام</button>`;
+  window.__customsNow = items;
+  railOpen(html);
+}
+function showCustom(i) {
+  const it = (window.__customsNow || [])[i];
+  if (it) { try { railClose(); } catch (e) {} showCustomCard(it); }
+}
 function eidMorning() {
   ramadan = false;
   save.ramadan = false;
@@ -2782,13 +2833,94 @@ function buildRamadanDeco(cx, cz) {
     moon.position.set(cx + 7.4, 6.9, cz + 14); moon.rotation.z = -0.6; ramadanGroup.add(moon);
     const star = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
     star.position.set(cx + 8.3, 7.7, cz + 14); ramadanGroup.add(star);
-    /* مدفع الإفطار */
+    /* v17.12: موائد الإفطار — سفرة في نص الشارع، ناس قاعدين على دكات، وأكل متنوّع */
+    const tblWood = new THREE.MeshLambertMaterial({ color: 0xb07a44 });
+    const cloth = new THREE.MeshLambertMaterial({ color: 0xf3ead2 });
+    const plateM = new THREE.MeshLambertMaterial({ color: 0xfbf8ee });
+    const stoolM = new THREE.MeshLambertMaterial({ color: 0x8a5a34 });
+    const skinM = new THREE.MeshLambertMaterial({ color: 0xd9a97a });
+    const clothes = [0x2f6fb0, 0xf2f2f2, 0x8a8f98, 0x3f8f6f, 0x9c4a4a, 0x6a4a9c];
+    const dateM = new THREE.MeshLambertMaterial({ color: 0x5a3210 });
+    const breadM = new THREE.MeshLambertMaterial({ color: 0xd8b87a });
+    const soupM = new THREE.MeshLambertMaterial({ color: 0xe8dcc0 });
+    const juiceM = new THREE.MeshLambertMaterial({ color: 0xe08a2a });
+    const seated = (x, z, col, capWhite, dir) => {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.5), stoolM);
+      st.position.set(x, 0.35, z); ramadanGroup.add(st);
+      [-0.12, 0.12].forEach((dx) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.34, 0.13), new THREE.MeshLambertMaterial({ color: 0x2b3a55 }));
+        leg.position.set(x + dx, 0.17, z); ramadanGroup.add(leg);
+      });
+      const shirt = new THREE.MeshLambertMaterial({ color: col });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.28), shirt);
+      body.position.set(x, 0.63, z); ramadanGroup.add(body);
+      /* v17.13: كم بلون القميص + ساعد وإيد بلون الجلد، مايلين ناحية السفرة والإيد على الطربيزة */
+      [-0.2, 0.2].forEach((dz) => {
+        const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.12), shirt);
+        sleeve.position.set(x + dir * 0.05, 0.74, z + dz); sleeve.rotation.z = dir * 0.35; ramadanGroup.add(sleeve);
+        const fore = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.24, 0.09), skinM);
+        fore.position.set(x + dir * 0.2, 0.76, z + dz); fore.rotation.z = -dir * 0.35; ramadanGroup.add(fore);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 5), skinM);
+        hand.position.set(x + dir * 0.36, 0.8, z + dz); ramadanGroup.add(hand);
+      });
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 7), skinM);
+      head.position.set(x, 1.0, z); ramadanGroup.add(head);
+      /* طاقية أو شعر */
+      const capM = new THREE.MeshLambertMaterial({ color: capWhite ? 0xf4f1e6 : 0x1f1f24 });
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.165, 8, 6), capM);
+      cap.position.set(x, 1.055, z); cap.scale.set(1, 0.62, 1); ramadanGroup.add(cap);
+      addCollider(x, z, 0.55, 0.55);
+    };
+    const dish = (x, y, z, kind) => {
+      const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.04, 8), plateM);
+      pl.position.set(x, y, z); ramadanGroup.add(pl);
+      if (kind === 0) {
+        for (let q = 0; q < 3; q++) {
+          const d = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 5), dateM);
+          d.position.set(x - 0.08 + q * 0.08, y + 0.05, z + (q % 2 ? 0.05 : -0.05));
+          d.scale.set(1.4, 1, 1); ramadanGroup.add(d);
+        }
+      } else if (kind === 1) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 10), breadM);
+        b.position.set(x, y + 0.04, z); ramadanGroup.add(b);
+      } else if (kind === 2) {
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.1, 8), soupM);
+        bowl.position.set(x, y + 0.07, z); ramadanGroup.add(bowl);
+        const top2 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 8), new THREE.MeshLambertMaterial({ color: 0xd9c79a }));
+        top2.position.set(x, y + 0.12, z); ramadanGroup.add(top2);
+      } else if (kind === 3) {
+        const g2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.17, 7), juiceM);
+        g2.position.set(x, y + 0.11, z); ramadanGroup.add(g2);
+      }
+    };
+    for (let t2 = 0; t2 < 2; t2++) {
+      const tz2 = cz + 12 + t2 * 12;
+      const tx2 = cx - 2.6;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 9), tblWood);
+      top.position.set(tx2, 0.72, tz2); ramadanGroup.add(top);
+      const cl = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.05, 9.2), cloth);
+      cl.position.set(tx2, 0.8, tz2); ramadanGroup.add(cl);
+      for (const lz2 of [tz2 - 3.6, tz2 + 3.6]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.66, 0.16), tblWood);
+        leg.position.set(tx2, 0.33, lz2); ramadanGroup.add(leg);
+      }
+      addCollider(tx2, tz2, 1.7, 9);
+      for (let q2 = 0; q2 < 6; q2++) {
+        const pz2 = tz2 - 3.4 + q2 * 1.36;
+        dish(tx2 - 0.4, 0.82, pz2, (q2 + t2) % 4);
+        dish(tx2 + 0.4, 0.82, pz2 + 0.35, (q2 + t2 + 2) % 4);
+        seated(tx2 - 1.15, pz2, clothes[(q2 + t2) % clothes.length], (q2 % 3) === 0, 1);
+        seated(tx2 + 1.15, pz2 + 0.3, clothes[(q2 + t2 + 3) % clothes.length], (q2 % 3) === 1, -1);
+      }
+    }
+    /* v17.12: مدفع الإفطار على جنب الشارع */
     const dark = new THREE.MeshLambertMaterial({ color: 0x3b3f45 });
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.5, 8), new THREE.MeshLambertMaterial({ color: 0x6b5a3e }));
-    base.position.set(cx - 9, 0.25, cz + 19); ramadanGroup.add(base);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 2.6, 8), dark);
-    barrel.position.set(cx - 9, 1.15, cz + 19); barrel.rotation.z = Math.PI / 2.6; ramadanGroup.add(barrel);
-    cannonAt = { x: cx - 9, y: 1.6, z: cz + 19 };
+    const cbase = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 0.45, 8), new THREE.MeshLambertMaterial({ color: 0x6b5a3e }));
+    cbase.position.set(cx + 3.2, 0.22, cz + 16); ramadanGroup.add(cbase);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 2.4, 8), dark);
+    barrel.position.set(cx + 3.2, 1.0, cz + 16); barrel.rotation.z = Math.PI / 2.8; ramadanGroup.add(barrel);
+    addCollider(cx + 3.2, cz + 16, 2.2, 2.2);
+    cannonAt = { x: cx + 3.2, y: 1.4, z: cz + 16 };
   }
   ramadanGroup.visible = !!ramadan;
 }
@@ -2899,6 +3031,7 @@ function rollDay() {
     else { toast('رمضان يوم ' + ar(ramadanDay), 2400); }
     updateFastHud();
   }
+  if (eidDay) { eidDay = false; save.eidDay = false; save.eidPrayed = false; }
   if (billsDue > 0) score(-5, 'المسؤولية', 'فاتورة اليوم اللي فات لسه متدفعتش — خصم ' + ar(5));
   billsDue = 20;
   updateMoneyHud();
@@ -2943,7 +3076,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.10', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.13', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2951,7 +3084,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.10', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.13', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
@@ -2964,7 +3097,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.10', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.13', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -6946,6 +7079,9 @@ window.__game = {
   ramadanVisible: () => (ramadanGroup ? ramadanGroup.visible : null),
   takeEidiya: () => takeEidiya(),
   eidMorning: () => eidMorning(),
+  eidPrayer: () => eidPrayer(),
+  openCustoms: () => openCustoms(),
+  showCustom: (i) => showCustom(i),
   setRamadan: (v) => setRamadan(v),
   iftarNow: () => iftarNow(),
   get mode() { return mode; },
@@ -8270,6 +8406,45 @@ const ADULT_MISSIONS = [
 "pts": 3
 },
 {
+"id": "ramadan_iftar",
+"cat": "مناسبات مصرية",
+"title": "الفطار في رمضان",
+"goal": "أفطر مع أهلي والجار",
+"q": "المغرب أذّن في رمضان. أول حاجة تعملها؟",
+"a": [
+{"t": "أفطر مع أهلي وأعزم الجار","ok": 1,"fb": "الفطار مع الأهل والجار ليه طعم تاني."},
+{"t": "آكل لوحدي في أوضتي","ok": 0,"fb": "رمضان شهر الرحمة — الأكل معاهم أحلى."},
+{"t": "أكمل لعب برّه لحد ما يجي العشا","ok": 0,"fb": "الدنيا بتقف لحظة الأذان — ده وقته."}
+],
+"pts": 3
+},
+{
+"id": "ramadan_neighbor",
+"cat": "مناسبات مصرية",
+"title": "الجار في رمضان",
+"goal": "أبعت طبق فطار للجار",
+"q": "طبخت أمك حاجة حلوة على الفطار. تعمل إيه؟",
+"a": [
+{"t": "أبعت طبق للجار اللي جنبنا","ok": 1,"fb": "الطبق اللي بيتبعت للجار بيقرّب القلوب."},
+{"t": "أكلها كلها لوحدي","ok": 0,"fb": "اللي بيدّي بيلاقي بركة."},
+{"t": "أخبيها لحد بكرة","ok": 0,"fb": "الطبق اللي بيتبعت في وقته بيفرّح."}
+],
+"pts": 3
+},
+{
+"id": "eid_eidiya",
+"cat": "مناسبات مصرية",
+"title": "العيدية",
+"goal": "أخد العيدية من الكبير وأشكره",
+"q": "جدو مدّ إيده بالعيدية يوم العيد. تعمل إيه؟",
+"a": [
+{"t": "أخدها باليمين وأقول له شكرًا وكل سنة وانت طيب","ok": 1,"fb": "الأدب مع الكبير بيجرّب المحبة."},
+{"t": "أخدها وأجري من غير كلام","ok": 0,"fb": "كلمة شكر واحدة بتفرّح جدو أكتر من أي حاجة."},
+{"t": "أرفضها وأقول مش عايز","ok": 0,"fb": "قبول الهدية ولو صغيرة بيجرّب المحبة."}
+],
+"pts": 3
+},
+{
 "id": "azaa",
 "cat": "مناسبات مصرية",
 "title": "العزاء",
@@ -8719,12 +8894,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.10', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.13', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.10', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.13', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -8846,6 +9021,9 @@ function openRail() {
       <button class="rBtn" onclick="__game.railCabPick()">وضع سواقة القطر</button>
       <button class="rBtn" onclick="__game.openEgypt()">معالم مصر</button>
       <button class="rBtn" onclick="__game.eidMelody()">لحن العيد</button>
+      ${ramadan ? '<button class="rBtn" onclick="__game.openCustoms()">عادات رمضان في مصر</button>' : ''}
+      ${(eidDay && !ramadan) ? '<button class="rBtn" onclick="__game.openCustoms()">عادات العيد في مصر</button>' : ''}
+      ${eidDay ? `<button class="rBtn gold" onclick="__game.eidPrayer()">صلاة العيد في الساحة</button>` : ''}
     `);
   });
 }
