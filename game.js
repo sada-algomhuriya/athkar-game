@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.6.1';
+import * as THREE from './vendor/three.module.min.js?v=17.7';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -513,6 +513,16 @@ house(HOME.x, HOME.z, 0, 0xf7efe0, 0xb4553f, { doorColor: 0xc9a227, flat: true }
 (function buildRoof() {
   const rx = HOME.x, rz = HOME.z, ry = 4.32;
   box(solidParts, 0xcdb894, rx, ry, rz, 5.4, 0.08, 5.4);              /* بلاط السطح */
+  /* v17.7: هليكوبتر واقفة على سطح البيت */
+  try {
+    const roofHeli = buildHeli();
+    roofHeli.scale.setScalar(0.78);
+    roofHeli.position.set(rx + 1.35, ry + 1.02, rz + 1.35);
+    roofHeli.rotation.y = -0.7;
+    world.add(roofHeli);
+    box(solidParts, 0x6f7b86, rx + 1.35, ry + 0.03, rz + 1.35, 2.6, 0.05, 2.6);  /* مربع الهبوط */
+    window.__roofHeli = roofHeli;
+  } catch (e) {}
   box(solidParts, 0x8f9aa6, rx + 1.9, ry + 0.85, rz - 2.0, 1.4, 1.5, 1.4);
   cyl(solidParts, 0x76818d, rx + 1.9, ry + 1.7, rz - 2.0, 0.72, 0.2);
   box(solidParts, 0xa4613c, rx - 2.1, ry + 0.3, rz - 1.9, 0.7, 0.6, 0.7);
@@ -1031,6 +1041,19 @@ const homeArrow = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 4), mat(0xf2d4
 homeArrow.position.set(HOME.x, 8.6, HOME.doorZ + 0.2);
 homeArrow.rotation.x = Math.PI;
 world.add(homeArrow);
+try {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 160;
+  const q = cv.getContext('2d');
+  q.fillStyle = 'rgba(18,33,46,.92)'; q.fillRect(0, 0, 512, 160);
+  q.strokeStyle = '#ffd75e'; q.lineWidth = 8; q.strokeRect(6, 6, 500, 148);
+  q.fillStyle = '#ffd75e'; q.textAlign = 'center'; q.textBaseline = 'middle';
+  q.font = 'bold 84px "Noto Naskh Arabic", system-ui, sans-serif';
+  q.fillText('بيتك', 256, 84);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+  const lbl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.06), new THREE.MeshBasicMaterial({ map: tx, transparent: true }));
+  lbl.position.set(HOME.x, 9.6, HOME.doorZ + 0.2);
+  world.add(lbl); window.__homeLabel = lbl;
+} catch (e) {}
 
 /* ---------- v16.9.8: أصص زرع على الرصيف (تفاصيل من غير عوائق) ---------- */
 (function streetPlanters() {
@@ -2710,7 +2733,7 @@ function setGender(g, quiet) {
 }
 
 /* الفلوس: محفظة + فواتير */
-let wallet = (save && typeof save.wallet === 'number') ? save.wallet : 40;
+let wallet = (save && typeof save.wallet === 'number') ? save.wallet : 120;   /* v17.7: بداية تكفي رحلة طيران قصيرة */
 let billsDue = (save && typeof save.billsDue === 'number') ? save.billsDue : 0;
 function saveMoney() { save.wallet = wallet; save.billsDue = billsDue; persist(); }
 function updateMoneyHud() {
@@ -2808,7 +2831,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.6.1', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.7', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -2816,7 +2839,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.6.1', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.7', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
@@ -2829,7 +2852,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.6.1', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.7', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -3170,6 +3193,18 @@ function placeToastSafe() {
     const r = e.getBoundingClientRect();
     return (r.width < 2 || r.height < 2) ? null : r;
   };
+  /* v17.7: في مشهد المحافظة التوست تحت شريط المحافظة مباشرة — مش فوق العنوان */
+  const rhEl = document.getElementById('railHud');
+  if (rhEl && !rhEl.classList.contains('hidden') && getComputedStyle(rhEl).display !== 'none') {
+    const rr = rhEl.getBoundingClientRect();
+    if (rr.height > 4) {
+      el.toast.style.maxWidth = Math.min(320, vw - 24) + 'px';
+      el.toast.style.left = Math.round(vw / 2) + 'px';
+      el.toast.style.top = 'auto';
+      el.toast.style.bottom = '170px';   /* تحت خالص: مش على العنوان ولا على اللافتة */
+      return;
+    }
+  }
   /* المناطق المحجوزة للهود: بندبرها دايماً حتى لو لسه مش ظاهرة، عشان التوست ميتحطش فوقها
      بعدين تظهر فوقه. الأعمدة دي ثابتة في اللعبة (يمين: كارت الحياة + الخريطة، شمال: شريط الأماكن) */
   const reserved = [
@@ -3987,7 +4022,7 @@ function setRoomView(v, glide) {
     missionEvent('roof');
     if (el.homeActs) el.homeActs.classList.add('hidden');
     roomAvatar.visible = false;
-    setAction('انزل جوه', () => setRoomView('living'));
+    setAction('اركب الهليكوبتر 🚁', () => airPick('heli'));
     beep(620, 0.08, 'sine', 0.08);
     return;
   }
@@ -4007,7 +4042,8 @@ function setRoomView(v, glide) {
   const av = ROOM_AVATAR[v] || [0, 0];
   roomAvatar.position.set(av[0], v === 'bath' ? -40 : 0, av[1]);
   roomAvatar.rotation.y = v === 'bedroom' ? Math.PI - 0.15 : Math.PI + 0.1;
-  setAction(v === 'living' ? 'اطلع السطح' : null, v === 'living' ? () => setRoomView('roof') : null);
+  if (v === 'living') setAction('اطلع السطح', () => setRoomView('roof'));
+  else setAction(null);
   renderHomeActs(v);
   beep(760, 0.07, 'sine', 0.07);
 }
@@ -4702,6 +4738,7 @@ function answer(btn, chosenId, correctId) {
     btn.classList.add('right');
     [...el.qOptions.children].forEach((c) => { c.disabled = true; });
     points += 10;
+    try { addMoney(3); } catch (e) {}
     quizState.correct++;
     updateHud();
     missionEvent('quiz');
@@ -5329,6 +5366,8 @@ function showValueCard(m) {
 }
 
 function updatePrompts(p, slow) {
+  /* v17.7: جوه البيت/السطح الزرار بيتحكم فيه setRoomView — البرومبتات بره بس */
+  if (mode === 'room') return;
   if (cardOpen || mode === 'paused' || mode === 'prayer' || mode === 'room') return;
   if (onb.active) {
     if (onb.step === 1) { if (actionFn) setAction(null); return; }
@@ -5423,6 +5462,9 @@ function updatePrompts(p, slow) {
 
 function updateRoom() {
   const t = performance.now() / 1000;
+  /* v17.7: زرار السطح/الهليكوبتر ما يتشالش من تحت إيد اللاعب */
+  if (roomView === 'roof' && el.actionBtn.classList.contains('hidden')) setAction('اركب الهليكوبتر 🚁', () => airPick('heli'));
+  else if (roomView === 'living' && el.actionBtn.classList.contains('hidden')) setAction('اطلع السطح', () => setRoomView('roof'));
   const glow = roomGroup.userData.wardrobe.userData.glow;
   glow.scale.setScalar(1 + Math.sin(t * 2.4) * 0.06);
   glow.material.emissiveIntensity = 0.9 + Math.sin(t * 2.4) * 0.35;
@@ -6518,8 +6560,9 @@ function frameBody() {
   if (mode === 'room' && roomView === 'roof') {
     const t2 = performance.now() / 1000;
     const a2 = Math.sin(t2 * 0.07) * 0.45;
-    roofCam.position.set(HOME.x + 0.5 + Math.sin(a2) * 1.1, 6.5, HOME.z + 2.5 + Math.cos(a2) * 0.25);
-    roofCam.lookAt(0, 6.4, 0);
+    roofCam.position.set(HOME.x - 7.2 + Math.sin(a2) * 0.5, 9.4, HOME.z - 6.4 + Math.cos(a2) * 0.3);
+    if (window.__roofHeli) roofCam.lookAt(window.__roofHeli.position.x, window.__roofHeli.position.y + 0.3, window.__roofHeli.position.z);
+    else roofCam.lookAt(0, 6.4, 0);
     renderer.render(world, roofCam);
   } else if (mode === 'room') {
     renderer.render(room, roomCam);
@@ -8522,12 +8565,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.6.1', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.7', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.6.1', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.7', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -8644,6 +8687,8 @@ function openRail() {
         <span>معالم اكتشفتها: <b>${govTotalFound() ? ar(govTotalFound()) + ' من ' + ar(total) : 'ولا معلم'}</b></span></div>
       </div>
       <button class="rBtn gold" onclick="__game.railGovList()">شباك التذاكر — احجز تذكرة</button>
+      <button class="rBtn" onclick="__game.airPick('plane')">✈️ سافر بالطيارة (مطار → مطار)</button>
+      <button class="rBtn" onclick="__game.airPick('heli')">🚁 سافر بالهليكوبتر (تنزل في أي مكان)</button>
       <button class="rBtn" onclick="__game.railCabPick()">وضع سواقة القطر</button>
       <button class="rBtn" onclick="__game.openEgypt()">معالم مصر</button>
     `);
@@ -9048,6 +9093,7 @@ function buildZone(g) {
   box(zGlow, 0x7fb0e0, c.x, 4.3, c.z + 43.2, 8, 1.1, 0.3);
   addCollider(c.x, c.z + 40, 12, 6);
   zone.home = { x: c.x, z: c.z };
+  try { zone.air = zoneAirport(g, c); } catch (e) { console.warn('air-fail', e && e.message); }
   const n = g.landmarks.length;
   g.landmarks.forEach((lm, k) => {
     let lx, lz;
@@ -9209,6 +9255,103 @@ function openEgypt() {
 }
 
 /* ---------- وضع سواقة القطر ---------- */
+/* ---------- v17.7: مطارات + تذاكر طيران + هليكوبتر ---------- */
+const AIRLINES = ['مصر للطيران', 'فلاي إن', 'النيل للطيران', 'إير كايرو', 'المصرية العالمية'];
+function airportName(g) {
+  if (!g) return 'مطار';
+  if (g.airport) return g.airport;             /* مطار حقيقي موجود */
+  return 'مهبط ' + g.name;                      /* مفيش مطار حقيقي: مهبط صغير */
+}
+function airSign(text, x, y, z) {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 224;
+  const q = cv.getContext('2d');
+  q.fillStyle = '#12212e'; q.fillRect(0, 0, 1024, 224);
+  q.strokeStyle = '#ffd75e'; q.lineWidth = 10; q.strokeRect(8, 8, 1008, 208);
+  q.fillStyle = '#ffd75e'; q.textAlign = 'center'; q.textBaseline = 'middle';
+  q.font = 'bold 92px "Noto Naskh Arabic", system-ui, sans-serif';
+  q.fillText(text, 512, 116);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(13, 2.8), new THREE.MeshBasicMaterial({ map: tex }));
+  m.position.set(x, y, z); world.add(m);
+  return m;
+}
+function zoneAirport(g, c) {
+  const ax = c.x - 26, az = c.z + 95;
+  box(zSolid, 0x4a4a52, ax, 0.08, az, 36, 0.05, 7.2);            /* المدرج */
+  for (let k = -3; k <= 3; k++) box(zSolid, 0xf2f2f2, ax + k * 5, 0.13, az, 0.5, 0.03, 6.4);
+  box(zSolid, 0xf0efe8, ax - 15, 5, az + 9, 3.4, 10, 3.4);        /* برج المراقبة */
+  box(zGlow, 0x9fd8ff, ax - 15, 10.6, az + 9, 4.2, 1.6, 4.2);
+  box(zSolid, 0xe9e3d2, ax + 8, 2.2, az + 9, 11, 4.4, 5);         /* مبنى الركاب */
+  box(zSolid, 0xb8b2a2, ax + 8, 4.5, az + 9, 12, 0.4, 6);
+  /* شبابيك وباب المبنى على الجهة اللي اللاعب جاي منها */
+  for (let w2 = -2; w2 <= 2; w2++) box(zGlow, 0xbfe6ff, ax + 8 + w2 * 2, 2.9, az + 6.42, 1.5, 1.1, 0.1);
+  box(zSolid, 0x3f5f8f, ax + 8, 1.2, az + 6.4, 2.2, 2.4, 0.14);   /* الباب */
+  box(zSolid, 0xd94f4f, ax + 4.2, 3.9, az + 6.35, 2.6, 0.5, 0.12); /* لافتة حمرا صغيرة */
+  const nm = airportName(g);
+  try {
+    const sg = airSign(nm, ax + 8, 6.6, az + 6.2);
+    sg.rotation.y = Math.PI;                                       /* اللافتة تبان للاعب الجاي */
+  } catch (e) {}
+  addCollider(ax - 15, az + 9, 3.4, 3.4); addCollider(ax + 8, az + 9, 11, 5);
+  return { x: ax + 8, z: az + 14, name: nm };
+}
+function airPick(kind) {
+  if (!GOVS) { loadGovs().then(() => airPick(kind)); return; }
+  const heli = kind === 'heli';
+  let html = `<div class="rHead"><button class="rBack" onclick="__game.openRail()">رجوع</button><h2>${heli ? '🚁 هليكوبتر' : '✈️ طيران'}</h2></div>
+    <div class="rCard"><div class="rLine">${heli
+      ? 'الهليكوبتر بتطلع من سطح بيتك وتنزّلك في أي محافظة، وتنزل في أي مكان مش لازم مطار.'
+      : 'الطيارة بتسافر من مطار لمطار بس. تذكرة بفلوس، والطيارة بتنزل في المطار.'}</div>
+      <div class="rStats"><span>معاك: <b>${ar(wallet)} جنيه</b></span><span>من: <b>${GOV_BY_ID[railHome()] ? GOV_BY_ID[railHome()].name : 'سلام سيتي'}</b></span></div></div>`;
+  GOVS.forEach((g) => {
+    const hops = Math.max(1, (routeBetween(railHome(), g.id) || [0, 0]).length - 1);
+    const price = heli ? 25 : 18 + hops * 8;
+    const poor = wallet < price;
+    html += `<button class="rRow${poor ? ' poor' : ''}" ${poor ? 'disabled' : ''} onclick="__game.airTravel('${g.id}','${kind}')">
+      <span class="rRowN">${heli ? '🚁' : '✈️'} ${g.name}</span>
+      <span class="rRowC">${heli ? 'هليكوبتر' : airportName(g)} · ${ar(price)} جنيه${poor ? ' — مش معاك' : ''}</span></button>`;
+  });
+  railOpen(html);
+}
+function airTravel(id, kind) {
+  if (!GOVS) { loadGovs().then(() => airTravel('' + id + '', kind)); return; }
+  const g = GOV_BY_ID[id];
+  if (!g) return;
+  const heli = kind === 'heli';
+  const hops = Math.max(1, (routeBetween(railHome(), id) || [0, 0]).length - 1);
+  const price = heli ? 25 : 18 + hops * 8;
+  if (wallet < price) { toast((heli ? 'الهليكوبتر' : 'التذكرة') + ' بـ ' + ar(price) + ' جنيه — فلوسك مش كفاية', 2600); return; }
+  wallet -= price; try { saveMoney(); } catch (e) {} updateMoneyHud();
+  const airline = AIRLINES[(hops + id.length) % AIRLINES.length];
+  railOpen(`
+    <div class="rHead"><h2>${heli ? 'في الجو' : 'على المدرج'}</h2></div>
+    <div class="rAir ${heli ? 'heli' : 'plane'}"><div class="rSky"></div><i class="rCraft">${heli ? '🚁' : '✈️'}</i></div>
+    <div class="rCard">
+      <div class="rLine">${heli ? 'طالع من سطح البيت' : 'الطيارة بتقلع من ' + airportName(GOV_BY_ID[railHome()] || g)} — <b>${airline}</b></div>
+      <div class="rTo">رايحين: <b>${g.name}</b> ${heli ? '(هننزل في أي مكان)' : '— ' + airportName(g)}</div>
+      <div class="rStats"><span>المدة: <b>${ar(heli ? 12 : 35 + hops * 8)} دقيقة</b></span><span>دفعت: <b>${ar(price)} جنيه</b></span></div>
+    </div>
+  `);
+  setTimeout(() => { airArrive(id, heli); }, heli ? 3200 : 4000);
+}
+function airArrive(id, heli) {
+  const g = GOV_BY_ID[id];
+  if (!g) return;
+  buildZone(g);
+  railClose();
+  const st = railState();
+  st.at = id; persist();
+  const zone = RAIL.zones[id];
+  RAIL.cur = id;
+  if (!heli && zone.air) setPlayerPos(zone.air.x, zone.air.z - 34, 0);
+  else setPlayerPos(zone.cx + (heli ? -12 : 0), zone.cz + (heli ? 14 : 0), heli ? 0 : Math.PI);
+  try { world.fog.color.set(g.sky); world.fog.near = 70; world.fog.far = 220; } catch (e) {}
+  updateRailHud();
+  try { if (__game.camSnap) __game.camSnap(); } catch (e) {}
+  const first = st.visited.indexOf(id) < 0;
+  if (first) { st.visited.push(id); points += 5; persist(); updateHud(); }
+  toast((heli ? 'هبطت في ' : 'وصلت مطار ') + g.name + (first ? ' — خدت ٥ نقاط' : ''), 2400);
+}
 function roadPick(id) {
   if (!GOVS) { loadGovs().then(() => roadPick('' + id + '')); return; }
   const g = GOV_BY_ID[id];
@@ -9358,6 +9501,7 @@ Object.assign(window.__game, {
   openRail, railClose, railGovList, railTicket, railPlatform, railTravel, openEgypt,
   railCabPick, railCab, railCabEnd, cabThrottle, cabBrake, cabHorn, leaveZone, railGetOff, railNext,
   routeBetween, railLines: () => LINES, railBuy, ticketPrice, roadPick, roadTravel, roadFuel, roadNext,
+  airPick, airTravel, airportName,
   railState: () => { const s = railState(); return { visited: [...s.visited], found: [...s.found], govs: GOVS ? GOVS.length : 0, landmarks: allLandmarks(), cur: RAIL.cur }; },
   avatarTo: (x, z) => { setPlayerPos(x, z); return [avatar.position.x, avatar.position.z]; },
   railWhere: () => (RAIL.cur ? { gov: RAIL.cur, zone: RAIL.zones[RAIL.cur] ? { cx: RAIL.zones[RAIL.cur].cx, cz: RAIL.zones[RAIL.cur].cz } : null } : null),

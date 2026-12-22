@@ -115,7 +115,9 @@
     "مدينة نصر",
     "الزمالك"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار القاهرة الدولي",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "giza",
@@ -200,7 +202,9 @@
     "العياط",
     "الواحات البحرية"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار سفنكس الدولي",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "alex",
@@ -333,7 +337,9 @@
     "برج العرب",
     "الدخيلة"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار الإسكندرية الدولي",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "daqahliya",
@@ -406,7 +412,9 @@
     "بلقاس",
     "شربين"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "sharqia",
@@ -509,7 +517,9 @@
     "أبو حماد",
     "ديرب نجم"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "qalyubia",
@@ -576,7 +586,9 @@
     "طوخ",
     "الخانكة"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "kafrelsheikh",
@@ -655,7 +667,9 @@
     "قلين",
     "سيدي سالم"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "gharbia",
@@ -722,7 +736,9 @@
     "السنطة",
     "بسيون"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "monufia",
@@ -789,7 +805,9 @@
     "الباجور",
     "تلا"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "beheira",
@@ -868,7 +886,9 @@
     "إيتاي البارود",
     "أبو حمص"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "damietta",
@@ -911,7 +931,9 @@
     "الزرقا",
     "كفر البطيخ"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "portsaid",
@@ -972,7 +994,9 @@
     "الشرق",
     "الضواحي"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار بورسعيد",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "ismailia",
@@ -1033,7 +1057,9 @@
     "القنطرة شرق",
     "التل الكبير"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار فايد",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "suez",
@@ -1094,7 +1120,9 @@
     "الجناين",
     "السويس الجديدة"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "northsinai",
@@ -1155,7 +1183,9 @@
     "الحسنة",
     "نخل"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار العريش الدولي",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "southsinai",
@@ -1210,7 +1240,9 @@
     "سانت كاترين",
     "أبو رديس"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار شرم الشيخ الدولي",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "redsea",
@@ -1265,7 +1297,9 @@
     "رأس غارب",
     "الشلاتين"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار الغردقة الدولي",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "matrouh",
@@ -1332,7 +1366,9 @@
     "الضبعة",
     "سيدي براني"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار مرسى مطروح الدولي",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "newvalley",
@@ -1411,7 +1447,9 @@
     "بلاط",
     "الخارجة"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار الخارجة",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "asyut",
@@ -1514,7 +1552,9 @@
     "أبو تيج",
     "القوصية"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار أسيوط الدولي",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "sohag",
@@ -1587,7 +1627,9 @@
     "أخميم",
     "البلينا"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار سوهاج الدولي",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "minya",
@@ -1648,7 +1690,9 @@
     "مغاغة",
     "أبو قرقاص"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "benisuef",
@@ -1721,7 +1765,9 @@
     "ببا",
     "الفشن"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "fayoum",
@@ -1794,7 +1840,9 @@
     "أبشواي",
     "يوسف الصديق"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "qena",
@@ -1849,7 +1897,9 @@
     "أرمنت",
     "دشنا"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": null,
+   "airportSrc": null
   },
   {
    "id": "luxor",
@@ -1916,7 +1966,9 @@
     "القرنة",
     "طيبة"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار الأقصر الدولي",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   },
   {
    "id": "aswan",
@@ -2001,7 +2053,9 @@
     "نصر النوبة",
     "أبو سمبل"
    ],
-   "verified": 2
+   "verified": 2,
+   "airport": "مطار أسوان الدولي",
+   "airportSrc": "https://ar.wikipedia.org/wiki/%D9%82%D8%A7%D8%A6%D9%85%D8%A9_%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA_%D9%85%D8%B5%D8%B1"
   }
  ]
 }

@@ -602,6 +602,8 @@ body.panelOn #toast{z-index:96}
   font-family:inherit;color:#f2eedd;text-align:right}
 .rRow.ro{background:rgba(255,255,255,.03)}
 .rRowN{font-size:16px;font-weight:800;color:#ffe9a8}
+.rRow.poor{opacity:.5;filter:grayscale(.6)}
+.rRow.poor .rRowC{color:#ffb3b3}
 .rRowC{font-size:12px;color:#bfe3cf}
 .ticket{background:linear-gradient(180deg,#fff8e2,#f3e6c4);border-radius:16px;padding:14px;color:#3a2506;
   border:1px dashed #a9761f;display:flex;flex-direction:column;gap:6px}
@@ -615,6 +617,12 @@ body.panelOn #toast{z-index:96}
   position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
 .rTrainIcon{position:absolute;top:50%;transform:translateY(-50%);font-size:30px;left:-40px;animation:rTrainIn 2.6s ease-out forwards}
 @keyframes rTrainIn{to{left:calc(100% - 44px)}}
+.rAir{height:130px;border-radius:14px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,#7fb6e0 0 58%,#8fbf6a 58% 100%)}
+.rAir.heli{background:linear-gradient(180deg,#8fc6ee 0 62%,#c9b98f 62% 100%)}
+.rAir .rSky{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 18px,transparent 18px 70px);animation:rMove .7s linear infinite}
+.rAir .rCraft{position:absolute;left:18px;bottom:26%;font-size:34px;animation:rFly 3.4s ease-in-out infinite}
+@keyframes rFly{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+.rTo{font-size:15px;margin-top:6px}
 .rTravel{height:110px;border-radius:14px;overflow:hidden;position:relative;background:linear-gradient(180deg,#8fc6ee 0 45%,#6aa86a 45% 100%)}
 .rTravel.road.farm{background:linear-gradient(180deg,#9ec8e8 0 42%,#6aa84f 42% 100%)}
 .rTravel.road.desert{background:linear-gradient(180deg,#a8d0ea 0 42%,#d9c08a 42% 100%)}
@@ -689,7 +697,7 @@ body.zoneOn #miniMapWrap,body.zoneOn #litterBtn,body.zoneOn #placeBar,body.zoneO
     <div class="pill" id="clockPill" data-hud="clock"><span class="ico">🕐</span><span id="clockText" class="num" data-hud="clockText"><bdi>٤:٢٥ م</bdi></span></div>
     <div class="pill" id="moneyPill" data-hud="money"><span class="ico">💰</span><span class="num" id="moneyVal" data-hud="moneyVal"><bdi>٠ جنيه</bdi></span></div>
     <div class="pill" id="hasanatPill" data-hud="hasanat"><span class="ico">♥</span><span class="num" id="hasanatVal" data-hud="hasanatVal"><bdi>0</bdi></span></div>
-    <div class="pill" id="missionPill" data-hud="missionPill"><span class="ico">📋</span><span class="num" id="missionBadge" data-hud="missionBadge"><bdi>٠/٨</bdi></span></div>
+    <div class="pill" id="missionPill" data-hud="missionPill"><span class="ico">📋</span><span class="lbl">مهام</span><span class="num" id="missionBadge" data-hud="missionBadge"><bdi>٠/٨</bdi></span></div>
     <div class="pill" id="fastPill" style="display:none" data-hud="fast"><span class="ico">صايم</span></div>
     <div class="pill" id="prayerPill" style="display:none" data-hud="prayer"><span class="ico">🕌</span><span class="lbl">الصلاة بعد</span><span class="num" id="prayerLeft" data-hud="prayerLeft"><bdi>-</bdi></span></div>
   </div>
@@ -1035,6 +1043,6 @@ body.zoneOn #miniMapWrap,body.zoneOn #litterBtn,body.zoneOn #placeBar,body.zoneO
 <div id="fade" data-hud="ignore"></div>
 <div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.6.1"></script>
+<script type="module" src="game.js?v=17.7"></script>
 </body>
 </html>
