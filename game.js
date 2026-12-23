@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.13';
+import * as THREE from './vendor/three.module.min.js?v=17.14';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2746,7 +2746,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.13', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.14', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3076,7 +3076,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.13', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.14', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3084,7 +3084,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.13', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.14', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
@@ -3097,7 +3097,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.13', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.14', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -7081,6 +7081,9 @@ window.__game = {
   eidMorning: () => eidMorning(),
   eidPrayer: () => eidPrayer(),
   openCustoms: () => openCustoms(),
+  takbirToggle: () => takbirToggle(),
+  takbirStop: () => takbirStop(),
+  setEidDay: (v) => { eidDay = !!v; save.eidDay = !!v; persist(); return eidDay; },
   showCustom: (i) => showCustom(i),
   setRamadan: (v) => setRamadan(v),
   iftarNow: () => iftarNow(),
@@ -8894,12 +8897,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.13', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.14', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.13', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.14', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -8999,10 +9002,38 @@ function railOpen(html) {
   box.scrollTop = 0;
 }
 function railClose() {
+  if (typeof takbirStop === 'function') takbirStop();
   const box = document.getElementById('rail');
   if (box) box.classList.add('hidden');
   RAIL.busy = false;
 }
+/* ===== v17.14 — تكبيرات العيد (بلوك معزول: عشان تشيله امسح البلوك ده + سطر الزرار في openRail + ملف takbir-eid.ogg) =====
+   المصدر: https://freesound.org/people/sounds_from_palestine/sounds/811867/
+   الرخصة: CC0 1.0 — استخدام تجاري بدون إسناد.
+   الملف: تسجيل ميداني لتكبيرات العيد (طولكرم، فلسطين) معالج لمونو OGG ≈ −16 LUFS من نسخة الـHQ preview (mp3) بتاعة فري ساوند، مش من الـWAV الأصلي.
+   مش بيشتغل لوحده: بيتحمّل ويتشغّل بس لما اللاعب يدوس، ويقف لما يقفل المحطة. */
+let takbirAudio = null;
+function takbirToggle() {
+  const b = document.getElementById('takbirBtn');
+  if (takbirAudio && !takbirAudio.paused) {
+    takbirAudio.pause();
+    if (b) b.textContent = 'تكبيرات العيد — تشغيل';
+    return 'stopped';
+  }
+  if (!takbirAudio) {
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.14');
+    takbirAudio.preload = 'none';
+    takbirAudio.loop = true;
+  }
+  takbirAudio.play().then(() => { if (b) b.textContent = 'تكبيرات العيد — إيقاف'; }).catch(() => toast('مش قادر أشغّل الصوت', 2500));
+  return 'playing';
+}
+function takbirStop() {
+  if (takbirAudio && !takbirAudio.paused) takbirAudio.pause();
+  const b = document.getElementById('takbirBtn');
+  if (b) b.textContent = 'تكبيرات العيد — تشغيل';
+}
+/* ===== نهاية بلوك التكبيرات ===== */
 function openRail() {
   initAudio();
   loadGovs().then(() => {
@@ -9017,12 +9048,13 @@ function openRail() {
       </div>
       <button class="rBtn gold" onclick="__game.railGovList()">شباك التذاكر — احجز تذكرة</button>
       <button class="rBtn" onclick="__game.airPick('plane')">✈️ سافر بالطيارة (مطار → مطار)</button>
-      <button class="rBtn" onclick="__game.airPick('heli')">🚁 سافر بالهليكوبتر (تنزل في أي مكان)</button>
+      <button class="rBtn" onclick="__game.airPick('heli')">سافر بالهليكوبتر (تنزل في أي مكان)</button>
       <button class="rBtn" onclick="__game.railCabPick()">وضع سواقة القطر</button>
       <button class="rBtn" onclick="__game.openEgypt()">معالم مصر</button>
       <button class="rBtn" onclick="__game.eidMelody()">لحن العيد</button>
       ${ramadan ? '<button class="rBtn" onclick="__game.openCustoms()">عادات رمضان في مصر</button>' : ''}
       ${(eidDay && !ramadan) ? '<button class="rBtn" onclick="__game.openCustoms()">عادات العيد في مصر</button>' : ''}
+      ${(eidDay && !ramadan) ? `<button class="rBtn" id="takbirBtn" onclick="__game.takbirToggle()">تكبيرات العيد — تشغيل</button><div style="text-align:center;color:#9fb0c8;font-size:15px;margin:-2px 0 12px">تسجيل تكبيرات العيد</div>` : ''}
       ${eidDay ? `<button class="rBtn gold" onclick="__game.eidPrayer()">صلاة العيد في الساحة</button>` : ''}
     `);
   });
