@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.15';
+import * as THREE from './vendor/three.module.min.js?v=17.16';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2568,31 +2568,69 @@ function updateMissionMarker(dt) {
 /* واجهة المهمات */
 
 /* ===== v17.15 — مهمة الصبح: سلسلة يومي بتعلّم أذكار الصبح (بلوك معزول) ===== */
-const MORNING_STEPS = [
-  { card: 'wake',       where: 'أوضتك',  mark: 'أوضتك',
-    hint: 'روح أوضتك وقول دعاء الاستيقاظ',   hintF: 'روحي أوضتك وقولي دعاء الاستيقاظ' },
-  { card: 'toilet-in',  where: 'الحمام', mark: 'الحمام',
-    hint: 'روح الحمام وقول دعاء الدخول',     hintF: 'روحي الحمام وقولي دعاء الدخول' },
-  { card: 'wudu',       where: 'الحمام', mark: 'الحمام',
-    hint: 'اتوضا وقول دعاء الوضوء',          hintF: 'اتوضي وقولي دعاء الوضوء' },
-  { card: 'mosque-in',  where: 'الجامع', mark: 'الجامع',
-    hint: 'روح الجامع وقول دعاء الدخول',     hintF: 'روحي الجامع وقولي دعاء الدخول' },
-  { card: 'home-salam', where: 'البيت',  mark: 'البيت',
-    hint: 'ارجع البيت وقول «سلام البيت»',    hintF: 'ارجعي البيت وقولي «سلام البيت»' },
-];
-function mHint(st) { return (isGirl() && st.hintF) ? st.hintF : st.hint; }
+/* v17.16: المهام بقت من ملف بيانات missions.json — مش من كود.
+   عشان تضيف مهمة: ضيف عنصر في الملف، مفيش حاجة هنا بتتغير. */
+const MISSIONS_FALLBACK = [{ id: 'morning', title: 'مهمة الصبح', steps: [
+  { dhikr: 'wake', where: 'أوضتك', place: 'room:bed' },
+  { dhikr: 'toilet-in', where: 'الحمام', place: 'room:bath' },
+  { dhikr: 'wudu', where: 'الحمام', place: 'room:bath' },
+  { dhikr: 'mosque-in', where: 'الجامع', place: 'city:mosque' },
+  { dhikr: 'home-salam', where: 'البيت', place: 'city:home' },
+] }];
+let MISSION_DATA = { missions: MISSIONS_FALLBACK };
+function missionList() { return (MISSION_DATA.missions || MISSIONS_FALLBACK); }
+function activeMission() {
+  const id = save.missionId || 'morning';
+  return missionList().find((m) => m.id === id) || missionList()[0];
+}
+function missionSteps() {
+  const m = activeMission();
+  return (m.steps || []).map((st) => Object.assign({ card: st.dhikr, mark: st.where }, st));
+}
+async function loadMissions() {
+  try {
+    const r = await fetchT('missions.json?v=17.16', { cache: 'no-cache' }, 6000);
+    const d = await r.json();
+    if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
+  } catch (e) {}
+  return MISSION_DATA;
+}
+/* نص التوجيه: في السهل بنقول اسم الذكر، وفي الأصعب بنقول المكان بس */
+function stepHint(st) {
+  const d = byId[st.card] || {};
+  const title = d.title || '';
+  const lvl = diffLevel();
+  if (lvl === 0) {
+    return isGirl()
+      ? `روحي ${st.where} وقولي ${title}`
+      : `روح ${st.where} وقول ${title}`;
+  }
+  return isGirl() ? `روحي ${st.where} — إيه الذكر اللي يتقال هنا؟` : `روح ${st.where} — إيه الذكر اللي يتقال هنا؟`;
+}
+function mHint(st) { return stepHint(st); }
+/* ٠ سهل · ١ متوسط · ٢ متقدم */
+function diffLevel() { return clamp(save.diff | 0, 0, 2); }
+function diffName() { return ['سهل', 'متوسط', 'متقدم'][diffLevel()]; }
+function cycleDiff() {
+  save.diff = (diffLevel() + 1) % 3;
+  persist();
+  renderMissions();
+  morningHud();
+  toast('الصعوبة: ' + diffName(), 2200);
+  return diffName();
+}
 function morningState() {
   if (!save.morning) save.morning = { on: false, step: 0, stars: 0 };
   return save.morning;
 }
-function morningOn() { const m = morningState(); return !!m.on && m.step < MORNING_STEPS.length; }
+function morningOn() { const m = morningState(); return !!m.on && m.step < missionSteps().length; }
 function morningStart() {
   const m = morningState();
   m.on = true; m.step = 0;
   persist();
   morningHud();
   renderMissions();
-  toast('مهمة الصبح بدأت — ' + mHint(MORNING_STEPS[0]), 4600);
+  toast('مهمة الصبح بدأت — ' + mHint(missionSteps()[0]), 4600);
   return 'started';
 }
 /* لوحة صغيرة بتفضل على الشاشة تقول للطفل هو فين في السلسلة */
@@ -2610,8 +2648,8 @@ function morningHud() {
   const m = morningState();
   if (!morningOn()) { b.style.display = 'none'; morningMarker(false); return; }
   b.style.display = 'block';
-  b.innerHTML = `<span style="color:#ffd75e">مهمة الصبح · ${ar(m.step + 1)} من ${ar(MORNING_STEPS.length)}</span><br>${mHint(MORNING_STEPS[m.step])}`;
-  morningMarker(true);
+  b.innerHTML = `<span style="color:#ffd75e">${activeMission().title || 'مهمة'} · ${ar(m.step + 1)} من ${ar(missionSteps().length)} · ${diffName()}</span><br>${mHint(missionSteps()[m.step])}`;
+  morningMarker(diffLevel() < 2);
 }
 /* علامة مكتوبة فوق المكان اللي المفروض يروحه */
 let mMarkWorld = null, mMarkRoom = null;
@@ -2623,7 +2661,7 @@ function morningMarker(on) {
       return;
     }
     const m = morningState();
-    const st = MORNING_STEPS[m.step];
+    const st = missionSteps()[m.step];
     const mk = (txt) => {
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = 140;
       const q = cv.getContext('2d');
@@ -2655,11 +2693,8 @@ function morningMarker(on) {
 }
 /* سؤال اختيار قبل البطاقة: إيه الذكر الصح في المكان ده؟ */
 let morningBox = null;
-function morningPick(step, ok) {
-  const right = byId[step.card];
-  if (!right) { ok(); return; }
-  const others = shuffle(ADHKAR.adhkar.filter((d) => d.id !== step.card)).slice(0, 2);
-  const opts = shuffle([right].concat(others));
+/* v17.16: المستوى المتقدم — ترتيب كلمات الذكر بالضغط بالترتيب */
+function ensureBox() {
   if (!morningBox) {
     morningBox = document.createElement('div');
     morningBox.id = 'morningPick';
@@ -2668,6 +2703,68 @@ function morningPick(step, ok) {
     document.body.appendChild(morningBox);
   }
   morningBox.innerHTML = '';
+  return morningBox;
+}
+function orderPick(step, right, ok) {
+  const src = (right.short || right.text || '').trim();
+  const words = src.split(/\s+/).filter(Boolean);
+  if (words.length < 4) return false;
+  const k = Math.ceil(words.length / 3);
+  const chunks = [];
+  for (let i = 0; i < words.length; i += k) chunks.push(words.slice(i, i + k).join(' '));
+  if (chunks.length < 2) return false;
+  const box = ensureBox();
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#12212e;border:2px solid #ffd75e;border-radius:18px;padding:16px;width:100%;max-width:420px;' +
+    'color:#fff;font:700 17px/1.6 "Noto Naskh Arabic",system-ui,sans-serif;text-align:center';
+  card.innerHTML = `<div style="color:#ffd75e;font-size:19px;margin-bottom:6px">إنت في ${step.where} — رتّب الذكر</div>` +
+    '<div id="mHint" style="color:#9fb0c8;font-size:15px;min-height:22px;margin-bottom:8px">دوس على أول جزء، وبعده اللي بعده</div>' +
+    '<div id="mDone" style="color:#ffd75e;font-size:16px;min-height:26px;margin-bottom:8px"></div>';
+  const hintEl = () => card.querySelector('#mHint');
+  const doneEl = () => card.querySelector('#mDone');
+  let next = 0;
+  shuffle(chunks.map((c, i) => ({ c, i }))).forEach((o) => {
+    const btn = document.createElement('button');
+    btn.textContent = o.c;
+    btn.style.cssText = 'display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;border:1px solid #4a6a86;' +
+      'background:#1b3145;color:#fff;font:700 15px/1.5 "Noto Naskh Arabic",system-ui,sans-serif;text-align:right';
+    btn.addEventListener('click', () => {
+      if (o.i === next) {
+        next += 1;
+        btn.style.background = '#1f4d33';
+        btn.style.borderColor = '#3f8f6f';
+        btn.disabled = true;
+        doneEl().textContent = chunks.slice(0, next).join(' ');
+        if (next >= chunks.length) {
+          box.style.display = 'none';
+          try { beep(880, 0.08, 'sine', 0.06); } catch (e) {}
+          ok();
+        } else {
+          hintEl().textContent = 'تمام — كمان الجزء اللي بعده';
+        }
+      } else {
+        hintEl().textContent = 'مش ده الجزء اللي بعده — جرّب تاني';
+      }
+    });
+    card.appendChild(btn);
+  });
+  const skip = document.createElement('button');
+  skip.textContent = 'بعدين';
+  skip.style.cssText = 'margin-top:10px;background:none;border:0;color:#9fb0c8;font:700 15px/1.4 "Noto Naskh Arabic",system-ui,sans-serif;text-decoration:underline';
+  skip.addEventListener('click', () => { box.style.display = 'none'; });
+  card.appendChild(skip);
+  box.appendChild(card);
+  box.style.display = 'flex';
+  return true;
+}
+function morningPick(step, ok) {
+  const right = byId[step.card];
+  if (!right) { ok(); return; }
+  if (diffLevel() === 2 && orderPick(step, right, ok)) return;
+  const nOpt = diffLevel() === 0 ? 2 : 4;   /* سهل ٣ اختيارات · متوسط ومتقدم ٥ */
+  const others = shuffle(ADHKAR.adhkar.filter((d) => d.id !== step.card)).slice(0, nOpt);
+  const opts = shuffle([right].concat(others));
+  const box = ensureBox();
   const card = document.createElement('div');
   card.style.cssText = 'background:#12212e;border:2px solid #ffd75e;border-radius:18px;padding:16px;width:100%;max-width:420px;' +
     'color:#fff;font:700 17px/1.6 "Noto Naskh Arabic",system-ui,sans-serif;text-align:center';
@@ -2681,7 +2778,7 @@ function morningPick(step, ok) {
       'background:#1b3145;color:#fff;font:700 16px/1.4 "Noto Naskh Arabic",system-ui,sans-serif';
     b.addEventListener('click', () => {
       if (d.id === step.card) {
-        morningBox.style.display = 'none';
+        box.style.display = 'none';
         try { beep(880, 0.08, 'sine', 0.06); } catch (e) {}
         ok();
       } else {
@@ -2693,18 +2790,18 @@ function morningPick(step, ok) {
   const skip = document.createElement('button');
   skip.textContent = 'بعدين';
   skip.style.cssText = 'margin-top:10px;background:none;border:0;color:#9fb0c8;font:700 15px/1.4 "Noto Naskh Arabic",system-ui,sans-serif;text-decoration:underline';
-  skip.addEventListener('click', () => { morningBox.style.display = 'none'; });
+  skip.addEventListener('click', () => { box.style.display = 'none'; });
   card.appendChild(skip);
-  morningBox.appendChild(card);
-  morningBox.style.display = 'flex';
+  box.appendChild(card);
+  box.style.display = 'flex';
 }
 let morningPass = false;
 function morningGate(id) {
   if (morningPass) return false;
   const m = morningState();
-  if (!m.on || m.step >= MORNING_STEPS.length) return false;
-  if (MORNING_STEPS[m.step].card !== id) return false;
-  const step = MORNING_STEPS[m.step];
+  if (!m.on || m.step >= missionSteps().length) return false;
+  if (missionSteps()[m.step].card !== id) return false;
+  const step = missionSteps()[m.step];
   morningPick(step, () => {
     morningPass = true;
     try { showCard(id); } finally { morningPass = false; }
@@ -2716,10 +2813,10 @@ function morningStepDone() {
   const m = morningState();
   m.step += 1;
   persist();
-  if (m.step >= MORNING_STEPS.length) { morningFinish(); return; }
+  if (m.step >= missionSteps().length) { morningFinish(); return; }
   morningHud();
   renderMissions();
-  toast('تمام! الخطوة اللي بعدها: ' + mHint(MORNING_STEPS[m.step]), 3600);
+  toast('تمام! الخطوة اللي بعدها: ' + mHint(missionSteps()[m.step]), 3600);
 }
 function morningFinish() {
   const m = morningState();
@@ -2749,10 +2846,10 @@ function renderMissions() {
     const ms = morningState();
     const mc = document.createElement('div');
     mc.className = 'mRow' + (morningOn() ? '' : ' done');
-    const stepTxt = morningOn() ? `مهمة الصبح — ${ar(ms.step + 1)} من ${ar(MORNING_STEPS.length)}: ${mHint(MORNING_STEPS[ms.step])}` : fem('مهمة الصبح: صحّي، اتوضا، وروح الجامع');
+    const stepTxt = morningOn() ? `${activeMission().title || 'مهمة'} — ${ar(ms.step + 1)} من ${ar(missionSteps().length)}: ${mHint(missionSteps()[ms.step])}` : fem('مهمة الصبح: صحّي، اتوضا، وروح الجامع');
     mc.innerHTML = `<span class="mCheck">${morningOn() ? '' : '★'}</span><span class="mTxt">${stepTxt}</span><span class="mNum">${ms.stars ? 'نجوم: ' + ar(ms.stars) : ''}</span>`;
     mc.style.cursor = 'pointer';
-    mc.addEventListener('click', () => { if (morningOn()) toast(mHint(MORNING_STEPS[morningState().step]), 4000); else morningStart(); });
+    mc.addEventListener('click', () => { if (morningOn()) toast(mHint(missionSteps()[morningState().step]), 4000); else morningStart(); });
     el.missionList.appendChild(mc);
   } catch (e) {}
   st.missions.forEach((m) => {
@@ -2794,7 +2891,22 @@ function renderStages() {
   }
 }
 
-function openMissions() { renderMissions(); el.missionsPanel.classList.remove('hidden'); }
+function openMissions() {
+  renderMissions();
+  el.missionsPanel.classList.remove('hidden');
+  try {
+    let b = document.getElementById('diffBtn');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'diffBtn';
+      b.style.cssText = 'position:absolute;top:14px;left:16px;z-index:2;background:#1b3145;color:#ffd75e;' +
+        'border:1px solid #4a6a86;border-radius:12px;padding:6px 12px;font:700 14px "Noto Naskh Arabic",system-ui';
+      b.addEventListener('click', () => cycleDiff());
+      (el.missionsPanel.querySelector('.mpCard') || el.missionsPanel).appendChild(b);
+    }
+    b.textContent = 'الصعوبة: ' + diffName();
+  } catch (e) {}
+}
 function closeMissions() { el.missionsPanel.classList.add('hidden'); }
 function openStages() { renderStages(); el.stagesScreen.classList.remove('hidden'); }
 
@@ -2927,7 +3039,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.15', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.16', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -2977,6 +3089,7 @@ function eidMorning() {
   updateFastHud();
 }
 setTimeout(() => { try { if (ramadan && !RAIL.cur) buildRamadanDeco(HOME.x, HOME.z); } catch (e) {} }, 1600);
+setTimeout(() => { try { loadMissions().then(() => { try { morningHud(); renderMissions(); } catch (e) {} }); } catch (e) {} }, 900);
 /* v17.10: زينة رمضان — فوانيس معلّقة وهلال مضيء في الشارع + مدفع الإفطار */
 let ramadanGroup = null;
 let ramadanDecoKey = '';
@@ -3257,7 +3370,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.15', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.16', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3265,7 +3378,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.15', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.16', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
@@ -3278,7 +3391,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.15', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.16', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -7267,6 +7380,9 @@ window.__game = {
   takbirStop: () => takbirStop(),
   card: (id) => showCard(id),
   morningStart: () => morningStart(),
+  cycleDiff: () => cycleDiff(),
+  diff: () => diffName(),
+  missions: () => missionList().map((m) => m.id),
   morningState: () => morningState(),
   setEidDay: (v) => { eidDay = !!v; save.eidDay = !!v; persist(); return eidDay; },
   showCustom: (i) => showCustom(i),
@@ -9082,12 +9198,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.15', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.16', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.15', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.16', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -9206,7 +9322,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.15');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.16');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "note": "كل مهمة = سلسلة خطوات. كل خطوة بتشاور على ذكر موجود في adhkar.json بالـid، وعلى مكان في المدينة. عشان تضيف مهمة جديدة ضيف عنصر هنا — مفيش كود بيتغير.",
+  "missions": [
+    {
+      "id": "morning",
+      "title": "مهمة الصبح",
+      "audience": "kids",
+      "start": "الصبح",
+      "steps": [
+        { "dhikr": "wake",       "where": "أوضتك",  "place": "room:bed"  },
+        { "dhikr": "toilet-in",  "where": "الحمام", "place": "room:bath" },
+        { "dhikr": "wudu",       "where": "الحمام", "place": "room:bath" },
+        { "dhikr": "mosque-in",  "where": "الجامع", "place": "city:mosque" },
+        { "dhikr": "home-salam", "where": "البيت",  "place": "city:home" }
+      ]
+    },
+    {
+      "id": "night",
+      "title": "مهمة قبل النوم",
+      "audience": "kids",
+      "start": "بالليل",
+      "steps": [
+        { "dhikr": "toilet-out", "where": "الحمام", "place": "room:bath" },
+        { "dhikr": "wudu",       "where": "الحمام", "place": "room:bath" },
+        { "dhikr": "sleep",      "where": "أوضتك",  "place": "room:bed"  }
+      ]
+    }
+  ]
+}
