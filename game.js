@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.32';
+import * as THREE from './vendor/three.module.min.js?v=17.34';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -505,17 +505,101 @@ function house(x, z, rot, wallColor, roofColor, opts = {}) {
   const swap = Math.abs(sin) > 0.5;
   addCollider(x, z, swap ? d : w, swap ? w : d);
 }
+/* v17.34: واجهة عمارة حقيقية — باب بدرجة سلم، إطار حوالين كل شباك، شرفات،
+   شباك أرضي للمحل، ومظلة مخطط ولافتة — وتفاصيل سطح على بعض العمارات */
+const WALLS2 = [0xf7f4ec, 0xe8d9b8, 0x9fd6d2, 0xc9806a, 0xd8dade, 0xf3e6a8];
+const FRAMES = [0x8a6a4a, 0x5b7fa6, 0x3f6f5f, 0x9c5b3f, 0x7a7f88, 0xb07a3a];
+const AWNING_PAIRS = [[0xc0392b, 0xf5f0e6], [0x2f8f4f, 0xf5f0e6], [0x2f6fb0, 0xf5f0e6], [0xc9a227, 0x8a4b2a]];
+let bVar = 0;
 function building(x, z, rot, w, d, floors, wallColor) {
+  const v = bVar++;
   const h = floors * 3.1 + 0.7;
   const cos = Math.cos(rot), sin = Math.sin(rot);
+  const fx = sin, fz = cos;                       /* اتجاه الواجهة */
+  const ux = cos, uz = -sin;                      /* اتجاه عرض الواجهة */
+  const face = (off) => [x + fx * (d / 2 + off), z + fz * (d / 2 + off)];
+  const at = (t, off) => [x + ux * (w * t) + fx * (d / 2 + off), z + uz * (w * t) + fz * (d / 2 + off)];
+  const frameCol = FRAMES[v % FRAMES.length];
+  const trimCol = v % 2 ? 0xece7db : 0xdcd4c4;
+
+  /* الجسم + الكورنيش */
   box(solidParts, wallColor, x, h / 2, z, w, h, d, rot);
-  box(solidParts, 0xe3e6e0, x, h + 0.2, z, w + 0.5, 0.4, d + 0.5, rot);
-  box(solidParts, 0x5c4632, x + sin * (d / 2 + 0.06), 1.5, z + cos * (d / 2 + 0.06), 1.9, 3, 0.2, rot);
+  box(solidParts, trimCol, x, h + 0.18, z, w + 0.55, 0.36, d + 0.55, rot);
+  box(solidParts, trimCol, x, 0.55, z, w + 0.35, 1.1, d + 0.35, rot);
+
+  /* الباب: إطار + باب خشب غامق + درجة سلم */
+  const [dx, dz] = face(0.03);
+  box(solidParts, frameCol, dx, 1.55, dz, 2.35, 3.0, 0.12, rot);
+  const [dx2, dz2] = face(0.11);
+  box(solidParts, 0x4a2f1c, dx2, 1.4, dz2, 1.85, 2.7, 0.14, rot);
+  box(solidParts, 0x6b4526, dx2, 2.55, dz2, 1.85, 0.35, 0.16, rot);
+  const [sx, sz] = face(0.45);
+  box(solidParts, 0x9aa0a6, sx, 0.17, sz, 2.3, 0.34, 0.9, rot);
+  box(solidParts, 0x8b9198, sx, 0.05, sz, 2.6, 0.1, 1.2, rot);
+
+  /* الدور الأرضي: شباك محل عريض + مظلة مخطط + لافتة */
+  if (v % 3 !== 2) {
+    const [gx, gz] = at(0.3, 0.05);
+    box(solidParts, frameCol, gx, 1.75, gz, w * 0.42, 1.9, 0.1, rot);
+    box(glowParts, 0xbfe6ff, gx, 1.75, gz, w * 0.36, 1.6, 0.12, rot);
+    const pair = AWNING_PAIRS[v % AWNING_PAIRS.length];
+    const [ax, az] = at(0.3, 0.55);
+    for (let i = 0; i < 5; i++) {
+      const t = 0.3 + (i - 2) * 0.075;
+      const [px, pz] = at(t, 0.55);
+      box(solidParts, i % 2 ? pair[0] : pair[1], px, 2.95, pz, w * 0.075, 0.1, 1.0, rot);
+    }
+    box(solidParts, 0x8a8f98, ax, 2.7, az, 0.08, 0.5, 0.08, rot);
+    const [nx, nz] = face(0.12);
+    box(solidParts, pair[0], nx, 3.55, nz, w * 0.55, 0.62, 0.14, rot);
+    box(solidParts, pair[1], nx, 3.55, nz + 0.02 * fz, w * 0.48, 0.46, 0.16, rot);
+  }
+
+  /* الأدوار: كل شباك ليه إطار بلون مختلف + شرفة نازلة تحته */
   for (let f = 1; f < floors; f++) {
     const y = 1.9 + f * 3.1;
-    box(glowParts, 0x9fc6e0, x + sin * (d / 2 + 0.05), y, z + cos * (d / 2 + 0.05), w * 0.8, 1.2, 0.12, rot);
-    box(glowParts, 0x9fc6e0, x + cos * (w / 2 + 0.05), y, z - sin * (w / 2 + 0.05), 0.12, 1.2, d * 0.62, rot);
+    [-0.3, 0.3].forEach((t) => {
+      const [wx, wz] = at(t, 0.03);
+      box(solidParts, frameCol, wx, y, wz, 1.95, 1.62, 0.1, rot);
+      const [gx2, gz2] = at(t, 0.09);
+      box(glowParts, 0x9fc6e0, gx2, y, gz2, 1.62, 1.32, 0.1, rot);
+      /* شرفة: بلاطة نازلة + درابزين */
+      const [bx2, bz2] = at(t, 0.42);
+      box(solidParts, trimCol, bx2, y - 0.85, bz2, 2.1, 0.14, 0.85, rot);
+      const [rx2, rz2] = at(t, 0.82);
+      box(solidParts, frameCol, rx2, y - 0.55, rz2, 2.1, 0.5, 0.09, rot);
+      [-0.95, 0.95].forEach((sgn) => {
+        const [px2, pz2] = at(t + sgn / (w * 2), 0.42);
+        box(solidParts, frameCol, px2, y - 0.55, pz2, 0.09, 0.5, 0.85, rot);
+      });
+    });
+    /* شباك على الجنب */
+    const [swx, swz] = [x + ux * (w / 2 + 0.05), z + uz * (w / 2 + 0.05)];
+    box(solidParts, frameCol, swx, y, swz, 0.1, 1.5, 1.8, rot);
+    box(glowParts, 0x9fc6e0, swx, y, swz, 0.12, 1.25, 1.5, rot);
   }
+
+  /* سطح: خزان مية + درابزين + طبق دش + حبل غسيل */
+  const ry = h + 0.4;
+  if (v % 2 === 0) {
+    box(solidParts, 0x8f9aa6, x + ux * (w * 0.22), ry + 0.75, z + uz * (w * 0.22), 1.1, 1.3, 1.1, rot);
+    cyl(solidParts, 0x76818d, x + ux * (w * 0.22), ry + 1.5, z + uz * (w * 0.22), 0.56, 0.2);
+  } else {
+    [-0.35, 0.35].forEach((t) => {
+      box(solidParts, 0xb9bfae, x + ux * (w * t), ry + 0.4, z + uz * (w * t), 0.07, 0.8, 0.07, rot);
+    });
+    box(solidParts, 0xb9bfae, x, ry + 0.78, z, w * 0.75, 0.06, 0.06, rot);
+    [[-0.2, 0xf2d472], [0.05, 0x7fb2d8], [0.28, 0xd86f6f]].forEach(([t, c]) => {
+      box(solidParts, c, x + ux * (w * t), ry + 0.45, z + uz * (w * t), 0.05, 0.62, 0.5, rot);
+    });
+  }
+  if (v % 3 === 0) {
+    cyl(solidParts, 0xd8d8d8, x - ux * (w * 0.28), ry + 0.35, z - uz * (w * 0.28), 0.06, 0.7);
+    cone(solidParts, 0xf0f0f0, x - ux * (w * 0.28), ry + 0.95, z - uz * (w * 0.28), 0.5, 0.35, 0.7, 9);
+  }
+  /* درابزين السطح */
+  box(solidParts, trimCol, x, ry + 0.35, z + fz * (d / 2), w, 0.5, 0.08, rot);
+
   const swap = Math.abs(sin) > 0.5;
   addCollider(x, z, swap ? d : w, swap ? w : d);
 }
@@ -577,7 +661,7 @@ BLOCKS.forEach(([cx, cz]) => {
     const w = 10 + (hi % 3) * 2, d = 10 + ((hi + 1) % 3) * 2;
     const floors = 2 + ((hi * 7) % 5);
     const off = n === 2 ? (k === 0 ? -4.2 : 4.2) : 0;
-    building(cx + off, cz + (k === 0 ? 3 : -3), 0, w, d, floors, WALLS[hi++ % WALLS.length]);
+    building(cx + off, cz + (k === 0 ? 3 : -3), 0, w, d, floors, WALLS2[(hi++ * 5) % WALLS2.length]);
   }
 });
 
@@ -616,14 +700,7 @@ lampPools.renderOrder = 2;
 lampPools.frustumCulled = false;
 world.add(lampPools);
 
-/* إشارات مرور */
-[[0, 0], [30, 30], [-30, -30], [60, 0], [-60, 0], [0, 60]].forEach(([x, z]) => {
-  cyl(solidParts, 0x3b4148, x + 6.8, 2.4, z + 6.8, 0.16, 4.8);
-  box(solidParts, 0x22262b, x + 6.8, 4.4, z + 6.8, 0.6, 1.8, 0.6);
-  sph(glowParts, 0xff4a3a, x + 6.8, 4.95, z + 7.15, 0.2);
-  sph(glowParts, 0xffd54a, x + 6.8, 4.4, z + 7.15, 0.2);
-  sph(glowParts, 0x4ad07a, x + 6.8, 3.85, z + 7.15, 0.2);
-});
+/* إشارات مرور: بقت في نظام الإشارات المتحرك (v17.34) تحت */
 
 /* لافتات أسماء الشوارع */
 const signTextures = [];
@@ -1543,47 +1620,50 @@ function bridgeClamp(pos, prevX, prevZ) {
   world.add(bigSign('كوبري', bx0 - 4, -12, Math.PI / 2));
 })();
 
-/* إشارات مرور على التقاطعات (٣ InstancedMesh لكل الأضواء) */
-const TL = { spots: [], timer: 0, state: 0 };
+/* إشارات مرور على كل تقاطع: رأسين لكل تقاطع (محور z ومحور x) */
+const TL = { spots: [], t: 0, phase: 0, nsState: 'g', ewState: 'r', nsLamps: [], ewLamps: [] };
+const TL_DUR = [7, 2, 7, 2];
 (function buildTrafficLights() {
-  const spots = [[30, 30], [-30, -30], [30, -30], [-30, 30], [0, 30], [0, -30]];
+  const spots = [];
+  ROADS.forEach((x) => ROADS.forEach((z) => { if (Math.abs(x) <= 60 && Math.abs(z) <= 60) spots.push([x, z]); }));
   const poleParts = [];
   spots.forEach(([x, z]) => {
     cyl(poleParts, 0x3b4148, x + 6.6, 2.2, z + 6.6, 0.11, 4.4);
     box(poleParts, 0x2b3038, x + 6.6, 4.4, z + 6.6, 0.5, 1.4, 0.44);
+    box(poleParts, 0x2b3038, x + 6.6 + 0.42, 4.4, z + 6.6, 0.44, 1.4, 0.5);
   });
   const pm = new THREE.Mesh(mergeParts(poleParts), solidMat);
   world.add(pm);
-  const geo = new THREE.SphereGeometry(0.16, 8, 6);
-  const mk = (color) => {
-    const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color }), spots.length);
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const geo = new THREE.SphereGeometry(0.16, 10, 8);
+  const ys = [4.78, 4.4, 4.02];
+  const mkLamp = (dx, dz, y) => {
+    const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0x1b1f24 }), spots.length);
+    const d = new THREE.Object3D();
+    spots.forEach(([x, z], i) => {
+      d.position.set(x + dx, y, z + dz);
+      d.scale.setScalar(1);
+      d.updateMatrix();
+      im.setMatrixAt(i, d.matrix);
+    });
+    im.instanceMatrix.needsUpdate = true;
     world.add(im);
     return im;
   };
   TL.spots = spots;
-  TL.red = mk(0xff5a4a);
-  TL.amber = mk(0xffc44a);
-  TL.green = mk(0x5ad07a);
-  TL.dummy = new THREE.Object3D();
+  TL.nsLamps = ys.map((y) => mkLamp(6.6, 6.6 + 0.25, y));
+  TL.ewLamps = ys.map((y) => mkLamp(6.6 + 0.25, 6.6, y));
 })();
 function updateTrafficLights(dt) {
-  TL.timer += dt;
-  if (TL.timer > 6) { TL.timer = 0; TL.state = (TL.state + 1) % 3; }
-  const on = [TL.state === 2, TL.state === 1, TL.state === 0];
-  const ys = [4.78, 4.4, 4.02];
-  const d = TL.dummy;
-  TL.spots.forEach(([x, z], i) => {
-    [[TL.red, 0], [TL.amber, 1], [TL.green, 2]].forEach(([im, k]) => {
-      d.position.set(x + 6.6, ys[k], z + 6.6 + 0.25);
-      d.scale.setScalar(on[k] ? 1 : 0.001);
-      d.updateMatrix();
-      im.setMatrixAt(i, d.matrix);
-      im.instanceMatrix.needsUpdate = true;
-    });
-  });
+  TL.t += dt;
+  if (TL.t > TL_DUR[TL.phase]) { TL.t = 0; TL.phase = (TL.phase + 1) % 4; }
+  const ns = TL.phase === 0 ? 2 : TL.phase === 1 ? 1 : 0;
+  const ew = TL.phase === 2 ? 2 : TL.phase === 3 ? 1 : 0;
+  TL.nsState = ['r', 'a', 'g'][ns];
+  TL.ewState = ['r', 'a', 'g'][ew];
+  const BR = [0xff5a4a, 0xffc44a, 0x5ad07a], OFF = 0x1b1f24;
+  TL.nsLamps.forEach((im, k) => { im.material.color.setHex(k === ns ? BR[k] : OFF); });
+  TL.ewLamps.forEach((im, k) => { im.material.color.setHex(k === ew ? BR[k] : OFF); });
 }
-
 const collectedStars = new Set();
 
 /* stars */
@@ -2056,32 +2136,56 @@ PARKED_SPOTS.forEach(([x, z], i) => {
   world.add(m);
   addCollider(x, z, 2.0, 4.3);
 });
-/* عربيات ماشية: بتمشي في حارتها وبتهدى لو حد قدامها — من غير أي تصادم */
+/* عربيات ماشية: بتمشي في حارتها وبتقف عند الإشارة الحمرا — من غير أي تصادم */
 const TRAFFIC = [
-  { x: 2.6, z: -100, speed: 6.4, dir: 1, color: 0xe8c04a },
-  { x: -2.6, z: 40, speed: 5.6, dir: -1, color: 0x4a86d8 },
-  { x: -2.6, z: -60, speed: 7.1, dir: 1, color: 0xf2f4f8 },
+  { axis: 'z', lane: 2.6, p: -100, speed: 6.4, dir: 1, color: 0xe8c04a },
+  { axis: 'z', lane: -2.6, p: 40, speed: 5.6, dir: -1, color: 0x4a86d8 },
+  { axis: 'z', lane: -2.6, p: -60, speed: 7.1, dir: 1, color: 0xf2f4f8 },
+  { axis: 'z', lane: 2.6, p: 84, speed: 5.9, dir: -1, color: 0x8a8f98 },
+  { axis: 'x', lane: 2.6, p: -70, speed: 6.1, dir: 1, color: 0xd9534f },
+  { axis: 'x', lane: -2.6, p: 30, speed: 5.4, dir: -1, color: 0x3f7a4a },
+  { axis: 'x', lane: -2.6, p: -18, speed: 6.6, dir: 1, color: 0xf2f4f8 },
 ];
 TRAFFIC.forEach((t) => {
   t.mesh = propCar(t.color);
-  t.mesh.position.set(t.x, 0, t.z);
-  t.mesh.rotation.y = t.dir > 0 ? 0 : Math.PI;
   world.add(t.mesh);
+  t.place = () => {
+    if (t.axis === 'z') { t.mesh.position.set(t.lane, 0, t.p); t.mesh.rotation.y = t.dir > 0 ? 0 : Math.PI; }
+    else { t.mesh.position.set(t.p, 0, t.lane); t.mesh.rotation.y = t.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
+  };
+  t.place();
 });
+function trafficStop(t, pos) {
+  const red = (t.axis === 'z' ? TL.nsState : TL.ewState) !== 'g';
+  if (!red) return null;
+  const ahead = t.dir > 0 ? Math.ceil((pos + 8.8) / 30) * 30 : Math.floor((pos - 8.8) / 30) * 30;
+  const line = ahead - t.dir * 8.8;
+  const dLine = (line - pos) * t.dir;
+  if (dLine > -1.5 && dLine < 26) return line;
+  return null;
+}
 function updateTraffic(dt) {
   for (const t of TRAFFIC) {
-    const ahead = t.z + t.dir * 7;
     let slow = 1;
+    const aheadP = t.p + t.dir * 7;
     const check = (px, pz) => {
-      const dx = Math.abs(px - t.x), dz = Math.abs(pz - ahead);
+      const dx = Math.abs(px - (t.axis === 'z' ? t.lane : aheadP));
+      const dz = Math.abs(pz - (t.axis === 'z' ? aheadP : t.lane));
       if (dx < 2.6 && dz < 4.5) slow = 0;
     };
     check(carState.pos.x, carState.pos.z);
     check(walkState.pos.x, walkState.pos.z);
-    t.z += t.dir * t.speed * dt * slow;
-    if (t.z > 112) t.z = -112;
-    if (t.z < -112) t.z = 112;
-    t.mesh.position.z = t.z;
+    let next = t.p + t.dir * t.speed * dt * slow;
+    const line = trafficStop(t, t.p);
+    if (line !== null) {
+      const dLine = (line - t.p) * t.dir;
+      if (dLine <= 0.05) next = t.p;
+      else if ((next - line) * t.dir > 0) next = line;
+    }
+    t.p = next;
+    if (t.p > 112) t.p = -112;
+    if (t.p < -112) t.p = 112;
+    t.place();
   }
 }
 /* ------------------------------------------------------------------ */
@@ -2808,7 +2912,7 @@ function openSteps(mm) {
     }).join('');
     box.innerHTML = `<div style="background:#12212e;border:2px solid #ffd75e;border-radius:18px;padding:16px;width:100%;max-width:430px;max-height:80vh;overflow:auto;color:#fff;font:700 15px/1.6 "Noto Naskh Arabic",system-ui">
       <div style="color:#ffd75e;font-size:19px;margin-bottom:10px">${mm.title} — ${stepsWord((mm.steps || []).length)}</div>${rows}
-      <button id="stepsStart" style="margin-top:12px;width:100%;padding:12px;border-radius:14px;border:0;background:#f2d472;color:#1a1206;font:800 16px "Noto Naskh Arabic",system-ui">يلا نبدأ</button>
+      <button id="stepsStart" style="margin-top:12px;width:100%;padding:12px;border-radius:14px;border:0;background:#f2d472;color:#1a1206;font:800 16px "Noto Naskh Arabic",system-ui">ابدأ</button>
       <button id="stepsClose" style="margin-top:8px;width:100%;padding:10px;border-radius:14px;border:1px solid #4a6a86;background:#1b3145;color:#fff;font:700 15px "Noto Naskh Arabic",system-ui">تمام</button></div>`;
     box.style.display = 'flex';
     box.querySelector('#stepsClose').addEventListener('click', () => { box.style.display = 'none'; });
@@ -2824,6 +2928,11 @@ function audienceNow() { return save.audience === 'adults' ? 'adults' : 'kids'; 
 function setAudience(v) {
   save.audience = v === 'adults' ? 'adults' : 'kids';
   save.missionId = null;
+  /* v17.34: تقدّم المهمة ميتسرّبش بين العوالم */
+  const m = morningState();
+  m.on = false;
+  m.step = 0;
+  morningPass = false;
   persist();
   renderMissions();
   morningHud();
@@ -2843,7 +2952,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.32', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.34', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -2851,7 +2960,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.32', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.34', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3345,7 +3454,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.32', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.34', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3676,7 +3785,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.32', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.34', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3684,20 +3793,16 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.32', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.34', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
   updateHud();
-  ADHKAR.adhkar.forEach(async (d) => {
-    try {
-      if (!d.audio) { audioReady[d.id] = false; return; }
-      const r = await fetchT(d.audio, { method: 'HEAD' }, 4000);
-      audioReady[d.id] = r.ok;
-    } catch (e) { audioReady[d.id] = false; }
-  });
+  /* v17.33: مفيش ١١١ طلب HEAD عند التحميل — كل بطاقة ليها ملف من المانيفست،
+     ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
+  ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.32', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.34', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4327,7 +4432,12 @@ function showCard(id, onClose) {
   cardCloseCb = cb;
   currentCardId = id;
   if (cardTimer) clearTimeout(cardTimer);
-  cardTimer = setTimeout(() => { if (cardOpen) closeCard(true); }, 4000);
+  /* v17.33: البطاقة بتفضل مفتوحة لحد ما التسجيل يخلص (بسقف ٦٠ ثانية) */
+  cardTimer = setTimeout(() => {
+    if (!cardOpen) return;
+    if (!narrator.paused && narrator.currentTime > 0) { cardTimer = setTimeout(() => { if (cardOpen) closeCard(true); }, 2000); return; }
+    closeCard(true);
+  }, d.audio ? 60000 : 4000);
   beep(880, 0.14, 'sine', 0.12);
   beep(1320, 0.2, 'sine', 0.1, 0.12);
   playDhikrAudio(d);
@@ -4337,16 +4447,37 @@ function closeCard(auto) {
   if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; }
   el.card.classList.add('hidden');
   cardOpen = false;
-  if (!auto) stopNarration();
+  stopNarration();
   const cb = cardCloseCb;
   cardCloseCb = null;
   if (cb) cb();
 }
 el.cardOk.addEventListener('click', () => { initAudio(); beep(520, 0.08, 'triangle', 0.1); closeCard(); });
+function cardAudioToggle() {
+  const d = byId[currentCardId];
+  if (!d || !d.audio) return;
+  try {
+    if (!narrator.paused) { narrator.pause(); return; }
+    const file = String(d.audio).split('/').pop();
+    if (narrator.src && narrator.src.indexOf(file) >= 0 && narrator.currentTime > 0) {
+      const pr = narrator.play();
+      if (pr && pr.catch) pr.catch(() => {});
+      return;
+    }
+  } catch (e) {}
+  playDhikrAudio(d);
+}
+function cardAudioLabel(txt) { if (el.cardReplay) el.cardReplay.textContent = txt; }
+narrator.addEventListener('playing', () => cardAudioLabel('إيقاف'));
+narrator.addEventListener('pause', () => { if (cardOpen) cardAudioLabel('كمّل'); });
+narrator.addEventListener('ended', () => cardAudioLabel('اسمع تاني'));
+narrator.addEventListener('error', () => {
+  /* ملف ناقص لأي سبب: البطاقة تفضل شغالة، الزرار يختفي، ومفيش أي إيرور من كودنا */
+  try { if (el.cardReplay) el.cardReplay.classList.add('hidden'); } catch (e) {}
+});
 el.cardReplay.addEventListener('click', () => {
   initAudio();
-  const d = byId[currentCardId];
-  if (d) playDhikrAudio(d);
+  cardAudioToggle();
 });
 
 el.exitBtn.addEventListener('click', () => { initAudio(); dismount(); });
@@ -6806,31 +6937,60 @@ function greetElder() {
   try { beep(520, 0.1, 'sine', 0.07); } catch (e) {}
 }
 
-/* ---------- v17.1: أصوات المدينة (توليد بـ Web Audio — مفيش ملفات ولا حقوق) ---------- */
+/* ---------- v17.1 / v17.34: أصوات المدينة (توليد بـ Web Audio — مفيش ملفات ولا حقوق) ---------- */
 let sndAmb = null;
 let ambLast = 0;
+let ambHornCount = 0, ambKidCount = 0;
+function dhikrAudioOn() {
+  try {
+    if (typeof narrator !== 'undefined' && narrator && narrator.src && !narrator.paused && !narrator.ended) return true;
+    if (typeof adhanAudio !== 'undefined' && adhanAudio && adhanAudio.src && !adhanAudio.paused && !adhanAudio.ended) return true;
+    if (typeof adAudio !== 'undefined' && adAudio && adAudio.src && !adAudio.paused && !adAudio.ended) return true;
+    if (typeof qAudio !== 'undefined' && qAudio && qAudio.src && !qAudio.paused && !qAudio.ended) return true;
+  } catch (e) {}
+  return false;
+}
 function ambInit() {
   if (sndAmb || !actx || muted) return;
   const buf = actx.createBuffer(1, Math.floor(actx.sampleRate * 2), actx.sampleRate);
   const d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const master = actx.createGain();
+  master.gain.value = 1;
+  master.connect(actx.destination);
   const layer = (type, freq, q) => {
     const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
     const f = actx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = actx.createGain(); g.gain.value = 0.0001;
-    src.connect(f); f.connect(g); g.connect(actx.destination);
+    src.connect(f); f.connect(g); g.connect(master);
     try { src.start(); } catch (e) {}
     return g;
   };
   sndAmb = {
+    master,
     wave: layer('lowpass', 480, 0.7),
     chatter: layer('bandpass', 950, 0.8),
     cafe: layer('bandpass', 1600, 1.1),
-    birdT: 0, hornT: 0,
+    hum: layer('bandpass', 330, 0.55),
+    traffic: layer('lowpass', 150, 0.6),
+    birdT: 0, hornT: 0, kidT: 0,
   };
+}
+function ambOut(pan) {
+  if (!sndAmb) return actx ? actx.destination : null;
+  if (pan && actx && actx.createStereoPanner) {
+    try {
+      const pn = actx.createStereoPanner();
+      pn.pan.value = Math.max(-1, Math.min(1, pan));
+      pn.connect(sndAmb.master);
+      return pn;
+    } catch (e) {}
+  }
+  return sndAmb.master;
 }
 function ambChirp(vol) {
   if (!actx || muted) return;
+  const out = ambOut(0.3);
   const base = 1700 + Math.random() * 900;
   for (let k = 0; k < 3; k++) {
     const t = actx.currentTime + k * 0.075;
@@ -6839,56 +6999,121 @@ function ambChirp(vol) {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-    o.connect(g); g.connect(actx.destination);
+    o.connect(g); g.connect(out);
     o.start(t); o.stop(t + 0.08);
   }
 }
-function ambHorn(vol) {
+function ambHorn(vol, pan) {
   if (!actx || muted) return;
+  ambHornCount++;
+  const out = ambOut(pan);
   const t0 = actx.currentTime;
-  [0, 0.18].forEach((off, i) => {
+  const f1 = 280 + Math.random() * 70, f2 = 400 + Math.random() * 90;
+  [[0, f1], [0.17, f2]].forEach(([off, fq], i) => {
     const t = t0 + off;
     const o = actx.createOscillator(), g = actx.createGain();
-    o.type = 'square'; o.frequency.value = 300 + Math.random() * 90;
+    o.type = 'square'; o.frequency.value = fq;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + (i ? 0.2 : 0.14));
-    o.connect(g); g.connect(actx.destination);
-    o.start(t); o.stop(t + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (i ? 0.19 : 0.13));
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + 0.24);
   });
+}
+function ambKids(vol, pan) {
+  if (!actx || muted) return;
+  ambKidCount++;
+  const out = ambOut(pan);
+  const t0 = actx.currentTime;
+  const n = 2 + Math.floor(Math.random() * 3);
+  for (let k = 0; k < n; k++) {
+    const t = t0 + k * (0.13 + Math.random() * 0.1);
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(620 + Math.random() * 420, t);
+    o.frequency.linearRampToValueAtTime(520 + Math.random() * 300, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + 0.13);
+  }
 }
 function updateCityAmbience(dt) {
   const now = performance.now();
   if (now - ambLast < 250) return;
   const step = (now - ambLast) / 1000;
   ambLast = now;
-  if (muted) { if (sndAmb) { sndAmb.wave.gain.value = 0.0001; sndAmb.chatter.gain.value = 0.0001; sndAmb.cafe.gain.value = 0.0001; } return; }
+  if (muted) {
+    if (sndAmb) {
+      sndAmb.wave.gain.value = 0.0001; sndAmb.chatter.gain.value = 0.0001;
+      sndAmb.cafe.gain.value = 0.0001; sndAmb.hum.gain.value = 0.0001;
+      sndAmb.traffic.gain.value = 0.0001; sndAmb.master.gain.value = 1;
+    }
+    return;
+  }
   if (!sndAmb) ambInit();
   if (!sndAmb || !actx) return;
   const p = (mode === 'walk' || mode === 'drive') ? (mode === 'walk' ? walkState.pos : carState.pos) : null;
   if (!p) return;
   const T = actx.currentTime;
-  const ramp = (g, v) => g.gain.setTargetAtTime(Math.max(0.0001, v), T, 0.5);
-  /* موج البحر: بيقوى كل ما تقرب من الكورنيش */
+  const ramp = (g, v, tc) => g.gain.setTargetAtTime(Math.max(0.0001, v), T, tc || 0.5);
+  /* الركوب على الذكر: كل أصوات المدينة توطى (ducking) والذكر يفضل أعلى */
+  const duck = dhikrAudioOn() ? 0.1 : 1;
+  ramp(sndAmb.master, duck, duck < 1 ? 0.12 : 0.45);
+  /* موج البحر */
   const dSea = Math.max(0, 152 - p.x);
   ramp(sndAmb.wave, clamp(1 - dSea / 60, 0, 1) * 0.045);
-  /* كلام ناس: بيقوى لو فيه حد قريب */
+  /* كلام ناس */
   const near = pedsNear(14);
-  ramp(sndAmb.chatter, near.length ? clamp(0.035 - near[0].d * 0.0018, 0, 0.035) : 0.0001);
-  /* المقهى */
-  const dCafe = Math.hypot(p.x - 15, p.z - 45);
+  const nearV = near.length ? clamp(0.035 - near[0].d * 0.0018, 0, 0.035) : 0;
+  ramp(sndAmb.chatter, nearV);
+  /* همهمة الزحمة: طبقة واطية بتتنفس ببطء */
+  const humBase = 0.012 + (near.length ? clamp(0.02 - near[0].d * 0.001, 0, 0.02) : 0);
+  const humMod = 0.62 + 0.38 * Math.sin(T * 0.55) * Math.sin(T * 0.21 + 1.3);
+  ramp(sndAmb.hum, humBase * (0.5 + humMod), 0.6);
+  /* المقهى والكشك وعربية الفاكهة */
+  const dCafe = Math.min(
+    Math.hypot(p.x - 15, p.z - 45),
+    Math.hypot(p.x + 7.2, p.z + 30),
+    Math.hypot(p.x - 7.1, p.z + 46)
+  );
   ramp(sndAmb.cafe, clamp(1 - dCafe / 22, 0, 1) * 0.03);
-  /* عصافير: بالنهار وبعيد عن الزحمة */
+  /* رومبل عربيات: بيزيد على الشارع */
+  const onStreet = ROADS.some((v) => Math.abs(p.x - v) < 9 || Math.abs(p.z - v) < 9);
+  const mainRoad = Math.abs(p.x) < 9 || Math.abs(p.z) < 9;
+  ramp(sndAmb.traffic, mainRoad ? 0.04 : onStreet ? 0.028 : 0.014, 0.7);
+  /* عصافير بالنهار */
   if (nightNow < 0.45) {
     sndAmb.birdT -= step;
     if (sndAmb.birdT <= 0) { sndAmb.birdT = 7 + Math.random() * 11; ambChirp(0.012 + Math.random() * 0.008); }
   }
-  /* كلاكسات بعيدة: على الشوارع بس، ومستوى واطي */
-  const onStreet = ROADS.some((v) => Math.abs(p.x - v) < 9 || Math.abs(p.z - v) < 9);
+  /* كلاكسات: كل ٦–٢٠ ثانية، من ناحية أقرب عربية، وبعيد عن وش اللاعب */
+  let nearCar = null, nearD = 1e9;
+  for (const t of TRAFFIC) {
+    const cx = t.axis === 'z' ? t.lane : t.p;
+    const cz = t.axis === 'z' ? t.p : t.lane;
+    const dd = Math.hypot(cx - p.x, cz - p.z);
+    if (dd < nearD) { nearD = dd; nearCar = { cx, cz }; }
+  }
   sndAmb.hornT -= step;
-  if (sndAmb.hornT <= 0) { sndAmb.hornT = 14 + Math.random() * 18; if (onStreet) ambHorn(0.008); }
+  if (sndAmb.hornT <= 0) {
+    sndAmb.hornT = 6 + Math.random() * 14;
+    if (onStreet) {
+      const pan = nearCar ? clamp((nearCar.cx - p.x) / 26, -0.9, 0.9) : (Math.random() * 1.4 - 0.7);
+      const vol = nearCar ? clamp(0.014 - nearD * 0.00025, 0.004, 0.014) : 0.008;
+      ambHorn(vol, pan);
+    }
+  }
+  /* أطفال بيلعبوا: قريب من الحديقة */
+  const dPark = Math.hypot(p.x - 66, p.z + 5.5);
+  sndAmb.kidT -= step;
+  if (sndAmb.kidT <= 0) {
+    sndAmb.kidT = 2.5 + Math.random() * 4;
+    if (dPark < 30) ambKids(clamp(0.02 - dPark * 0.0004, 0.004, 0.02), clamp((66 - p.x) / 30, -0.9, 0.9));
+  }
 }
-try { if (typeof window !== 'undefined') window.addEventListener('pointerdown', () => { try { ambInit(); } catch (e) {} }, { once: true }); } catch (e) {}
+try { if (typeof window !== 'undefined') window.addEventListener('pointerdown', () => { try { initAudio(); ambInit(); } catch (e) {} }, { once: true }); } catch (e) {}
 
 /* ---------- v17.1: حركة السلام ---------- */
 const bubbleTexCache = {};
@@ -7603,6 +7828,134 @@ function streetTick(dt) {
     if (p.g.userData.arms) { p.g.userData.arms[0].rotation.x = -sw * 0.7; p.g.userData.arms[1].rotation.x = sw * 0.7; }
   }
 }
+/* ===== v17.34 — حياة الشارع: مجموعات ناس واقفة، عربية فاكهة، كشك، صناديق وباعة ===== */
+const lifeParts = [];
+const talkers = [];
+function lifeSign(text, x, y, z, ry, w) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 96;
+  const q = c.getContext('2d');
+  q.fillStyle = '#12403a'; q.fillRect(0, 0, 256, 96);
+  q.strokeStyle = '#f2d472'; q.lineWidth = 7; q.strokeRect(5, 5, 246, 86);
+  q.fillStyle = '#ffe9a8'; q.textAlign = 'center'; q.textBaseline = 'middle';
+  q.font = 'bold 50px CairoLocal, Cairo, sans-serif';
+  q.fillText(text, 128, 50);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const pw = w || 1.5;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, pw * 0.375), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  m.position.set(x, y, z); m.rotation.y = ry;
+  world.add(m);
+  const bk = new THREE.Mesh(new THREE.PlaneGeometry(pw, pw * 0.375), mat(0x0d2f2a));
+  bk.position.set(x, y, z); bk.rotation.y = ry + Math.PI;
+  world.add(bk);
+  return m;
+}
+(function buildLife() {
+  const groupSpots = [
+    [7.0, -35], [-7.0, -55], [7.0, 25], [-7.0, 15], [7.0, 48], [-7.0, 38],
+    [-20, 7.0], [22, -7.0], [50, 7.0], [-52, -7.0], [7.0, 72], [-7.0, -8],
+    [34, 7.0], [-34, -7.0], [7.0, -75], [-7.0, 60],
+  ];
+  groupSpots.forEach(([x, z], gi) => {
+    const n = 3 + (gi % 2);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + gi * 0.7;
+      const rr = 0.6 + (k % 2) * 0.18;
+      const kind = ['man', 'woman', 'man', 'child'][(gi + k) % 4];
+      const m = new THREE.Mesh(pedGeos[kind], pedMat);
+      m.position.set(x + Math.cos(a) * rr, 0, z + Math.sin(a) * rr);
+      const base = Math.atan2(-Math.cos(a), -Math.sin(a));
+      m.rotation.y = base;
+      m.castShadow = true;
+      world.add(m);
+      talkers.push({ m, ph: Math.random() * 6.28, base });
+    }
+  });
+
+  const CART = { x: 7.1, z: -46 };
+  box(lifeParts, 0x8a5a3b, CART.x, 0.62, CART.z, 1.9, 0.14, 1.05);
+  box(lifeParts, 0x9c6b45, CART.x, 0.34, CART.z, 1.75, 0.5, 0.92);
+  [-0.72, 0.72].forEach((dz) => {
+    box(lifeParts, 0x1f2024, CART.x + 0.86, 0.3, CART.z + dz, 0.12, 0.56, 0.56);
+    box(lifeParts, 0x1f2024, CART.x - 0.86, 0.3, CART.z + dz, 0.12, 0.56, 0.56);
+  });
+  [[-0.55, 0xd9534f], [0, 0xe8c04a], [0.55, 0xd98a3a]].forEach(([dx, col]) => {
+    box(lifeParts, 0x8a5a3b, CART.x + dx, 0.78, CART.z - 0.24, 0.48, 0.2, 0.5);
+    sph(lifeParts, col, CART.x + dx - 0.1, 0.92, CART.z - 0.24, 0.12);
+    sph(lifeParts, col, CART.x + dx + 0.09, 0.92, CART.z - 0.3, 0.11);
+    sph(lifeParts, 0x4f9d4a, CART.x + dx, 0.92, CART.z - 0.1, 0.1);
+  });
+  [[-0.5, 0xf2f2f2], [0, 0xd94f4f], [0.5, 0xf2f2f2]].forEach(([dx, col]) => {
+    box(lifeParts, col, CART.x + dx, 1.95, CART.z, 0.5, 0.06, 1.15);
+  });
+  [-0.9, 0.9].forEach((dz) => {
+    cyl(lifeParts, 0x3b4148, CART.x + 0.82, 1.1, CART.z + dz, 0.035, 1.7);
+    cyl(lifeParts, 0x3b4148, CART.x - 0.82, 1.1, CART.z + dz, 0.035, 1.7);
+  });
+  lifeSign('فاكهة', CART.x - 1.05, 1.35, CART.z, -Math.PI / 2, 1.3);
+
+  const KS = { x: -7.2, z: -30 };
+  box(lifeParts, 0xe8e2d2, KS.x, 1.1, KS.z, 1.9, 2.2, 1.7);
+  box(lifeParts, 0x2f6f9f, KS.x + 0.99, 1.35, KS.z, 0.06, 1.0, 1.2);
+  box(lifeParts, 0xf4f1e6, KS.x + 0.99, 1.95, KS.z, 0.06, 0.16, 1.2);
+  box(lifeParts, 0xd94f4f, KS.x + 0.72, 2.35, KS.z, 1.3, 0.1, 2.1);
+  box(lifeParts, 0xf2f2f2, KS.x + 0.72, 2.37, KS.z + 0.7, 1.3, 0.12, 0.36);
+  box(lifeParts, 0xf2f2f2, KS.x + 0.72, 2.37, KS.z - 0.7, 1.3, 0.12, 0.36);
+  cyl(lifeParts, 0x3b4148, KS.x + 0.95, 2.9, KS.z, 0.05, 0.9);
+  lifeSign('كشك', KS.x + 1.03, 2.62, KS.z, Math.PI / 2, 1.5);
+  [[0.2, 0.2], [0.25, 0.55]].forEach(([dx, dy], i2) => {
+    box(lifeParts, 0xb98a5a, KS.x + 0.4 + dx, 0.28 + dy, KS.z + 1.15 + i2 * 0.5, 0.6, 0.5, 0.45);
+  });
+
+  const VU = { x: 7.1, z: 6 };
+  cyl(lifeParts, 0x8a6a44, VU.x, 1.15, VU.z, 0.06, 2.3);
+  cone(lifeParts, 0xd94f4f, VU.x, 2.45, VU.z, 1.55, 0.72);
+  cone(lifeParts, 0xf2f2f2, VU.x, 2.6, VU.z, 1.05, 0.42);
+  box(lifeParts, 0x9c6b45, VU.x, 0.74, VU.z, 1.5, 0.12, 0.9);
+  [-0.45, 0.45].forEach((dz) => {
+    box(lifeParts, 0x8a5a3b, VU.x, 0.4, VU.z + dz, 0.12, 0.7, 0.12);
+  });
+  box(lifeParts, 0xd9534f, VU.x - 0.35, 0.88, VU.z, 0.4, 0.16, 0.4);
+  box(lifeParts, 0xe8c04a, VU.x + 0.35, 0.88, VU.z, 0.4, 0.16, 0.4);
+  lifeSign('عصير', VU.x, 1.55, VU.z - 0.55, 0, 1.1);
+
+  const boxes = [
+    [9.4, -11.2, 0.7, 0.55, 0.5, 0xb98a5a], [10.1, -10.6, 0.55, 0.4, 0.45, 0xc9a06a],
+    [9.4, -11.2, 0.62, 0.45, 0.42, 0xc9a06a], [-7.1, 20.5, 0.62, 0.5, 0.45, 0xb98a5a],
+    [7.0, 34.2, 0.66, 0.55, 0.48, 0xa87a4a], [-7.1, 52.0, 0.6, 0.45, 0.4, 0xb98a5a],
+    [30.5, -7.0, 0.62, 0.5, 0.45, 0xc9a06a], [-30.4, 7.1, 0.6, 0.42, 0.42, 0xa87a4a],
+  ];
+  boxes.forEach(([x, z, w, h, d, col], i3) => {
+    const y = i3 === 2 ? 0.28 + 0.5 : h / 2;
+    box(lifeParts, col, x, y, z, w, h, d);
+    if (i3 === 2) box(lifeParts, 0xc9a06a, x, 0.27, z, 0.62, 0.5, 0.5);
+  });
+  [[-7.1, 44.0, 0xd9534f], [-7.1, 44.0, 0x2f6f9f], [-7.1, 44.55, 0xd9534f]].forEach(([x, z, col], i4) => {
+    box(lifeParts, col, x, 0.2 + i4 * 0.34, z, 0.55, 0.3, 0.4);
+  });
+  cyl(lifeParts, 0x1f2024, 7.0, 0.32, 18.0, 0.36, 0.24);
+  cyl(lifeParts, 0x1f2024, 7.0, 0.32, 18.9, 0.36, 0.24);
+  cyl(lifeParts, 0x2f6f9f, -7.0, 0.3, -66.0, 0.26, 0.6);
+
+  for (let i5 = 0; i5 < 7; i5++) {
+    for (let j5 = 0; j5 < 5; j5++) {
+      const col = (i5 + j5) % 2 ? 0xd8d2c0 : 0xc6bfab;
+      box(lifeParts, col, 15 + (i5 - 3) * 1.6, 0.14, -2.5 + (j5 - 2) * 1.6, 1.52, 0.04, 1.52);
+    }
+  }
+})();
+const lifeMesh = new THREE.Mesh(mergeParts(lifeParts), solidMat);
+lifeMesh.castShadow = true;
+lifeMesh.receiveShadow = true;
+world.add(lifeMesh);
+function lifeTick(dt) {
+  const now = performance.now() / 1000;
+  for (const t of talkers) {
+    const s = Math.sin(now * 0.9 + t.ph);
+    t.m.rotation.y = t.base + s * 0.07;
+    t.m.position.y = Math.max(0, Math.sin(now * 1.7 + t.ph) * 0.012);
+  }
+}
 function frame() {
   try { updateSalaam(); } catch (e) {}
   try { updateCityAmbience(0); } catch (e) {}
@@ -7671,6 +8024,7 @@ function frameBody() {
   updateHighwayCars(dt);
   updateWater(dt);
   updateTrafficLights(dt);
+  try { lifeTick(dt); } catch (e) {}
   if (adhanActive && nearestMosqueDist() > ADHAN_RANGE + 25) stopAdhan();
   roadSafety();
   updateLife(dt);
@@ -7949,7 +8303,7 @@ window.__game = {
   steps: (id) => { const mm = missionList().find((x) => x.id === id); if (mm) openSteps(mm); return !!mm; },
   setAudience: (v) => setAudience(v),
   audience: () => audienceNow(),
-  setMission: (id) => { save.missionId = id; persist(); renderMissions(); return activeMission().id; },
+  setMission: (id) => { save.missionId = id; const m = morningState(); m.on = false; m.step = 0; morningPass = false; persist(); renderMissions(); morningHud(); return activeMission().id; },
   morningState: () => morningState(),
   setEidDay: (v) => { eidDay = !!v; save.eidDay = !!v; persist(); return eidDay; },
   showCustom: (i) => showCustom(i),
@@ -8219,7 +8573,21 @@ window.__game = {
   salam: () => { greetPed(); return { points, toast: el.toast.textContent }; },
   salaam: () => ({ open: !!salamState, bubbles: bubbles.length, btn: el.salaamBtn ? !el.salaamBtn.classList.contains('hidden') : null, label: el.salaamBtn ? el.salaamBtn.textContent : null, card: el.salamCard ? !el.salamCard.classList.contains('hidden') : null, peds: pedsNear(9).length }),
   salaamSay: () => { salaamSay(); return 1; },
-  snd: () => ({ on: !!sndAmb, wave: sndAmb ? +sndAmb.wave.gain.value.toFixed(4) : null, chatter: sndAmb ? +sndAmb.chatter.gain.value.toFixed(4) : null, cafe: sndAmb ? +sndAmb.cafe.gain.value.toFixed(4) : null, muted }),
+  snd: () => ({ on: !!sndAmb, muted,
+    wave: sndAmb ? +sndAmb.wave.gain.value.toFixed(4) : null,
+    chatter: sndAmb ? +sndAmb.chatter.gain.value.toFixed(4) : null,
+    cafe: sndAmb ? +sndAmb.cafe.gain.value.toFixed(4) : null,
+    hum: sndAmb ? +sndAmb.hum.gain.value.toFixed(4) : null,
+    traffic: sndAmb ? +sndAmb.traffic.gain.value.toFixed(4) : null,
+    master: sndAmb ? +sndAmb.master.gain.value.toFixed(3) : null,
+    ducked: dhikrAudioOn(), horns: ambHornCount, kids: ambKidCount }),
+  dhikrAudio: () => dhikrAudioOn(),
+  ambInit: () => { try { initAudio(); } catch (e) {} ambInit(); return !!sndAmb; },
+  lights: () => ({ phase: TL.phase, ns: TL.nsState, ew: TL.ewState, spots: TL.spots.length,
+    lit: { ns: TL.nsLamps.map((m) => m.material.color.getHexString()), ew: TL.ewLamps.map((m) => m.material.color.getHexString()) } }),
+  cars: () => TRAFFIC.map((t) => ({ axis: t.axis, lane: t.lane, p: +t.p.toFixed(1), dir: t.dir })),
+  talkers: () => talkers.length,
+  setMute: (v) => { if (!!v !== muted) el.muteBtn.click(); return muted; },
   salaamDbg: () => ({ onb: !!onb.active, step: onb.step, mode, cardOpen }),
   onbSkip: () => { onb.active = false; onb.step = 0; return true; },
   salaamTap: () => { salaamReply(); return 1; },
@@ -9588,7 +9956,7 @@ function renderAdMissions() {
         + '<div class="mTitle">' + m.title + '</div>'
         + '<div class="mGoal">' + m.goal + '</div>'
         + '<div class="mRow"><span class="mPts"><i class="mpStar">★</i>' + countPhrase(m.pts, P_POINT) + '</span></div>'
-        + '<button data-mgo="' + m.id + '">' + (done ? 'خلصتها ✓ — تفتكر تاني' : 'يلا نبدأ') + '</button>'
+        + '<button data-mgo="' + m.id + '">' + (done ? 'خلصتها ✓ — تفتكر تاني' : 'نبدأ') + '</button>'
         + '</div>';
     });
     html += '</div></div>';
@@ -9765,12 +10133,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.32', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.34', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.32', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.34', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -9889,7 +10257,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.32');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.34');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
