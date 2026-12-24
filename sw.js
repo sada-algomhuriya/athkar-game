@@ -1,5 +1,5 @@
-/* سلام سيتي — service worker. بيخزن اللعبة كلها أوفلاين. نسخة v17.49 */
-const CACHE = 'salam-city-v17.49';
+/* سلام سيتي — service worker. بيخزن اللعبة كلها أوفلاين. نسخة v17.50 */
+const CACHE = 'salam-city-v17.50';
 const SCOPE = self.registration.scope;
 const FILES = ["adhkar-adults.json", "adhkar.json", "audio/game-adhan-full.mp3", "audio/game-adhan.mp3", "audio/manifest.json", "audio/music/city-calm.mp3", "config.json", "fonts/Cairo-VF.ttf", "fonts/NotoNaskhArabic-Bold.ttf", "fonts/NotoNaskhArabic-Regular.ttf", "game.js", "governorates.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "lm-verified.json", "manifest.json", "missions-adults.json", "missions.json", "rail-lines.json", "ramadan-customs.json", "takbir-eid.ogg", "vendor/three.module.min.js"];
 self.addEventListener('install', (e) => {

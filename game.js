@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.49';
+import * as THREE from './vendor/three.module.min.js?v=17.50';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -3022,7 +3022,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.49', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.50', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3030,7 +3030,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.49', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.50', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3593,7 +3593,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.49', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.50', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3924,7 +3924,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.49', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.50', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3932,7 +3932,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.49', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.50', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3941,7 +3941,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.49', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.50', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -7159,7 +7159,7 @@ function roadSafety() {
       toast('الأحسن تعدّي من الخطوط البيضا', 2200);
     }
   } else if (mode === 'drive') {
-    if (!(VEH[activeVehicle].fly && carState.alt > 2) && offRoad(carState.pos) && Math.abs(carState.speed) > 2.2 && now - lastPaveAt > 10000) {
+    if ((typeof TAXI === 'undefined' || TAXI.phase !== 'ride') && !(VEH[activeVehicle].fly && carState.alt > 2) && offRoad(carState.pos) && Math.abs(carState.speed) > 2.2 && now - lastPaveAt > 10000) {
       lastPaveAt = now;
       score(-5, 'سلامة الطريق', 'سواقة على الرصيف — ارجع للشارع');
     }
@@ -7285,7 +7285,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.49');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.50');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -7358,6 +7358,17 @@ function updateCityAmbience(dt) {
     Math.hypot(p.x - 7.1, p.z + 46)
   );
   ramp(sndAmb.cafe, clamp(1 - dCafe / 22, 0, 1) * 0.03);
+  /* v17.50: صوت السوق — كلام باعة وزباين على أد ما تقرب من السوق */
+  let mktV = 0;
+  for (const zid in ZONE_SPOTS) {
+    const zs = ZONE_SPOTS[zid];
+    const dz2 = Math.hypot(p.x - zs.market.x, p.z - zs.market.z);
+    if (dz2 < 34) mktV = Math.max(mktV, clamp(1 - dz2 / 34, 0, 1) * 0.055);
+  }
+  if (mktV > 0.002) {
+    ramp(sndAmb.cafe, mktV, 0.4);
+    ramp(sndAmb.chatter, Math.max(nearV, mktV * 0.7), 0.4);
+  }
   /* رومبل عربيات: بيزيد على الشارع */
   const onStreet = ROADS.some((v) => Math.abs(p.x - v) < 9 || Math.abs(p.z - v) < 9);
   const mainRoad = Math.abs(p.x) < 9 || Math.abs(p.z) < 9;
@@ -8309,6 +8320,10 @@ function frameBody() {
   else if (mode === 'boat') updateBoat(dt);
   else if (mode === 'cruise') { try { cruiseTick(dt); } catch (e) {} }
   else if (mode === 'room') updateRoom();
+  try { taxiTick(dt); } catch (e) { console.warn('taxi', e && e.message); }
+  try { zoneCivicTick(dt); } catch (e) {}
+  try { hospGreetTick(); } catch (e) {}
+  try { const tb = taxiUi(); if (tb) tb.style.display = (mode === 'walk' && !accident.on) ? 'block' : 'none'; } catch (e) {}
   try { portTick(); camelTick(dt); parkTick(dt); cruiseTick(dt); } catch (e) {}
   updateOnboard(dt);
   try { updateRace(dt); } catch (e) { console.warn('race', e && e.message); }
@@ -9569,6 +9584,12 @@ const DBG_API = {
   setAlt: (n) => { carState.alt = clamp(n || 0, 0, 42); return carState.alt; },
   swap: () => swapVehicle(),
   setVehicleType: (v) => setVehicleType(v),
+  /* v17.50 */
+  spots: (gid) => (typeof ZONE_SPOTS !== 'undefined' ? (ZONE_SPOTS[gid] || null) : null),
+  spotIds: () => (typeof ZONE_SPOTS !== 'undefined' ? Object.keys(ZONE_SPOTS) : []),
+  taxiState: () => (typeof TAXI !== 'undefined' ? { phase: TAXI.phase, label: TAXI.label, mode, x: +carState.pos.x.toFixed(1), z: +carState.pos.z.toFixed(1), wx: +walkState.pos.x.toFixed(1), wz: +walkState.pos.z.toFixed(1), dest: TAXI.dest, pi: TAXI.pi } : null),
+  zoneTraffic: () => (typeof ZTRAFFIC !== 'undefined' ? ZTRAFFIC.map((t) => ({ x: +t.m.position.x.toFixed(1), z: +t.m.position.z.toFixed(1), v: +t.speed.toFixed(1) })) : []),
+  ladder: () => (typeof ZONE_LADDERS !== 'undefined' && ZONE_LADDERS[0] ? +ZONE_LADDERS[0].lad.position.z.toFixed(2) : null),
   emg: () => ({
     mission: (emgMission() || {}).id || null,
     aboard: EMG.patient.aboard,
@@ -12116,12 +12137,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.49', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.50', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.49', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.50', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12240,7 +12261,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.49');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.50');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -12583,12 +12604,13 @@ const LM_BUILD = {
 
 /* ---------- لبس حسب البيئة (نسخة أولى — بتتوسّع) ---------- */
 const CLOTHES = {
-  _default: { galabiya: 0x3f5f8f, head: 0x2a2118, scarf: 0x8a3f4f, dress: 0x5a6f8f, skin: 0xe8bd93 },
-  nubian:   { galabiya: 0xf7f7f2, head: 0xf7f7f2, scarf: 0xd94f8a, dress: 0x2f6fa8, skin: 0x8a5a3a },
-  saidi:    { galabiya: 0xf7f7f2, head: 0xf7f7f2, scarf: 0x24242c, dress: 0x24242c, skin: 0xd8a878 },
-  fallah:   { galabiya: 0xdfe8f0, head: 0xf7f7f2, scarf: 0x8a3f4f, dress: 0x7a3f5a, skin: 0xd8a878 },
-  bedouin:  { galabiya: 0xd9cbb0, head: 0xf7f7f2, scarf: 0x6a3f2a, dress: 0x8a3f2a, skin: 0xc9996f },
-  bahari:   { galabiya: 0xe8eef5, head: 0x2a2118, scarf: 0x3f8fa8, dress: 0x3f7f9a, skin: 0xe8bd93 },
+  /* v17.50: legs لكل پاليت + ستات الصعيد بجلابية فاتحة وطرحة سودة (كانت أسود على أسود) */
+  _default: { galabiya: 0x3f5f8f, head: 0x2a2118, scarf: 0x8a3f4f, dress: 0x5a6f8f, skin: 0xe8bd93, legs: 0x8e8e9a },
+  nubian:   { galabiya: 0xf7f7f2, head: 0xf7f7f2, scarf: 0xd94f8a, dress: 0x2f6fa8, skin: 0x8a5a3a, legs: 0xa8886a },
+  saidi:    { galabiya: 0xf7f7f2, head: 0xf7f7f2, scarf: 0x24242c, dress: 0xeae4d6, skin: 0xd8a878, legs: 0xbdb7a6 },
+  fallah:   { galabiya: 0xdfe8f0, head: 0xf7f7f2, scarf: 0x8a3f4f, dress: 0x7a3f5a, skin: 0xd8a878, legs: 0x9e9eaa },
+  bedouin:  { galabiya: 0xd9cbb0, head: 0xf7f7f2, scarf: 0x6a3f2a, dress: 0x8a3f2a, skin: 0xc9996f, legs: 0xa89a80 },
+  bahari:   { galabiya: 0xe8eef5, head: 0x2a2118, scarf: 0x3f8fa8, dress: 0x3f7f9a, skin: 0xe8bd93, legs: 0x8e9eac },
 };
 const CLOTHES_BY_GOV = {
   aswan: 'nubian', luxor: 'saidi', qena: 'saidi', sohag: 'saidi', asyut: 'saidi', minya: 'saidi',
@@ -12605,11 +12627,13 @@ function pedZoneGeo(kind, cloth) {
   const isW = kind === 'woman', isC = kind === 'child';
   const h = isC ? 0.72 : 1;
   const body = isC ? (isW ? (cloth.dress || cloth.galabiya) : 0xf2c04c) : (isW ? (cloth.dress || cloth.galabiya) : cloth.galabiya);
-  parts.push({ geo: new THREE.BoxGeometry(0.34 * h, 0.62 * h, 0.24 * h), color: 0x2b2b33, matrix: new THREE.Matrix4().setPosition(0, 0.33 * h, 0) });
+  parts.push({ geo: new THREE.BoxGeometry(0.34 * h, 0.62 * h, 0.24 * h), color: cloth.legs || 0x3a3a44, matrix: new THREE.Matrix4().setPosition(0, 0.33 * h, 0) });
   parts.push({ geo: new THREE.BoxGeometry(0.5 * h, 0.78 * h, 0.3 * h), color: body, matrix: new THREE.Matrix4().setPosition(0, 1.02 * h, 0) });
   parts.push({ geo: new THREE.SphereGeometry(0.17 * h, 12, 10), color: cloth.skin, matrix: new THREE.Matrix4().setPosition(0, 1.58 * h, 0) });
   if (isW) {
-    parts.push({ geo: new THREE.SphereGeometry(0.2 * h, 12, 10), color: cloth.scarf || 0x8a3f4f, matrix: new THREE.Matrix4().setPosition(0, 1.6 * h, -0.02) });
+    /* v17.50: الطرحة كانت بتلف الوش بالكامل — بقت لورا والوش باين قدامها */
+    parts.push({ geo: new THREE.SphereGeometry(0.215 * h, 12, 10), color: cloth.scarf || 0x8a3f4f, matrix: new THREE.Matrix4().setPosition(0, 1.62 * h, -0.07) });
+    parts.push({ geo: new THREE.SphereGeometry(0.155 * h, 12, 10), color: cloth.skin, matrix: new THREE.Matrix4().setPosition(0, 1.57 * h, 0.08) });
     parts.push({ geo: new THREE.BoxGeometry(0.42 * h, 0.5 * h, 0.16 * h), color: cloth.scarf || 0x8a3f4f, matrix: new THREE.Matrix4().setPosition(0, 1.42 * h, -0.1) });
     /* شريط تطريز على الفستان */
     parts.push({ geo: new THREE.BoxGeometry(0.52 * h, 0.07 * h, 0.32 * h), color: cloth.scarf || 0x8a3f4f, matrix: new THREE.Matrix4().setPosition(0, 1.3 * h, 0) });
@@ -12621,6 +12645,478 @@ function pedZoneGeo(kind, cloth) {
   const g = mergeParts(parts);
   pedGeoCache[key] = g;
   return g;
+}
+
+/* ================================================================== */
+/* v17.50 — سوق وزحمة + مباني خدمية بلافتاتها + عربيات أجرة           */
+/* ================================================================== */
+const ZONE_SPOTS = {};
+const ZONE_LADDERS = [];
+const ZTRAFFIC = [];
+const HOSP_GREET = {};
+
+/* دكتور/تمريض: جسم أعرض، كتفين، راس واضحة، وبالطو/لبس ملوّن + كاب أبيض */
+function staffFigure(x, z, kind, coatCol, skin, ry) {
+  const isN = kind === 'nurse';
+  cyl(zSolid, isN ? 0xf2f4f8 : 0x5a6070, x, 0.34, z, 0.22, 0.66);
+  box(zSolid, coatCol, x, 1.06, z, 0.64, 0.86, 0.4, ry);
+  box(zSolid, coatCol, x, 1.44, z, 0.78, 0.16, 0.44, ry);
+  cyl(zSolid, skin, x, 1.58, z, 0.1, 0.12);
+  sph(zSolid, skin, x, 1.72, z, 0.18);
+  /* كاب/طرحة بيضا */
+  sph(zSolid, 0xf7f9fb, x, 1.78, z, 0.2, 0.16);
+  box(zSolid, 0xf7f9fb, x, 1.6, z - 0.02, 0.4, 0.1, 0.34, ry);
+  /* تفريق اللون: الدكتور بالطو أبيض سادة، التمريض شريط ملوّن على الصدر */
+  if (isN) box(zSolid, 0xffffff, x, 1.2, z, 0.66, 0.1, 0.42, ry);
+  else box(zSolid, 0xdce6ee, x, 1.02, z, 0.2, 0.8, 0.42, ry);
+}
+
+/* شخص واقف مبني من نفس پاليت المحافظة (مجسّم ثابت، رخيص) */
+function zoneFigure(x, z, kind, cloth, ry) {
+  const h = kind === 'child' ? 0.72 : 1, isW = kind === 'woman';
+  const body = isW ? (cloth.dress || cloth.galabiya) : (kind === 'child' ? 0xf2c04c : cloth.galabiya);
+  cyl(zSolid, cloth.legs || 0x8e8e9a, x, 0.33 * h, z, 0.2 * h, 0.62 * h);
+  box(zSolid, body, x, 1.02 * h, z, 0.5 * h, 0.78 * h, 0.3 * h, ry);
+  const fx = Math.sin(ry) * 0.11, fz = Math.cos(ry) * 0.11;
+  if (isW) {
+    sph(zSolid, cloth.scarf || 0x8a3f4f, x, 1.62 * h, z, 0.215 * h);
+    sph(zSolid, cloth.skin, x + fx, 1.57 * h, z + fz, 0.155 * h);
+  } else {
+    sph(zSolid, cloth.skin, x, 1.58 * h, z, 0.17 * h);
+    sph(zSolid, cloth.head, x, 1.68 * h, z, 0.175 * h);
+  }
+}
+
+/* عربية إسعاف: ڤان أبيض بعلبة عالية، شريط أحمر، صليب، وشرطة حمرا فوق */
+function ambulance(x, z) {
+  box(zSolid, 0xf7f9fb, x - 1.1, 1.75, z, 4.6, 2.6, 2.3);
+  box(zSolid, 0xf7f9fb, x + 2.0, 1.35, z, 1.6, 1.9, 2.2);
+  box(zSolid, 0x2b3038, x + 2.05, 2.0, z, 1.4, 0.75, 1.95);
+  box(zSolid, 0xd93a3a, x - 1.1, 1.3, z, 4.65, 0.42, 2.34);
+  box(zSolid, 0xd93a3a, x - 1.1, 2.4, z + 1.16, 1.5, 0.4, 0.06);
+  box(zSolid, 0xd93a3a, x - 1.1, 2.4, z + 1.16, 0.4, 1.5, 0.06);
+  box(zSolid, 0xd93a3a, x - 1.1, 3.12, z, 0.9, 0.22, 0.5);
+  box(zGlow, 0xd93a3a, x - 1.1, 3.26, z, 0.7, 0.12, 0.36);
+  [[-2.2, 1.05], [1.4, 1.05], [2.6, 1.05], [-2.2, -1.05], [1.4, -1.05], [2.6, -1.05]].forEach(([dx, dz]) => {
+    sph(zSolid, 0x1f2024, x + dx, 0.44, z + dz, 0.44);
+  });
+  addCollider(x, z, 7.2, 2.6);
+}
+
+/* عربية واقفة (بوليس/مطافي/إسعاف) — بطول الشارع، من غير دوران */
+function parkedCar(x, z, bodyCol, stripeCol, barCol) {
+  box(zSolid, bodyCol, x, 0.72, z, 4.6, 0.95, 2.0);
+  box(zSolid, 0x2b3038, x - 0.25, 1.42, z, 2.3, 0.62, 1.75);
+  box(zSolid, stripeCol, x, 0.72, z + 1.02, 4.62, 0.42, 0.06);
+  box(zSolid, stripeCol, x, 0.72, z - 1.02, 4.62, 0.42, 0.06);
+  if (barCol) {
+    box(zSolid, barCol, x - 0.25, 1.78, z, 1.1, 0.16, 1.5);
+    box(zGlow, barCol, x - 0.25, 1.86, z, 0.9, 0.1, 1.2);
+  }
+  [[-1.55, 0.95], [1.55, 0.95], [-1.55, -0.95], [1.55, -0.95]].forEach(([dx, dz]) => {
+    sph(zSolid, 0x1f2024, x + dx, 0.36, z + dz, 0.36);
+  });
+  addCollider(x, z, 4.9, 2.3);
+}
+
+/* السوق: بسطات + صناديق خضار + باعة وشريين + ميكروباص زحمة + لافتة «سوق» */
+function zoneMarket(c, cloth, awnings) {
+  const mx = c.x - 19, mz = c.z - 13;
+  const veg = [0xd94f4f, 0x4f9d4a, 0xe8b84a, 0x8a5ac8];
+  for (let k = 0; k < 4; k++) {
+    const sx = mx + (k - 1.5) * 4.8, sz = mz + (k % 2 ? 1.3 : -1.3);
+    box(zSolid, 0xe6d6b0, sx, 0.62, sz, 3.4, 1.24, 1.7);
+    box(zSolid, awnings[k % awnings.length], sx, 2.7, sz, 4.2, 0.18, 2.6);
+    cyl(zSolid, 0x6a5a44, sx - 1.9, 1.5, sz - 1.1, 0.08, 2.8);
+    cyl(zSolid, 0x6a5a44, sx + 1.9, 1.5, sz - 1.1, 0.08, 2.8);
+    for (let q = 0; q < 3; q++) {
+      const cx2 = sx - 1.15 + q * 1.15;
+      box(zSolid, 0x9c6b45, cx2, 1.36, sz, 0.82, 0.3, 0.82);
+      sph(zSolid, veg[(k + q) % 4], cx2 - 0.16, 1.6, sz, 0.17);
+      sph(zSolid, veg[(k + q + 1) % 4], cx2 + 0.17, 1.6, sz + 0.1, 0.15);
+      sph(zSolid, veg[(k + q + 2) % 4], cx2, 1.62, sz - 0.14, 0.14);
+    }
+    zoneFigure(sx, sz - 1.9, 'man', cloth, 0);
+    if (k % 2 === 0) zoneFigure(sx + 1.1, sz + 1.5, k === 0 ? 'woman' : 'man', cloth, Math.PI);
+  }
+  /* لافتة «سوق» عالية تتقري من بعيد */
+  cyl(zSolid, 0x6a5a44, mx + 7.4, 2.9, mz - 3.4, 0.15, 5.8);
+  lifeSign('سوق', mx + 7.4, 6.0, mz - 3.4, 0, 5.4, 1.55);
+  /* ميكروباص زحمة واقف على جنب السوق */
+  const bx = mx + 9.4, bz = mz + 2.6;
+  box(zSolid, 0xf2f4f8, bx, 1.42, bz, 6.4, 2.1, 2.2);
+  box(zSolid, 0x3f8fa8, bx, 1.1, bz, 6.45, 0.5, 2.25);
+  box(zSolid, 0x2b3038, bx, 2.16, bz, 5.7, 0.55, 2.05);
+  box(zSolid, 0x2b3038, bx + 3.25, 1.5, bz, 0.1, 1.7, 1.4);
+  [[-2.1, 1.05], [2.1, 1.05], [-2.1, -1.05], [2.1, -1.05]].forEach(([dx, dz]) => {
+    sph(zSolid, 0x1f2024, bx + dx, 0.4, bz + dz, 0.4);
+  });
+  for (let q = 0; q < 4; q++) sph(zSolid, cloth.skin, bx - 1.9 + q * 1.3, 2.14, bz + 1.05, 0.2);
+  addCollider(bx, bz, 6.8, 2.5);
+  return { x: mx, z: mz };
+}
+
+/* المستشفى: مبنى واحد بلافتتين «مبنى إسعاف» + «مستشفى» + دكاترة وتمريض */
+function zoneHospital(c, cloth, hcols) {
+  const hx = c.x + 19, hz = c.z - 14;
+  box(zSolid, 0xf4f6f8, hx, 4.6, hz, 15, 9.2, 11);
+  box(zSolid, 0xdfe6ec, hx, 9.35, hz, 15.6, 0.5, 11.6);
+  box(zGlow, 0xbfe6ff, hx, 3.2, hz + 5.54, 11.6, 1.5, 0.08);
+  box(zSolid, 0x9fb6c4, hx, 1.7, hz + 5.56, 3.6, 3.4, 0.12);
+  box(zSolid, 0xd93a3a, hx, 6.9, hz + 5.57, 1.15, 2.7, 0.09);
+  box(zSolid, 0xd93a3a, hx, 6.9, hz + 5.57, 2.7, 1.15, 0.09);
+  lifeSign('مبنى إسعاف', hx, 8.5, hz + 5.72, 0, 9.6, 2.4);
+  lifeSign('مستشفى', hx - 7.62, 5.4, hz, -Math.PI / 2, 6.4, 1.7);
+  /* عربية إسعاف واقفة قدام الباب — ڤان كبير مش عربية صغيرة */
+  ambulance(hx - 4.4, hz + 8.0);
+  /* دكاترة وتمريض قدام المدخل */
+  staffFigure(hx - 1.9, hz + 7.0, 'doc', 0xf7f7f2, cloth.skin, 0);
+  staffFigure(hx + 1.9, hz + 7.0, 'doc', 0xf7f7f2, cloth.skin, 0);
+  staffFigure(hx + 3.6, hz + 7.5, 'nurse', 0x7fb7d9, cloth.skin, 0);
+  staffFigure(hx - 3.5, hz + 7.7, 'nurse', 0xe4a8c4, cloth.skin, 0);
+  addCollider(hx, hz, 15.4, 11.4);
+  return { x: hx, z: hz };
+}
+
+/* قسم الشرطة: مبنى أزرق/أبيض + لافتة «مبنى شرطة» + عربيتين واقفين */
+function zonePolice(c) {
+  const px = c.x + 19, pz = c.z + 15;
+  box(zSolid, 0xe6ecf2, px, 4.2, pz, 14, 8.4, 10);
+  box(zSolid, 0xd2dae2, px, 8.5, pz, 14.6, 0.5, 10.6);
+  box(zSolid, 0x2f5f9f, px, 1.1, pz + 5.06, 14, 2.2, 0.12);
+  box(zGlow, 0xbfe6ff, px, 5.2, pz + 5.05, 8.4, 1.3, 0.08);
+  box(zSolid, 0x8a9099, px, 1.5, pz + 5.08, 2.6, 3.0, 0.12);
+  lifeSign('مبنى شرطة', px, 7.8, pz + 5.22, 0, 9.6, 2.4);
+  parkedCar(px - 4.2, pz + 7.6, 0xf7f9fb, 0x2f5f9f, 0x3f8fe0);
+  parkedCar(px + 4.6, pz + 7.6, 0xf7f9fb, 0x2f5f9f, 0x3f8fe0);
+  addCollider(px, pz, 14.4, 10.4);
+  return { x: px, z: pz };
+}
+
+/* المطافي: مبنى أحمر + لافتة «مبنى مطافي» + عربية مطافي سلّمها بيطلع وينزل */
+function zoneFire(c) {
+  const fx = c.x - 19, fz = c.z + 15;
+  box(zSolid, 0xd94f3a, fx, 4.0, fz, 15, 8, 10);
+  box(zSolid, 0xb83c2c, fx, 8.1, fz, 15.6, 0.5, 10.6);
+  box(zSolid, 0x3a3f46, fx - 3.6, 2.2, fz + 5.06, 5.2, 4.4, 0.12);
+  box(zSolid, 0x3a3f46, fx + 3.6, 2.2, fz + 5.06, 5.2, 4.4, 0.12);
+  box(zSolid, 0xf2f4f8, fx, 5.6, fz + 5.06, 14, 0.4, 0.12);
+  lifeSign('مبنى مطافي', fx, 7.4, fz + 5.22, 0, 9.6, 2.4);
+  /* عربية المطافي */
+  const tx = fx, tz = fz + 8.2;
+  box(zSolid, 0xd93a3a, tx - 1.4, 1.35, tz, 4.2, 1.7, 2.2);
+  box(zSolid, 0xd93a3a, tx + 1.9, 1.55, tz, 2.0, 1.9, 2.1);
+  box(zSolid, 0x2b3038, tx + 2.0, 2.2, tz, 1.5, 0.6, 1.85);
+  box(zSolid, 0xf2f4f8, tx - 1.4, 1.9, tz, 4.0, 0.28, 2.24);
+  [[-2.2, 1.05], [0.6, 1.05], [2.6, 1.05], [-2.2, -1.05], [0.6, -1.05], [2.6, -1.05]].forEach(([dx, dz]) => {
+    sph(zSolid, 0x1f2024, tx + dx, 0.46, tz + dz, 0.46);
+  });
+  addCollider(tx, tz, 6.6, 2.5);
+  addCollider(fx, fz, 15.4, 10.4);
+  /* السلّم: مجسّم منفصل عشان يطلع وينزل */
+  const grp = new THREE.Group();
+  grp.position.set(tx - 2.4, 2.24, tz);
+  grp.rotation.y = Math.PI / 2;          /* السلّم يمتد على طول العربية، مش عابر عليها */
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.66, 0.3, 12), mat(0x8a9099));
+  grp.add(base);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 1.5), mat(0x9aa0a8));
+  plate.position.y = 0.05;
+  grp.add(plate);
+  const tilt = new THREE.Group();
+  tilt.rotation.x = -0.3;
+  tilt.position.set(0, 0.24, 0.2);
+  grp.add(tilt);
+  const lad = new THREE.Group();
+  tilt.add(lad);
+  [-0.34, 0.34].forEach((dx) => {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 5.2), mat(0xe6ecf2));
+    r.position.set(dx, 0, 2.6); lad.add(r);
+  });
+  for (let i = 0; i < 11; i++) {
+    const rg = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.08), mat(0xe6ecf2));
+    rg.position.set(0, 0, 0.5 + i * 0.46); lad.add(rg);
+  }
+  world.add(grp);
+  ZONE_LADDERS.push({ lad, t: Math.random() * 6 });
+  return { x: fx, z: fz };
+}
+
+/* عربيات ماشية في شارع المحافظة — عشان الطفل يلوّح لواحدة */
+function zoneTrafficCar(c, k, col, speed, dir) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.95, 1.95), mat(col));
+  body.position.y = 0.72; g.add(body);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 1.7), mat(0x2b3038));
+  cab.position.set(-0.2, 1.4, 0); g.add(cab);
+  [[-1.45, 0.92], [1.45, 0.92], [-1.45, -0.92], [1.45, -0.92]].forEach(([dx, dz]) => {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.2, 10), mat(0x1f2024));
+    w.rotation.x = Math.PI / 2; w.position.set(dx, 0.34, dz); g.add(w);
+  });
+  world.add(g);
+  ZTRAFFIC.push({
+    m: g, cx: c.x, z: c.z + (dir > 0 ? 2.6 : -2.6), dir,
+    p: c.x + (k % 2 ? 26 : -30), speed: speed * dir,
+  });
+}
+
+/* كل المباني الخدمية والسوق لمحافظة واحدة */
+function zoneCivic(g, c, cloth, awnings) {
+  const market = zoneMarket(c, cloth, awnings);
+  const hosp = zoneHospital(c, cloth);
+  const police = zonePolice(c);
+  const fire = zoneFire(c);
+  zoneTrafficCar(c, 0, 0xe8c04a, 5.4, 1);
+  zoneTrafficCar(c, 1, 0x4a86d8, 6.2, -1);
+  const list = [
+    { label: 'السوق', x: market.x, z: market.z },
+    { label: 'مبنى إسعاف', x: hosp.x, z: hosp.z + 9 },
+    { label: 'مبنى شرطة', x: police.x, z: police.z + 9 },
+    { label: 'مبنى مطافي', x: fire.x, z: fire.z + 10 },
+  ];
+  const air = RAIL.zones[g.id] && RAIL.zones[g.id].air;
+  if (air) list.push({ label: 'المطار', x: air.x, z: air.z + 12 });
+  const zz = RAIL.zones[g.id];
+  if (zz && zz.lm) zz.lm.slice(0, 2).forEach((l) => list.push({ label: l.name, x: l.x, z: l.z + 10 }));
+  ZONE_SPOTS[g.id] = { cx: c.x, cz: c.z, hosp, market, police, fire, list };
+}
+
+function zoneAt(x, z) {
+  for (const id in ZONE_SPOTS) {
+    const s = ZONE_SPOTS[id];
+    if (Math.hypot(x - s.cx, z - s.cz) < 118) return id;
+  }
+  return null;
+}
+
+/* حركة السلالم والعربيات الماشية في المحافظات */
+function zoneCivicTick(dt) {
+  for (const L of ZONE_LADDERS) {
+    L.t += dt * 0.42;
+    L.lad.position.z = 1.15 - 1.15 * Math.cos(L.t);
+  }
+  for (const t of ZTRAFFIC) {
+    t.p += t.speed * dt;
+    if (t.p > t.cx + 46) t.p = t.cx - 46;
+    if (t.p < t.cx - 46) t.p = t.cx + 46;
+    t.m.position.set(t.p, 0, t.z);
+    t.m.rotation.y = t.speed > 0 ? Math.PI / 2 : -Math.PI / 2;
+  }
+}
+
+/* ---------------- عربيات الأجرة ---------------- */
+const TAXI = { phase: '', t: 0, mesh: null, dest: null, label: '', path: [], pi: 0, gid: null };
+
+function taxiCarMesh() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.92, 4.4), mat(0xf2d472));
+  body.position.y = 0.72; g.add(body);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.74, 2.1), mat(0x2b3038));
+  cab.position.set(0, 1.42, -0.15); g.add(cab);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.3, 0.34), mat(0xf7f9fb));
+  sign.position.set(0, 1.92, -0.15); g.add(sign);
+  [[-0.92, 1.42], [0.92, 1.42], [-0.92, -1.42], [0.92, -1.42]].forEach(([dx, dz]) => {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10), mat(0x1f2024));
+    w.rotation.z = Math.PI / 2; w.position.set(dx, 0.34, dz); g.add(w);
+  });
+  return g;
+}
+
+function taxiUi() {
+  let b = document.getElementById('taxiBtn');
+  if (b) return b;
+  b = document.createElement('button');
+  b.id = 'taxiBtn';
+  b.type = 'button';
+  b.textContent = 'اطلب عربية';
+  b.style.cssText = 'position:fixed;left:12px;bottom:150px;z-index:44;border:none;border-radius:14px;' +
+    'padding:11px 16px;font:800 15px CairoLocal, Cairo, sans-serif;background:linear-gradient(180deg,#f2d472,#d9a03f);' +
+    'color:#2a2118;box-shadow:0 6px 16px rgba(0,0,0,.35);display:none';
+  b.addEventListener('click', () => { initAudio(); taxiOrder(); });
+  document.body.appendChild(b);
+  return b;
+}
+
+function taxiPanelClose() {
+  const p = document.getElementById('taxiPanel');
+  if (p) {
+    const rh = document.getElementById('railHud');
+    if (rh && p.dataset.rhDisp !== undefined) rh.style.display = p.dataset.rhDisp;
+    p.remove();
+  }
+}
+
+function taxiPanel() {
+  taxiPanelClose();
+  const p = walkState.pos;
+  const gid = zoneAt(p.x, p.z);
+  const s = gid ? ZONE_SPOTS[gid] : null;
+  const list = s ? s.list : [];
+  const box2 = document.createElement('div');
+  box2.id = 'taxiPanel';
+  box2.style.cssText = 'position:fixed;left:50%;top:56%;transform:translate(-50%,-50%);z-index:9999;' +
+    'background:rgba(14,22,34,.96);border:2px solid rgba(242,212,114,.5);border-radius:18px;' +
+    'padding:16px 14px;width:min(88vw,340px);color:#fff;font:700 15px CairoLocal, Cairo, sans-serif;' +
+    'box-shadow:0 18px 44px rgba(0,0,0,.5);direction:rtl';
+  const h = document.createElement('div');
+  h.textContent = 'رايح فين؟';
+  h.style.cssText = 'font-size:18px;margin-bottom:10px;color:#ffe9a8;text-align:center';
+  box2.appendChild(h);
+  if (!list.length) {
+    const m = document.createElement('div');
+    m.textContent = 'روح لمحافظة الأول من محطة القطر، وهتلاقي هناك عربيات أجرة.';
+    m.style.cssText = 'text-align:center;line-height:1.7;font-weight:600';
+    box2.appendChild(m);
+  }
+  list.forEach((d) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = d.label;
+    b.style.cssText = 'display:block;width:100%;margin:7px 0;border:none;border-radius:12px;padding:11px;' +
+      'font:800 15px CairoLocal, Cairo, sans-serif;background:rgba(255,255,255,.12);color:#fff';
+    b.addEventListener('click', () => { initAudio(); taxiPanelClose(); taxiGo(d); });
+    box2.appendChild(b);
+  });
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.textContent = 'إلغاء';
+  x.style.cssText = 'display:block;width:100%;margin-top:10px;border:none;border-radius:12px;padding:9px;' +
+    'font:800 14px CairoLocal, Cairo, sans-serif;background:rgba(255,255,255,.06);color:#cfd8e2';
+  x.addEventListener('click', taxiPanelClose);
+  box2.appendChild(x);
+  /* v17.50: شريط «أماكن/خروج» كان بيرسم فوق اللوحة ويغطّي أول اختيار — بيتخبّى وهي مفتوحة */
+  const rh0 = document.getElementById('railHud');
+  if (rh0) { box2.dataset.rhDisp = rh0.style.display || ''; rh0.style.display = 'none'; }
+  document.body.appendChild(box2);
+}
+
+function taxiOrder() {
+  if (mode !== 'walk') { toast('انزل من العربية الأول', 1600); return; }
+  /* لو فيه عربية ماشية قريبة، الوّح لها وهي هتقف */
+  const p = walkState.pos;
+  let near = null, nd = 1e9;
+  for (const t of ZTRAFFIC) {
+    const d = Math.hypot(t.m.position.x - p.x, t.m.position.z - p.z);
+    if (d < nd) { nd = d; near = t; }
+  }
+  if (near && nd < 11) {
+    near.speed = 0;
+    toast('لوّحت للعربية — وقفتلك', 1800);
+  }
+  taxiPanel();
+}
+
+function taxiGo(d) {
+  const p = walkState.pos;
+  TAXI.dest = { x: d.x, z: d.z };
+  TAXI.label = d.label;
+  TAXI.phase = 'coming';
+  TAXI.t = 0;
+  if (!TAXI.mesh) { TAXI.mesh = taxiCarMesh(); world.add(TAXI.mesh); }
+  const gid = zoneAt(p.x, p.z);
+  const c = gid ? ZONE_SPOTS[gid] : null;
+  const sx = c ? p.x - 26 : p.x - 26;
+  const sz = c ? c.cz : p.z;
+  TAXI.mesh.visible = true;
+  TAXI.mesh.position.set(sx, 0, sz);
+  TAXI.from = { x: sx, z: sz };
+  TAXI.stop = { x: p.x, z: p.z };
+  toast('العربية جاية…', 1600);
+  beep(420, 0.09, 'square', 0.06);
+}
+
+function taxiArrive() {
+  TAXI.phase = '';
+  toast('العربية وصلت — اركب', 2000);
+  const sp = TAXI.stop;
+  car.position.set(sp.x, 0, sp.z);
+  car.rotation.y = 0;
+  if (activeVehicle !== 'car') setVehicleType('car');
+  carState.pos.copy(car.position);
+  carState.speed = 0;
+  carState.yaw = 0;
+  fuel = Math.max(fuel, 80);
+  enterVehicle();
+  const gid = zoneAt(sp.x, sp.z);
+  const c = gid ? ZONE_SPOTS[gid] : null;
+  const cz = c ? c.cz : sp.z;
+  TAXI.path = [{ x: sp.x, z: cz }, { x: TAXI.dest.x, z: cz }, { x: TAXI.dest.x, z: TAXI.dest.z }];
+  TAXI.pi = 0;
+  TAXI.phase = 'ride';
+  toast('رايحين ' + TAXI.label, 2200);
+}
+
+function taxiTick(dt) {
+  if (!TAXI.phase) return;
+  if (TAXI.phase === 'coming') {
+    TAXI.t += dt;
+    const k = Math.min(1, TAXI.t / 2.4);
+    const e = k * k * (3 - 2 * k);
+    const x = TAXI.from.x + (TAXI.stop.x - 0.6 - TAXI.from.x) * e;
+    const z = TAXI.from.z + (TAXI.stop.z - TAXI.from.z) * e;
+    TAXI.mesh.position.set(x, 0, z);
+    TAXI.mesh.rotation.y = Math.atan2(TAXI.stop.x - TAXI.from.x, TAXI.stop.z - TAXI.from.z);
+    if (k >= 1) { if (!muted) beep(520, 0.12, 'square', 0.07); taxiArrive(); }
+    return;
+  }
+  if (TAXI.phase !== 'ride') return;
+  if (TAXI.mesh) TAXI.mesh.visible = false;
+  const wp = TAXI.path[TAXI.pi];
+  if (!wp) { taxiStop(); return; }
+  const dx = wp.x - carState.pos.x, dz = wp.z - carState.pos.z;
+  const dd = Math.hypot(dx, dz);
+  const last = TAXI.pi === TAXI.path.length - 1;
+  if (dd < (last ? 5.5 : 4)) {
+    TAXI.pi++;
+    if (TAXI.pi >= TAXI.path.length) { taxiStop(); return; }
+    return;
+  }
+  const want = Math.atan2(dx, dz);
+  let dy = want - carState.yaw;
+  while (dy > Math.PI) dy -= Math.PI * 2;
+  while (dy < -Math.PI) dy += Math.PI * 2;
+  carState.yaw += dy * Math.min(1, dt * 4.5);
+  const sp = Math.min(13, 5 + dd * 1.4);
+  carState.speed = sp;
+  carState.pos.x += Math.sin(carState.yaw) * sp * dt;
+  carState.pos.z += Math.cos(carState.yaw) * sp * dt;
+  car.position.copy(carState.pos);
+  car.rotation.y = carState.yaw;
+}
+
+function taxiStop() {
+  TAXI.phase = '';
+  carState.speed = 0;
+  toast('وصلنا: ' + TAXI.label, 2400);
+  setTimeout(() => { try { dismount(); } catch (e) {} }, 700);
+}
+
+/* كارت الترحيب عند باب المستشفى */
+function hospGreetTick() {
+  if (mode !== 'walk') return;
+  const gid = zoneAt(walkState.pos.x, walkState.pos.z);
+  if (!gid || HOSP_GREET[gid]) return;
+  const h = ZONE_SPOTS[gid].hosp;
+  if (Math.hypot(walkState.pos.x - h.x, walkState.pos.z - (h.z + 7)) < 8) {
+    HOSP_GREET[gid] = 1;
+    showHospCard();
+  }
+}
+
+function showHospCard() {
+  let c = document.getElementById('hospCard');
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'hospCard';
+    c.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:58;' +
+      'background:rgba(255,255,255,.97);border:3px solid #d93a3a;border-radius:18px;padding:14px 20px;' +
+      'color:#1a2634;font:800 17px CairoLocal, Cairo, sans-serif;text-align:center;direction:rtl;' +
+      'box-shadow:0 16px 40px rgba(0,0,0,.35);max-width:86vw;line-height:1.6';
+    c.innerHTML = '<div style="font-size:26px;margin-bottom:4px">🏥</div>أهلاً بيك في المستشفى<br>' +
+      '<span style="font-weight:600;font-size:14px">الدكاترة والتمريض مستنيين يساعدوك</span>';
+    document.body.appendChild(c);
+  }
+  c.style.display = 'block';
+  setTimeout(() => { c.style.display = 'none'; }, 4200);
 }
 
 /* ---------- بناء منطقة محافظة ---------- */
@@ -12780,6 +13276,8 @@ function buildZone(g) {
     });
   }
   RAIL.zones[g.id] = zone;
+  /* v17.50: سوق وزحمة + مستشفى + شرطة + مطافي + عربيات أجرة لكل محافظة */
+  try { zoneCivic(g, c, cloth, awnings); } catch (e) { console.warn('civic-fail', g.id, e && e.message); }
   try { buildRamadanDeco(c.x, c.z); } catch (e) {}
   return zone;
 }
