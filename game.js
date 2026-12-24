@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.51';
+import * as THREE from './vendor/three.module.min.js?v=17.52';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -3022,7 +3022,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.51', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.52', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3030,7 +3030,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.51', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.52', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3593,7 +3593,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.51', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.52', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3924,7 +3924,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.51', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.52', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3932,7 +3932,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.51', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.52', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3941,7 +3941,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.51', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.52', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -7285,7 +7285,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.51');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.52');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -9590,6 +9590,9 @@ const DBG_API = {
   taxiState: () => (typeof TAXI !== 'undefined' ? { phase: TAXI.phase, label: TAXI.label, mode, x: +carState.pos.x.toFixed(1), z: +carState.pos.z.toFixed(1), wx: +walkState.pos.x.toFixed(1), wz: +walkState.pos.z.toFixed(1), dest: TAXI.dest, pi: TAXI.pi } : null),
   zoneTraffic: () => (typeof ZTRAFFIC !== 'undefined' ? ZTRAFFIC.map((t) => ({ x: +t.m.position.x.toFixed(1), z: +t.m.position.z.toFixed(1), v: +t.speed.toFixed(1) })) : []),
   ladder: () => (typeof ZONE_LADDERS !== 'undefined' && ZONE_LADDERS[0] ? +ZONE_LADDERS[0].lad.position.z.toFixed(2) : null),
+  prayNow: () => { try { goPrayNow(); return true; } catch (e) { return String(e && e.message); } },
+  mosque: () => ({ x: +MOSQUE.x.toFixed(1), z: +MOSQUE.doorZ.toFixed(1) }),
+  lms: (gid) => (RAIL.zones[gid] ? RAIL.zones[gid].lm.map((l) => ({ name: l.name, type: l.type, x: +l.x.toFixed(1), z: +l.z.toFixed(1) })) : null),
   crowdAt: (x, z) => {
     let n15 = 0, n30 = 0; const near = [];
     peds.forEach((p, i) => {
@@ -12146,12 +12149,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.51', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.52', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.51', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.52', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12270,7 +12273,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.51');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.52');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -12600,15 +12603,47 @@ function lmBazaar(x, z, s) {
   addCollider(x, z, 18 * s, 6 * s);
 }
 function lmSphinx(x, z, s) {
-  box(zSolid, 0xd9c08a, x, 1.8 * s, z, 8 * s, 3.2 * s, 3.6 * s);
-  box(zSolid, 0xd9c08a, x + 3 * s, 3.6 * s, z, 2.4 * s, 2.6 * s, 2.6 * s);
-  addCollider(x, z, 9 * s, 4 * s);
+  /* v17.52: جسم أسد + صدر + كفوف + راس بغطا الراس */
+  box(zSolid, 0xd9c08a, x - 0.8 * s, 1.7 * s, z, 6.4 * s, 3.0 * s, 3.4 * s);
+  box(zSolid, 0xd2b884, x + 2.6 * s, 1.9 * s, z, 2.6 * s, 3.4 * s, 3.0 * s);
+  box(zSolid, 0xcdb27c, x + 3.8 * s, 0.45 * s, z - 1.0 * s, 3.0 * s, 0.9 * s, 1.1 * s);
+  box(zSolid, 0xcdb27c, x + 3.8 * s, 0.45 * s, z + 1.0 * s, 3.0 * s, 0.9 * s, 1.1 * s);
+  box(zSolid, 0xd9c08a, x + 3.6 * s, 4.1 * s, z, 2.2 * s, 2.2 * s, 2.2 * s);
+  box(zSolid, 0xb9a06f, x + 3.1 * s, 4.3 * s, z, 2.6 * s, 2.6 * s, 2.8 * s);
+  box(zSolid, 0xd9c08a, x + 4.5 * s, 3.9 * s, z, 1.2 * s, 1.3 * s, 1.8 * s);
+  box(zSolid, 0xd2b884, x - 4.1 * s, 2.6 * s, z, 1.0 * s, 1.6 * s, 0.8 * s);
+  addCollider(x, z, 10 * s, 4 * s);
 }
+/* v17.52: السد العالي — جسم خرساني منحني عريض، طريق فوقه، وبحيرة قدامه */
+function lmHighDam(x, z, s) {
+  const R = 80 * s, span = 0.35, N = 9;
+  const cz = z - R;
+  for (let i = 0; i < N; i++) {
+    const t = -span + (i / (N - 1)) * span * 2;
+    const px = x + Math.sin(t) * R, pz = cz + Math.cos(t) * R;
+    box(zSolid, 0xc9c3b4, px, 4.6 * s, pz, 7.2 * s, 9.2 * s, 8 * s, -t);
+    box(zSolid, 0xa8a294, px, 0.7 * s, pz, 7.4 * s, 1.4 * s, 8.4 * s, -t);
+    box(zSolid, 0x6f6a5e, px, 9.5 * s, pz, 7.3 * s, 0.5 * s, 5.2 * s, -t);
+    box(zSolid, 0xe8e2d2, px, 10.0 * s, pz - 2.4 * s, 7.3 * s, 0.5 * s, 0.3 * s, -t);
+    box(zSolid, 0xe8e2d2, px, 10.0 * s, pz + 2.4 * s, 7.3 * s, 0.5 * s, 0.3 * s, -t);
+    addCollider(px, pz, 7.4 * s, 8.2 * s);
+  }
+  /* البحيرة قدام السد */
+  cyl(zSolid, 0x2f7fb8, x, 0.28, z + 34 * s, 46 * s, 0.12);
+  cyl(zSolid, 0x7fc0d9, x, 0.34, z + 30 * s, 40 * s, 0.1);
+  /* أبراج الضغط */
+  [[-26, 6], [26, 6], [-13, -7], [13, -7]].forEach(([dx, dz]) => {
+    box(zSolid, 0xdad4c4, x + dx * s, 11 * s, z + dz * s, 2.2 * s, 22 * s, 2.2 * s);
+    box(zSolid, 0xb9b2a2, x + dx * s, 22.5 * s, z + dz * s, 3.4 * s, 1.2 * s, 3.4 * s);
+  });
+  addCollider(x, z, 60 * s, 12 * s);
+}
+
 const LM_BUILD = {
   pyramid: lmPyramid, tower: lmTower, mosque: lmMosque, church: lmChurch, museum: lmMuseum,
   fort: lmFort, temple: lmTemple, obelisk: lmObelisk, dam: lmDam, port: lmPort,
   mountain: lmMountain, oasis: lmOasis, bridge: lmBridge, stadium: lmStadium,
-  silo: lmSilo, lighthouse: lmLighthouse, bazaar: lmBazaar, sphinx: lmSphinx,
+  silo: lmSilo, lighthouse: lmLighthouse, bazaar: lmBazaar, sphinx: lmSphinx, highdam: lmHighDam,
 };
 
 /* ---------- لبس حسب البيئة (نسخة أولى — بتتوسّع) ---------- */
@@ -13235,11 +13270,14 @@ function buildZone(g) {
   zone.home = { x: c.x, z: c.z };
   try { zone.air = zoneAirport(g, c); } catch (e) { console.warn('air-fail', e && e.message); }
   const n = g.landmarks.length;
+  const OPEN_LM = { pyramid: 1, sphinx: 1, highdam: 1 };
   g.landmarks.forEach((lm, k) => {
     /* v17.8: المعالم على حلقة برّه المدينة — كل معلم له ساحة تبان من بعيد */
     const a = (k / Math.max(1, n)) * Math.PI * 2 + 0.4;
+    const openAir = !!OPEN_LM[lm.type];
     /* v17.10: كل معلم بنصف قطر مختلف — مفيش معالم على نفس المسافة من مركز البلد */
-    const r = 50 + ((k * 13 + (lm.name ? lm.name.length * 7 : 0)) % 19);
+    /* v17.52: الهرم وأبو الهول والسد العالي برّه البلوك السكني — صحرا مفتوحة حواليها */
+    const r = openAir ? 106 + ((k * 7) % 7) : (50 + ((k * 13 + (lm.name ? lm.name.length * 7 : 0)) % 19));
     let lx = c.x + Math.cos(a) * r, lz = c.z + Math.sin(a) * r;
     /* v17.8: مفيش معلم يقف قصاد المطار — كان بيقفل كادر الوصول */
     if (zone.air) {
@@ -13249,14 +13287,27 @@ function buildZone(g) {
         lx = c.x + Math.cos(a2) * r; lz = c.z + Math.sin(a2) * r;
       }
     }
+    /* v17.52: أبو الهول يقف جنب أول هرم في نفس المحافظة (على الجنب، مش قدامه) */
+    if (lm.type === 'sphinx' && zone.pyramids && zone.pyramids.length) {
+      const py = zone.pyramids[0];
+      lx = py.x + 30; lz = py.z + 3;
+    }
+    /* رمل تحت المعالم المفتوحة — تبان في صحرا مش على نجيلة */
+    if (openAir) {
+      cyl(zSolid, 0xe8d9b0, lx, 0.14, lz, (lm.type === 'highdam' ? 74 : 62), 0.1);
+      cyl(zSolid, 0xdcc99a, lx, 0.1, lz, (lm.type === 'highdam' ? 66 : 54), 0.1);
+    }
     const fn = LM_BUILD[lm.type] || lmMuseum;
-    try { fn(lx, lz, 0.85); } catch (e) { console.warn('lm-fail', lm.name, e && e.message); }
+    const lmS = lm.type === 'highdam' ? 1.28 : (lm.type === 'sphinx' ? 1.35 : (openAir ? 2.0 : 0.85));
+    try { fn(lx, lz, lmS); } catch (e) { console.warn('lm-fail', lm.name, e && e.message); }
+    if (lm.type === 'pyramid') { zone.pyramids = zone.pyramids || []; zone.pyramids.push({ x: lx, z: lz }); }
     zone.lm.push({ name: lm.name, note: lm.note, kind: lm.kind, type: lm.type, src: lm.src, x: lx, z: lz });
     /* لوحة صغيرة جنب المعلم */
     box(zSolid, 0xf7f2e0, lx, 0.9, lz + 3.6, 2.6, 1.1, 0.16);
     /* v17.8: حيّ صغير بين المعلم والبلد — يبان ورا المعلم ويخرّج المشهد من الفراغ */
     const inA = Math.atan2(c.z - lz, c.x - lx);
-    for (let hb = 0; hb < 8; hb++) {
+    /* v17.52: مفيش بيوت حوالين المعالم المفتوحة — الهرم لازم يبان لوحده في الصحرا */
+    for (let hb = 0; hb < (openAir ? 0 : 8); hb++) {
       const ang = inA + (hb - 2.5) * 0.55;
       const hx3 = lx + Math.cos(ang) * (17 + (hb % 3) * 6);
       const hz3 = lz + Math.sin(ang) * (17 + (hb % 3) * 6);
