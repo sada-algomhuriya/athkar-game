@@ -6,7 +6,7 @@
 <title>سلام سيتي</title>
 <meta name="description" content="سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح: سوّق في المدينة، اجمع النجوم، واتعلم دعاء الركوب ودعاء لبس الجديد ودعاء الخروج من البيت بالكتابة والصوت، مع مواقيت الصلاة وطور تحدّي الأذكار.">
 <meta name="theme-color" content="#0d1f38">
-<link rel="manifest" href="manifest.json?v=17.61">
+<link rel="manifest" href="manifest.json?v=17.63">
 <link rel="apple-touch-icon" href="icon-192.png?v=17.17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سلام سيتي">
@@ -118,10 +118,11 @@ body.panelOn #toast{z-index:94}
   background:rgba(10,14,24,.82);color:#f7e9b8;border:1px solid rgba(201,162,39,.6);cursor:pointer}
 #prayerBar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 56px);
   z-index:66;width:calc(100% - 24px);max-width:440px;background:linear-gradient(180deg,#1c3d2f,#0e2018);
-  border:1.5px solid #c9a227;border-radius:18px;padding:12px 14px;display:flex;flex-wrap:wrap;
-  align-items:center;gap:10px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
-#prayerBar .pt{flex:1;min-width:150px;font-size:16.5px;font-weight:800;color:#f7e9b8;text-align:center}
-#prayerBar button{border:none;border-radius:999px;padding:10px 16px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
+  border:1.5px solid #c9a227;border-radius:14px;padding:6px 9px;display:flex;flex-wrap:wrap;
+  align-items:center;gap:6px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+/* v17.63: الشريط بقى رفيع (٤٤px بدل ٦٤) عشان ما يبقاش بلوك بيغطّي أعلى الشاشة */
+#prayerBar .pt{flex:1;min-width:120px;font-size:14px;font-weight:800;color:#f7e9b8;text-align:center}
+#prayerBar button{border:none;border-radius:999px;padding:6px 11px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
 #prayerGo{background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02}
 #prayerLater{background:rgba(255,255,255,.12);color:#e9eef6}
 .worldLabel{position:fixed;transform:translate(-50%,-50%);background:rgba(10,14,24,.78);
@@ -612,7 +613,8 @@ body.panelOn #toast{z-index:96}
 /* ---------- v17.6: محطة القطار ومحافظات مصر ---------- */
 #rail{position:fixed;inset:0;z-index:97;background:linear-gradient(180deg,#0d1b26,#08121a);overflow-y:auto;
   padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 24px);direction:rtl}
-#railBox{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+#railBox{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:10px;
+  min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 38px)}
 .rHead{display:flex;align-items:center;gap:10px}
 .rHead h2{font-size:21px;color:#ffe9a8;margin:0;font-weight:900}
 .rBack{background:rgba(255,255,255,.07);border:1px solid rgba(255,233,168,.45);color:#ffe9a8;
@@ -652,7 +654,8 @@ body.panelOn #toast{z-index:96}
 .rAir .rCraft{position:absolute;left:18px;bottom:26%;font-size:34px;animation:rFly 3.4s ease-in-out infinite}
 @keyframes rFly{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
 .rTo{font-size:15px;margin-top:6px}
-.rTravel{height:calc(100dvh - 300px);min-height:190px;max-height:520px;border-radius:16px;overflow:hidden;position:relative;background:linear-gradient(180deg,#0e2b46 0 58%,#0a1a2a 100%)}
+/* v17.63: المشهد بيكمّل لآخر الشاشة (كان بيسيب ٨٧px عربية و١٥٧px قطر فاضيين تحته) */
+.rTravel{flex:1 1 auto;min-height:240px;border-radius:16px;overflow:hidden;position:relative;background:linear-gradient(180deg,#0e2b46 0 58%,#0a1a2a 100%)}
 .rTravel.road.farm{background:linear-gradient(180deg,#9ec8e8 0 42%,#6aa84f 42% 100%)}
 .rTravel.road.desert{background:linear-gradient(180deg,#a8d0ea 0 42%,#d9c08a 42% 100%)}
 .rScenery{position:absolute;inset:0;overflow:hidden}
@@ -673,14 +676,23 @@ body.panelOn #toast{z-index:96}
 .rTravel .rTrack:after{content:'';position:absolute;left:0;right:0;top:6px;height:10px;
   background:repeating-linear-gradient(90deg,#242b32 0 8px,transparent 8px 18px);animation:rScroll2 .55s linear infinite}
 @keyframes rScroll2{from{background-position:0 0}to{background-position:-18px 0}}
-.rTravel .rTrain{position:absolute;bottom:17%;left:-60%;width:58%;height:24%;border-radius:14px 20px 6px 6px;
-  background:linear-gradient(180deg,#eef3f9 0 52%,#aab5c2 52% 100%);
-  border:2px solid #7d8792;box-shadow:0 6px 14px rgba(0,0,0,.35);
+/* v17.63: القطر بقى يبان قطر — مقدمة مدببة (الناحية اليمين) + ٤ شبابيك مضيئة
+   + شريط أحمر على الجنب + ٣ عجل تحت. CSS بس، من غير صور ولا JS زيادة. */
+.rTravel .rTrain{position:absolute;bottom:17%;left:-60%;width:58%;height:24%;min-height:62px;
+  border-radius:8px 38px 8px 8px;
+  background:
+    repeating-linear-gradient(90deg,#ffe9a8 0 11%,rgba(255,233,168,0) 11% 23%) 9% 24%/58% 30% no-repeat,
+    linear-gradient(180deg,#f6fafd 0 20%,#d3dde8 20% 54%,#c8342a 54% 70%,#9aa6b3 70% 100%);
+  box-shadow:inset 0 -5px 0 rgba(0,0,0,.16),0 8px 16px rgba(0,0,0,.38);
   animation:rTrain 4.4s cubic-bezier(.35,0,.65,1) infinite}
-.rTravel .rTrain:before{content:'';position:absolute;left:7%;right:7%;top:15%;height:34%;border-radius:6px;
-  background:repeating-linear-gradient(90deg,#ffd75e 0 17%,#22303e 17% 29%)}
-.rTravel .rTrain:after{content:'';position:absolute;left:12%;right:12%;bottom:-8px;height:8px;border-radius:50%;
-  background:radial-gradient(circle at 10px 50%,#171c22 0 4px,transparent 5px),radial-gradient(circle at calc(100% - 10px) 50%,#171c22 0 4px,transparent 5px)}
+.rTravel .rTrain:before{content:'';position:absolute;right:7%;top:20%;width:23%;height:32%;
+  border-radius:6px 16px 8px 6px;background:linear-gradient(180deg,#fff6c8,#ffd45e);
+  box-shadow:0 0 12px rgba(255,222,120,.75)}
+.rTravel .rTrain:after{content:'';position:absolute;left:6%;right:6%;bottom:-9px;height:16px;
+  background:
+    radial-gradient(circle at 7px 7px,#141a20 0 6px,#48535f 6px 8px,transparent 8px) left bottom/22px 16px no-repeat,
+    radial-gradient(circle at 7px 7px,#141a20 0 6px,#48535f 6px 8px,transparent 8px) 52% bottom/22px 16px no-repeat,
+    radial-gradient(circle at 7px 7px,#141a20 0 6px,#48535f 6px 8px,transparent 8px) right bottom/22px 16px no-repeat}
 @keyframes rTrain{0%{left:-60%}78%,100%{left:100%}}
 @keyframes rMove{to{transform:translateX(-60px)}}
 .cab{border-radius:16px;overflow:hidden;border:1px solid rgba(255,233,168,.3)}
@@ -726,17 +738,32 @@ body.zoneOn #litterBtn,body.zoneOn #placeBar,body.zoneOn #goalBar,body.zoneOn #g
   border:none;border-radius:999px;padding:8px 18px;font-family:inherit;font-size:14px;font-weight:900}
 
 /* v17.60: مشهد الطريق — عربية ماشية وطريق بعلامات */
+/* v17.63: الطريق بقى ٢٦٪ من المشهد (كان شريط ٤٤px تحت نجيلة) + خط أفق + رصيف
+   + عمدان على الجنب بتعدّي، والعربية كبرت. */
 .rRoad,.rCar{display:none}
-.rTravel.road .rRoad{display:block;position:absolute;left:0;right:0;bottom:0;height:44px;background:linear-gradient(180deg,#565c65,#2b2f35)}
-.rTravel.road .rRoad:before{content:'';position:absolute;left:0;right:0;top:20px;height:4px;
-  background:repeating-linear-gradient(90deg,#ffd75e 0 26px,transparent 26px 54px);animation:rRoadLine .45s linear infinite}
+.rTravel.road{background:linear-gradient(180deg,#a8d6f2 0 30%,#86c3e8 30% 44%,#5f9e46 44% 62%,#3f7a3a 62% 74%,#20242a 74% 100%)}
+.rTravel.road .rHills{bottom:26%;height:22%}
+.rTravel.road .rHills:after{content:'';position:absolute;left:0;right:0;bottom:0;height:46px;
+  background:repeating-linear-gradient(90deg,#3a4a52 0 3px,transparent 3px 84px);
+  animation:rPoles 1.6s linear infinite}
+@keyframes rPoles{from{background-position:0 0}to{background-position:-84px 0}}
+.rTravel.road .rRoad{display:block;position:absolute;left:0;right:0;bottom:0;height:26%;min-height:96px;
+  background:linear-gradient(180deg,#8b9299 0 6%,#5a6068 6% 22%,#41474e 22% 100%);
+  box-shadow:inset 0 3px 0 rgba(255,255,255,.18)}
+.rTravel.road .rRoad:before{content:'';position:absolute;left:0;right:0;top:46%;height:7%;
+  background:repeating-linear-gradient(90deg,#ffd75e 0 34px,transparent 34px 74px);animation:rRoadLine .45s linear infinite}
 @keyframes rRoadLine{from{background-position:0 0}to{background-position:-54px 0}}
-.rTravel.road .rCar{display:block;position:absolute;bottom:24px;right:-80px;width:66px;height:26px;border-radius:9px 13px 4px 4px;
-  background:linear-gradient(180deg,#ef6a52,#b03526);box-shadow:0 5px 10px rgba(0,0,0,.4);animation:rCar 3.6s linear infinite}
-.rTravel.road .rCar:before{content:'';position:absolute;left:8px;right:8px;top:5px;height:11px;border-radius:3px;background:#cfe6ff;opacity:.9}
-.rTravel.road .rCar:after{content:'';position:absolute;left:10px;right:10px;bottom:-5px;height:6px;border-radius:50%;
-  background:radial-gradient(circle at 8px 50%,#171c22 0 3px,transparent 4px),radial-gradient(circle at calc(100% - 8px) 50%,#171c22 0 3px,transparent 4px)}
-@keyframes rCar{0%{right:-80px}100%{right:calc(100% + 10px)}}
+/* v17.63: العربية برضه تبان عربية — كابينة قدام، إزاز قدام وورا، وعجلين */
+.rTravel.road .rCar{display:block;position:absolute;bottom:18%;right:-110px;width:96px;height:40px;border-radius:12px 26px 8px 8px;
+  background:linear-gradient(180deg,#ff9c86 0 16%,#e2513c 16% 58%,#a52f22 58% 100%);
+  box-shadow:0 6px 12px rgba(0,0,0,.42);animation:rCar 3.6s linear infinite}
+.rTravel.road .rCar:before{content:'';position:absolute;left:9%;right:11%;top:15%;height:34%;border-radius:4px;
+  background:linear-gradient(90deg,#cfe6ff 0 42%,#9ec9ea 42% 60%,#cfe6ff 60% 100%)}
+.rTravel.road .rCar:after{content:'';position:absolute;left:5px;right:5px;bottom:-9px;height:18px;
+  background:
+    radial-gradient(circle at 9px 9px,#141a20 0 8px,#3d454e 8px 10px,transparent 10px) left bottom/26px 18px no-repeat,
+    radial-gradient(circle at 9px 9px,#141a20 0 8px,#3d454e 8px 10px,transparent 10px) right bottom/26px 18px no-repeat}
+@keyframes rCar{0%{right:-110px}100%{right:calc(100% + 12px)}}
 .rTravel.road .rTrack,.rTravel.road .rTrain{display:none !important}
 .rTravel.road .rScenery{background:none;animation:none}
 </style>
@@ -1168,6 +1195,6 @@ if ('serviceWorker' in navigator) {
 <div id="fade" data-hud="ignore"></div>
 <div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.61"></script>
+<script type="module" src="game.js?v=17.63"></script>
 </body>
 </html>

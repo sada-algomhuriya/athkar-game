@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.61';
+import * as THREE from './vendor/three.module.min.js?v=17.63';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -3061,7 +3061,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.61', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.63', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3069,7 +3069,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.61', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.63', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3632,7 +3632,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.61', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.63', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3963,7 +3963,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.61', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.63', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3971,7 +3971,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.61', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.63', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3980,7 +3980,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.61', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.63', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4475,7 +4475,7 @@ function toastWatchStart() {
 window.addEventListener('resize', () => { try { placeToastSafe(); } catch (e) {} });
 window.addEventListener('orientationchange', () => { try { placeToastSafe(); } catch (e) {} });
 let lastToastAt = 0;
-/* v17.61: على الشاشات الكاملة التوست بيتحط في أكبر فراغ فاضي —
+/* v17.63: على الشاشات الكاملة التوست بيتحط في أكبر فراغ فاضي —
    مش فوق نص ومش فوق زرار (الناشر قاس تداخل ١٩٨٨px² مع «تحدّي الوقت»). */
 function placeToastSmart() {
   const t = el.toast;
@@ -5630,15 +5630,20 @@ function showPrayerBar() {
   layoutToastTop();
 }
 /* التذكير فضل شغّال لحد ما يصلي — البار يختفي ويرجع لوحده، من غير أي قفل */
-function schedulePrayerRemind(ms) {
-  if (window.__prayerRemindT) clearTimeout(window.__prayerRemindT);
+/* v17.63: الشريط كان يفضل يظهر ويرجع كل ٤٥ ثانية (١٨ ظاهر / ٤٠ مخفي) طول ما
+   اللاعب ما صلّاش — يعني بلوك بيفضل يغطّي أعلى الشاشة دقايق. بقى مرة تذكير
+   واحدة بس، وبعدها المؤشّر الصغير في الهود هو اللي بيفضّل يعدّ. */
+function schedulePrayerRemind(ms, left) {
+  if (window.__prayerRemindT) { clearTimeout(window.__prayerRemindT); window.__prayerRemindT = null; }
+  const n = (typeof left === 'number') ? left : 0;
+  if (n <= 0) return;
   window.__prayerRemindT = setTimeout(() => {
     window.__prayerRemindT = null;
     if (!prayerDue) return;
     showPrayerBar();
     try { beep(660, 0.16, 'sine', 0.09); } catch (e) {}
     updateHudClock();
-    schedulePrayerRemind(45000);
+    schedulePrayerRemind(45000, n - 1);
   }, ms);
 }
 function firePrayerInner() {
@@ -5664,7 +5669,7 @@ function firePrayerInner() {
   if (window.__prayerFadeT) clearTimeout(window.__prayerFadeT);
   window.__prayerFadeT = setTimeout(() => {
     try { el.prayerBar.classList.add('hidden'); document.body.classList.remove('prayerOn'); } catch (e) {}
-    if (prayerDue) schedulePrayerRemind(40000);
+    if (prayerDue) schedulePrayerRemind(40000, 1);
   }, 18000);
   try { playAdhan(p.name); } catch (e) { console.warn('adhan error', e && e.message); }
   beep(660, 0.2, 'sine', 0.12);
@@ -6774,8 +6779,13 @@ function updatePrompts(p, slow) {
   const dMosque = Math.hypot(p.x - MOSQUE.x, p.z - (MOSQUE.doorZ - 1.4));
   const dStation = Math.hypot(p.x - STATION.x, p.z - (STATION.z + 2));
   const dVehicle = Math.hypot(p.x - carState.pos.x, p.z - carState.pos.z);
+  /* v17.63: زرار الركوب (عجلة دريم بارك / مركب / جمل) بيسبق زرار مهمة القيمة.
+     كان زرار المهمة بياخد المكان في دريم بارك والميناء فاللاعب يحسب مفيش ركوب. */
+  const rideNear = (typeof PARK !== 'undefined' && PARK.built && Math.hypot(p.x - PARK.x, p.z - PARK.z) < 14)
+    || (typeof BOAT !== 'undefined' && Math.hypot(p.x - BOAT.x, p.z - BOAT.z) < 8)
+    || (typeof CAMEL_AREA !== 'undefined' && CAMEL_AREA.built && Math.hypot(p.x - CAMEL_AREA.x, p.z - CAMEL_AREA.z) < 22);
   /* v17.4.5: مهمة القيمة بتاخد الزرار لو الطفل واقف عليها وهي أقرب من أي زرار مكان */
-  if (slow && el.card.classList.contains('hidden')) {
+  if (slow && el.card.classList.contains('hidden') && !rideNear) {
     const vm = nearestValueMission(p, 5.2);
     if (vm) {
       const dv = Math.hypot(p.x - vm.x, p.z - vm.z);
@@ -7431,7 +7441,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.61');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.63');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -8502,6 +8512,9 @@ function syncControls() {
     el.roomNav.classList.toggle('hidden', !inRoom);
     el.roomNav.classList.toggle('onRoof', inRoom && roomView === 'roof');
   }
+  /* v17.63: أزرار البيت (ريموت التلفزيون / اخرج من البيت) كانت تفضل معلّقة
+     فوق المدينة بعد السفر — بتختفي أول ما الـmode يخرج من room */
+  if (el.homeActs) el.homeActs.classList.toggle('hidden', !inRoom || el.homeActs.children.length === 0);
   if (driving || walking) el.mountBtn.textContent = fem(driving ? 'انزل' : 'اركب');
   /* v17.60: نص زرار الأكشن بيتحدّث مع الجنس (كان بيفضل مذكّر لو الجنس اتغيّر بعد ما اتحط) */
   if (lastActionLabel && el.actionBtn && !el.actionBtn.classList.contains('hidden')) {
@@ -12422,12 +12435,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.61', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.63', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.61', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.63', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12546,7 +12559,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.61');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.63');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -12728,9 +12741,27 @@ function railNext() {
   J.i += 1;
   journeyLeg();
 }
+/* v17.63: أي سفر لازم يخرّج اللاعب من البيت الأول.
+   السفر من السطح أو من الأوضة كان بيخصم الفلوس ويغيّر اسم المحافظة،
+   واللاعب لسه في mode='room' — فالشاشة ما بتتغيّرش وأزرار البيت بتفضل
+   ظاهرة فوق المدينة الجديدة. */
+function exitRoomForTravel() {
+  if (mode !== 'room' && mode !== 'prayer') return false;
+  mode = 'walk';
+  document.body.classList.remove('roomOn', 'prayerOn');
+  try { roomAvatar.visible = false; } catch (e) {}
+  try { avatar.visible = true; } catch (e) {}
+  try { placeAvatar(); } catch (e) {}
+  try { if (el.homeActs) el.homeActs.classList.add('hidden'); } catch (e) {}
+  try { if (el.roomNav) el.roomNav.classList.add('hidden'); } catch (e) {}
+  try { if (el.card && !el.card.classList.contains('hidden')) closeCard(true); } catch (e) {}
+  try { syncControls(); } catch (e) {}
+  return true;
+}
 function arriveGov(id) {
   const g = GOV_BY_ID[id];
   if (!g) return;
+  try { exitRoomForTravel(); } catch (e) {}
   const st = railState();
   st.at = id;
   persist();
@@ -13766,22 +13797,27 @@ function updateRailHud() {
 }
 
 /* ---------- الاكتشاف ---------- */
+/* v17.63: تسجيل المعلم في مكان واحد. قبل كده كان مسار المشي بيسجّل،
+   ومسار «أماكن → وديني للمكان» بيفتح الكارت من غير ما يسجّل، فالعدّاد
+   كان بيفضل «ولا معلم» والكارت بيقول +٣ من غير ما يدي حاجة. */
+function markFound(g, lm) {
+  if (!g || !lm) return 0;
+  const st = railState();
+  const key = g.id + ':' + lm.name;
+  if (st.found.indexOf(key) >= 0) return 0;
+  st.found.push(key);
+  points += 3;
+  persist(); updateHud();
+  return 3;
+}
 function checkDiscovery() {
   if (!RAIL.cur) return;
   const g = GOV_BY_ID[RAIL.cur];
   const zone = RAIL.zones[RAIL.cur];
   if (!g || !zone || !avatar) return;
-  const st = railState();
   zone.lm.forEach((lm) => {
-    const key = g.id + ':' + lm.name;
-    if (st.found.indexOf(key) >= 0) return;
     const d = Math.hypot(walkState.pos.x - lm.x, walkState.pos.z - lm.z);
-    if (d < 8) {
-      st.found.push(key);
-      points += 3;
-      persist(); updateHud();
-      showLandmarkCard(g, lm);
-    }
+    if (d < 8 && markFound(g, lm)) showLandmarkCard(g, lm, 3);
   });
   updateRailHud();
 }
@@ -13805,7 +13841,7 @@ function lmSourceText(lm) {
   const host = src.indexOf('en.wikipedia') >= 0 ? 'ويكيبيديا الإنجليزية' : 'ويكيبيديا العربية';
   return host + ' — ' + t;
 }
-function showLandmarkCard(g, lm) {
+function showLandmarkCard(g, lm, pts) {
   const c = document.getElementById('lmCard');
   if (!c) return;
   const src = lmSourceText(lm);
@@ -13813,7 +13849,7 @@ function showLandmarkCard(g, lm) {
     <div class="lmGov">${g.name} — ${g.capital} · <b>${lmKindAr(lm)}</b></div>
     <div class="lmNote">${lm.note || ''}</div>
     ${src ? `<div class="lmSrc">المصدر: ${src}</div>` : ''}
-    <div class="lmPts">+٣ نقاط</div>
+    <div class="lmPts">${pts ? '+٣ نقاط' : 'اكتشفته قبل كده'}</div>
     <button class="lmClose" onclick="clearLmCam();document.getElementById('lmCard').classList.add('hidden');var _m=document.getElementById('miniMapWrap');if(_m)_m.classList.remove('lmhide')">تمام</button>`;
   c.classList.remove('hidden');
   const mm = document.getElementById('miniMapWrap'); if (mm) mm.classList.add('lmhide');
@@ -13893,7 +13929,9 @@ function goZonePlace(i) {
   try { camSnap(); } catch (e) {}
   lmCamFor(lm, { x: px, z: pz });
   const g = GOV_BY_ID[RAIL.cur];
-  setTimeout(() => { if (g) showLandmarkCard(g, lm); }, 500);
+  const pts = markFound(g, lm);
+  updateRailHud();
+  setTimeout(() => { if (g) showLandmarkCard(g, lm, pts); }, 500);
 }
 
 /* ---------- معالم مصر ---------- */
@@ -14036,6 +14074,7 @@ function airTravel(id, kind) {
 function airArrive(id, heli) {
   const g = GOV_BY_ID[id];
   if (!g) return;
+  try { exitRoomForTravel(); } catch (e) {}
   buildZone(g);
   railClose();
   const st = railState();
@@ -14067,7 +14106,13 @@ function airArrive(id, heli) {
       }, 700);
     } catch (e) {}
   }
-  else setPlayerPos(zone.cx + (heli ? -12 : 0), zone.cz + (heli ? 14 : 0), heli ? 0 : Math.PI);
+  else if (heli) {
+    /* v17.63: الهليكوبتر كانت بتنزل على (المركز −١٢/+١٤) — أرض فاضية من غير شوارع
+       ولا بيوت في الكادر. بقت تنزل على نقطة الوصول (تقاطع شوارع المحافظة). */
+    const hx = (zone.home ? zone.home.x : zone.cx) + 4, hz = (zone.home ? zone.home.z : zone.cz) + 4;
+    setPlayerPos(hx, hz, 0);
+  }
+  else setPlayerPos(zone.cx, zone.cz, Math.PI);
   try { world.fog.color.set(g.sky); world.fog.near = 70; world.fog.far = 220; } catch (e) {}
   updateRailHud();
   try { if (__game.camSnap) __game.camSnap(); } catch (e) {}
