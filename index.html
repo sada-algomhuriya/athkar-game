@@ -6,7 +6,7 @@
 <title>سلام سيتي</title>
 <meta name="description" content="سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح: سوّق في المدينة، اجمع النجوم، واتعلم دعاء الركوب ودعاء لبس الجديد ودعاء الخروج من البيت بالكتابة والصوت، مع مواقيت الصلاة وطور تحدّي الأذكار.">
 <meta name="theme-color" content="#0d1f38">
-<link rel="manifest" href="manifest.json?v=17.17">
+<link rel="manifest" href="manifest.json?v=17.58">
 <link rel="apple-touch-icon" href="icon-192.png?v=17.17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سلام سيتي">
@@ -700,9 +700,14 @@ body.zoneOn #litterBtn,body.zoneOn #placeBar,body.zoneOn #goalBar,body.zoneOn #g
 /* v17.17: تسجيل الـservice worker عشان اللعبة تشتغل أوفلاين وتتثبت على الشاشة */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
+    /* v17.58: reg.update() بيرجّع promise، ولو النت مقطوع بيرفض. الرفض ده كان بيطير
+       لـunhandledrejection فتظهر شاشة "مش قادرين نفتح اللعبة" أوفلاين. بنمسكه هنا. */
+    function swUpdate(reg) {
+      try { var p = reg.update(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
     navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).then(function (reg) {
       /* v17.37: اللي فاتح اللعبة من زمان ياخد النسخة الجديدة من غير ما يقفلها */
-      try { reg.update(); } catch (e) {}
+      swUpdate(reg);
       var KEY = 'salamcity.swReload';
       var reloading = false;
       /* أول زيارة: مفيش كنترولر قبل كده — أول claim مش تحديث، فمفيش ريلود */
@@ -727,10 +732,10 @@ if ('serviceWorker' in navigator) {
         setTimeout(go, 400);
       });
       document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') { try { reg.update(); } catch (e) {} }
+        if (document.visibilityState === 'visible') { swUpdate(reg); }
       });
       setInterval(function () {
-        if (document.visibilityState === 'visible') { try { reg.update(); } catch (e) {} }
+        if (document.visibilityState === 'visible') { swUpdate(reg); }
       }, 30 * 60 * 1000);
     }).catch(function () {});
   });
@@ -1119,6 +1124,6 @@ if ('serviceWorker' in navigator) {
 <div id="fade" data-hud="ignore"></div>
 <div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.57"></script>
+<script type="module" src="game.js?v=17.58"></script>
 </body>
 </html>

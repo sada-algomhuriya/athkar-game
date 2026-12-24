@@ -1,12 +1,33 @@
-/* سلام سيتي — service worker. بيخزن اللعبة كلها أوفلاين. نسخة v17.57 */
-const CACHE = 'salam-city-v17.57';
+/* سلام سيتي — service worker. بيخزن اللعبة كلها أوفلاين. نسخة v17.58 */
+const CACHE = 'salam-city-v17.58';
 const SCOPE = self.registration.scope;
-const FILES = ["adhkar.json", "config.json", "manifest.json", "missions.json", "rail-lines.json", "ramadan-customs.json"];
+const VER = '17.58';
+/* v17.58: game.js و three رجعوا للـprecache عشان أول فتحة تبقى قابلة للعب أوفلاين.
+   كل ملف بيتطلب بنفس الـ?v= اللي الصفحة طلبته بيه، فبيرجع من كاش المتصفح مش تنزيل تاني
+   (ده اللي كان بيخلي 17.56 تقيلة: كان فيه cache:'reload' = تنزيل مزدوج).
+   وبيتخزن بمفتاح من غير ?v= عشان caches.match('game.js') يلاقيه. */
+const FILES = ["adhkar.json", "config.json", "manifest.json", "missions.json", "rail-lines.json", "ramadan-customs.json", "game.js", "vendor/three.module.min.js"];
+async function precache(c, f) {
+  try {
+    /* force-cache: الملف بالـ?v= ده اتطلب للتو من الصفحة، فبيجي من كاش المتصفح
+       من غير أي طلب شبكة تاني (مفيش تنزيل مزدوج). لو مش موجود بينزّله مرة واحدة. */
+    const res = await fetch(SCOPE + f + '?v=' + VER, { cache: 'force-cache', credentials: 'same-origin' });
+    if (!res || !res.ok) throw new Error('precache ' + f);
+    await c.put(new Request(SCOPE + f), res.clone());
+    return true;
+  } catch (e) {
+    try { await c.add(new Request(SCOPE + f)); return true; } catch (e2) { return false; }
+  }
+}
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await Promise.all(FILES.map((f) => c.add(new Request(SCOPE + f, { cache: 'reload' })).catch(() => null)));
-    await c.add(new Request(SCOPE, { cache: 'reload' })).catch(() => null);
+    await Promise.all(FILES.map((f) => precache(c, f)));
+    /* الصفحة نفسها كمان: طلب عادي (مش reload) فبيجي من كاش المتصفح بعد التحميل */
+    try {
+      const r = await fetch(SCOPE, { cache: 'force-cache', credentials: 'same-origin' });
+      if (r && r.ok) await c.put(new Request(SCOPE), r.clone());
+    } catch (e) { await c.add(new Request(SCOPE)).catch(() => null); }
     self.skipWaiting();
   })());
 });
