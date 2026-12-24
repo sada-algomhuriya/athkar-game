@@ -1,0 +1,41 @@
+/* سلام سيتي — service worker. بيخزن اللعبة كلها أوفلاين. نسخة v17.17 */
+const CACHE = 'salam-city-v17.17';
+const SCOPE = self.registration.scope;
+const FILES = ["adhkar-adults.json", "adhkar.json", "audio/game-adhan-full.mp3", "audio/game-adhan.mp3", "audio/game-clothes.mp3", "audio/game-exit.mp3", "audio/game-iftar.mp3", "audio/game-mosque.mp3", "audio/game-ride.mp3", "audio/game-salam.mp3", "audio/game-sleep.mp3", "audio/game-toilet-in.mp3", "audio/game-toilet-out.mp3", "audio/game-wake.mp3", "audio/game-wudu.mp3", "audio/quran/001001.mp3", "audio/quran/001002.mp3", "audio/quran/001003.mp3", "audio/quran/001004.mp3", "audio/quran/001005.mp3", "audio/quran/001006.mp3", "audio/quran/001007.mp3", "audio/quran/112001.mp3", "audio/quran/112002.mp3", "audio/quran/112003.mp3", "audio/quran/112004.mp3", "audio/quran/113001.mp3", "audio/quran/113002.mp3", "audio/quran/113003.mp3", "audio/quran/113004.mp3", "audio/quran/113005.mp3", "audio/quran/114001.mp3", "audio/quran/114002.mp3", "audio/quran/114003.mp3", "audio/quran/114004.mp3", "audio/quran/114005.mp3", "audio/quran/114006.mp3", "config.json", "fonts/Cairo-VF.ttf", "fonts/NotoNaskhArabic-Bold.ttf", "fonts/NotoNaskhArabic-Regular.ttf", "game.js", "governorates.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "lm-verified.json", "manifest.json", "missions.json", "rail-lines.json", "ramadan-customs.json", "takbir-eid.ogg", "vendor/three.module.min.js"];
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await Promise.all(FILES.map((f) => c.add(new Request(SCOPE + f, { cache: 'reload' })).catch(() => null)));
+    await c.add(new Request(SCOPE, { cache: 'reload' })).catch(() => null);
+    self.skipWaiting();
+  })());
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k.startsWith('salam-city-') && k !== CACHE).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+  /* بنخدم ملفات اللعبة بس — أي صفحة تانية في الموقع بره النطاق ده مش بتتلمس */
+  if (!url.pathname.startsWith(new URL(SCOPE).pathname)) return;
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE);
+    const hit = await c.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
+      const res = await fetch(req);
+      if (res && res.ok && res.type === 'basic') c.put(req, res.clone()).catch(() => {});
+      return res;
+    } catch (err) {
+      const shell = await c.match(SCOPE, { ignoreSearch: true });
+      if (shell && req.mode === 'navigate') return shell;
+      throw err;
+    }
+  })());
+});
