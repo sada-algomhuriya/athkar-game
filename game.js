@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.24';
+import * as THREE from './vendor/three.module.min.js?v=17.25';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2790,15 +2790,23 @@ function openSteps(mm) {
       box.style.cssText = 'position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(6,12,20,.78);padding:16px';
       document.body.appendChild(box);
     }
+    const act = activeMission();
+    const isActive = act && act.id === mm.id;
+    const doneN = isActive ? morningState().step : 0;
     const rows = (mm.steps || []).map((st, i) => {
       const d = byId[st.dhikr] || {};
-      return `<div style="display:flex;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)">
+      const ok = isActive && i < doneN;
+      const mark = ok
+        ? `<span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#ffd75e">${CHECK_SVG}</span>`
+        : `<span style="display:inline-flex;width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.22)"></span>`;
+      return `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)">
+        ${mark}
         <span style="color:#ffd75e;font-weight:800;min-width:22px">${ar(i + 1)}</span>
-        <span style="flex:1">${d.title || st.dhikr}</span>
+        <span style="flex:1${ok ? ';color:#8fa3bb' : ''}">${d.title || st.dhikr}</span>
         <span style="color:#9fb0c8;font-size:13px">${st.where || ''}</span></div>`;
     }).join('');
     box.innerHTML = `<div style="background:#12212e;border:2px solid #ffd75e;border-radius:18px;padding:16px;width:100%;max-width:430px;max-height:80vh;overflow:auto;color:#fff;font:700 15px/1.6 "Noto Naskh Arabic",system-ui">
-      <div style="color:#ffd75e;font-size:19px;margin-bottom:10px">${mm.title} — ${ar((mm.steps || []).length)} خطوات</div>${rows}
+      <div style="color:#ffd75e;font-size:19px;margin-bottom:10px">${mm.title} — ${stepsWord((mm.steps || []).length)}</div>${rows}
       <button id="stepsStart" style="margin-top:12px;width:100%;padding:12px;border-radius:14px;border:0;background:#f2d472;color:#1a1206;font:800 16px "Noto Naskh Arabic",system-ui">يلا نبدأ</button>
       <button id="stepsClose" style="margin-top:8px;width:100%;padding:10px;border-radius:14px;border:1px solid #4a6a86;background:#1b3145;color:#fff;font:700 15px "Noto Naskh Arabic",system-ui">تمام</button></div>`;
     box.style.display = 'flex';
@@ -2822,7 +2830,7 @@ function missionSteps() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.24', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.25', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -2841,6 +2849,13 @@ function stepHint(st) {
   return isGirl() ? `روحي ${st.where} — إيه الذكر اللي يتقال هنا؟` : `روح ${st.where} — إيه الذكر اللي يتقال هنا؟`;
 }
 function mHint(st) { return stepHint(st); }
+function stepsWord(n) {
+  if (n === 0) return 'مفيش خطوات';
+  if (n === 1) return 'خطوة واحدة';
+  if (n === 2) return 'خطوتين';
+  if (n <= 10) return ar(n) + ' خطوات';
+  return ar(n) + ' خطوة';
+}
 /* ٠ سهل · ١ متوسط · ٢ متقدم */
 function diffLevel() { return clamp(save.diff | 0, 0, 2); }
 function diffName() { return ['سهل', 'متوسط', 'متقدم'][diffLevel()]; }
@@ -2882,7 +2897,7 @@ function morningHud() {
   const m = morningState();
   if (!morningOn()) { b.style.display = 'none'; morningMarker(false); return; }
   b.style.display = 'block';
-  b.innerHTML = `<span style="color:#ffd75e">${activeMission().title || 'مهمة'} · ${ar(m.step + 1)} من ${ar(missionSteps().length)} · ${diffName()}</span><br>${mHint(missionSteps()[m.step])}`;
+  b.innerHTML = `<span style="color:#ffd75e">${activeMission().title || 'مهمة'} · ${ar(m.step)} من ${ar(missionSteps().length)} · ${diffName()}</span><br>${mHint(missionSteps()[m.step])}`;
   morningMarker(diffLevel() < 2);
 }
 /* علامة مكتوبة فوق المكان اللي المفروض يروحه */
@@ -3296,7 +3311,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.24', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.25', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3627,7 +3642,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.24', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.25', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3635,7 +3650,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.24', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.25', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
@@ -3648,7 +3663,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.24', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.25', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -9533,12 +9548,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.24', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.25', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.24', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.25', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -9657,7 +9672,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.24');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.25');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
