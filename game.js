@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.31';
+import * as THREE from './vendor/three.module.min.js?v=17.32';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2843,7 +2843,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.31', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.32', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -2851,7 +2851,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.31', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.32', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3345,7 +3345,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.31', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.32', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3676,7 +3676,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.31', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.32', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3684,7 +3684,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.31', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.32', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3697,7 +3697,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.31', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.32', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -3765,7 +3765,14 @@ function adhanStateNow() {
   };
 }
 let muted = false;
-let actx = null, engineOsc = null, engineGain = null, engineFilter = null;
+let actx = null, engineOsc = null, engineGain = null, engineFilter = null, engineLfo = null, engineLfoGain = null;
+const ENG_CHAR = {
+  car:  { type: 'sawtooth', base: 44,  k: 6.2, filt: 380,  max: 0.050 },
+  moto: { type: 'square',   base: 92,  k: 12,  filt: 760,  max: 0.038 },
+  van:  { type: 'sawtooth', base: 31,  k: 4.2, filt: 250,  max: 0.055 },
+  bike: { type: 'triangle', base: 124, k: 9,   filt: 940,  max: 0.034 },
+  heli: { type: 'triangle', base: 62,  k: 2.2, filt: 1100, max: 0.050, chop: 26 },
+};
 
 function initAudio() {
   try { initAudioInner(); } catch (e) { console.warn('audio init', e && e.message); } }
@@ -3784,6 +3791,13 @@ function initAudioInner() {
   engineGain.gain.value = 0;
   engineOsc.connect(engineFilter); engineFilter.connect(engineGain); engineGain.connect(actx.destination);
   engineOsc.start();
+  engineLfo = actx.createOscillator();
+  engineLfo.type = 'sine';
+  engineLfo.frequency.value = 26;
+  engineLfoGain = actx.createGain();
+  engineLfoGain.gain.value = 0;
+  engineLfo.connect(engineLfoGain); engineLfoGain.connect(engineGain.gain);
+  engineLfo.start();
 }
 
 function beep(freq = 880, dur = 0.12, type = 'sine', vol = 0.13, when = 0) {
@@ -6000,13 +6014,12 @@ function updateDrive(dt) {
 
   if (engineGain && !muted) {
     const s = Math.abs(carState.speed);
-    const eng = activeVehicle === 'car'
-      ? { type: 'sawtooth', base: 44, k: 6.2, max: 0.05, filt: 380 }
-      : { type: 'square', base: 84, k: 11, max: 0.04, filt: 620 };
+    const eng = ENG_CHAR[activeVehicle] || ENG_CHAR.car;
     if (engineOsc.type !== eng.type) engineOsc.type = eng.type;
     engineOsc.frequency.value = eng.base + s * eng.k;
     engineFilter.frequency.value = eng.filt + s * 22;
     engineGain.gain.value = cardOpen ? 0 : clamp(0.01 + s * 0.0035, 0, eng.max);
+    if (engineLfoGain) engineLfoGain.gain.value = (eng.chop && !cardOpen) ? eng.max * 0.55 : 0;
   }
   /* فرامل قوية → تزييق */
   const nowMs = performance.now();
@@ -7417,6 +7430,41 @@ const streetNpcs = [];
     const skin = new THREE.MeshLambertMaterial({ color: 0xd9a97a });
     const dark = new THREE.MeshLambertMaterial({ color: 0x1f1f24 });
     const white = new THREE.MeshLambertMaterial({ color: 0xf4f1e6 });
+    function kidPerson(col, variant) {
+      const g = new THREE.Group();
+      const hairCols = [0x2a1d16, 0x1f1f24, 0x4a2f1d, 0x6b4a2a];
+      const shirt = new THREE.MeshLambertMaterial({ color: col });
+      const shortsM = new THREE.MeshLambertMaterial({ color: variant % 2 ? 0x2b3a55 : 0x6b3f2a });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.30, 0.22), shirt);
+      body.position.y = 0.72; body.castShadow = true; g.add(body);
+      const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.18, 0.21), shortsM);
+      shorts.position.y = 0.50; g.add(shorts);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 9), skin);
+      head.position.y = 1.06; head.castShadow = true; g.add(head);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.205, 10, 8), new THREE.MeshLambertMaterial({ color: hairCols[variant % hairCols.length] }));
+      hair.position.y = 1.09; hair.scale.set(1, 0.78, 1); g.add(hair);
+      const eyeM = new THREE.MeshLambertMaterial({ color: 0x24242a });
+      [-0.075, 0.075].forEach((dx) => {
+        const e = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), eyeM);
+        e.position.set(dx, 1.07, 0.178); g.add(e);
+      });
+      const arms = [];
+      [-0.21, 0.21].forEach((dx) => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.30, 0.09), skin);
+        arm.geometry.translate(0, -0.15, 0);
+        arm.position.set(dx, 0.84, 0); g.add(arm); arms.push(arm);
+      });
+      g.userData.arms = arms;
+      const legs = [];
+      [-0.09, 0.09].forEach((dx) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.34, 0.11), shortsM);
+        leg.geometry.translate(0, -0.17, 0);
+        leg.position.set(dx, 0.36, 0); g.add(leg); legs.push(leg);
+      });
+      g.userData.legs = legs;
+      g.scale.setScalar(0.85);
+      return g;
+    }
     function person(col, capWhite, scale) {
       const g = new THREE.Group();
       const shirt = new THREE.MeshLambertMaterial({ color: col });
@@ -7443,6 +7491,12 @@ const streetNpcs = [];
       world.add(g);
       streetNpcs.push({ g, path, i: 0, wait: 0, waitMs: waitMs || 1200, speed: speed || 1.2 });
     };
+    const addKid = (path, variant, col) => {
+      const g = kidPerson(col, variant);
+      g.position.set(path[0].x, 0, path[0].z);
+      world.add(g);
+      streetNpcs.push({ g, path, i: 0, wait: 0, waitMs: 300, speed: 1.6 });
+    };
     /* ٤ ناس بتدخل المحلات وتخرج — مسار: الشارع ← باب المحل ← الشارع */
     const shops = [
       { x: 45, z: 15 }, { x: -45, z: 15 }, { x: 10.5, z: -7.6 }, { x: -15, z: -45 },
@@ -7459,7 +7513,7 @@ const streetNpcs = [];
     /* أطفال بيلعبوا في الحديقة */
     [[74, -10], [76.5, -9], [71.5, -9.5]].forEach(([x, z], k) => {
       const path = [{ x, z }, { x: x + 1.6, z: z + 1.2 }, { x, z: z + 2.4 }, { x: x - 1.6, z: z + 1.2 }];
-      add(path, clothes[(k + 5) % clothes.length], true, 0.62, 250, 1.9);
+      addKid(path, k, clothes[(k + 5) % clothes.length]);
     });
     /* عصافير: كرات صغيرة بتتنطط */
     const birdM = new THREE.MeshLambertMaterial({ color: 0x6d5a45 });
@@ -7490,7 +7544,26 @@ const streetNpcs = [];
     const catG = new THREE.Group();
     const catM = new THREE.MeshLambertMaterial({ color: 0x8a6a4a });
     const cb = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.5), catM); cb.position.y = 0.16; catG.add(cb);
-    const ch = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 6), catM); ch.position.set(0, 0.3, 0.28); catG.add(ch);
+    const ch = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 7), catM); ch.position.set(0, 0.3, 0.28); catG.add(ch);
+    [-0.075, 0.075].forEach((dx) => {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.11, 5), catM);
+      ear.position.set(dx, 0.415, 0.28); ear.rotation.z = dx > 0 ? -0.18 : 0.18; catG.add(ear);
+    });
+    const catTail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 0.42, 5), catM);
+    catTail.position.set(0, 0.33, -0.33); catTail.rotation.x = -0.75; catG.add(catTail);
+    const catEyeM = new THREE.MeshLambertMaterial({ color: 0x2f6b3a });
+    [-0.055, 0.055].forEach((dx) => {
+      const ce = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 5), catEyeM);
+      ce.position.set(dx, 0.33, 0.395); catG.add(ce);
+    });
+    const catNose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 5, 4), new THREE.MeshLambertMaterial({ color: 0xd98a8a }));
+    catNose.position.set(0, 0.295, 0.405); catG.add(catNose);
+    [-0.12, 0.12].forEach((dx) => {
+      const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.12, 0.06), catM);
+      leg2.position.set(dx, 0.06, 0.16); catG.add(leg2);
+      const leg3 = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.12, 0.06), catM);
+      leg3.position.set(dx, 0.06, -0.16); catG.add(leg3);
+    });
     catG.position.set(-20, 0, 8);
     world.add(catG);
     streetNpcs.push({ g: catG, path: [{ x: -20, z: 8 }, { x: -16, z: 9.5 }, { x: -21, z: 11 }], i: 0, wait: 0, waitMs: 2600, speed: 0.7 });
@@ -9692,12 +9765,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.31', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.32', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.31', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.32', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -9816,7 +9889,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.31');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.32');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
