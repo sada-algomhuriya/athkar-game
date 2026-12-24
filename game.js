@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.14';
+import * as THREE from './vendor/three.module.min.js?v=17.15';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2566,6 +2566,177 @@ function updateMissionMarker(dt) {
 }
 
 /* واجهة المهمات */
+
+/* ===== v17.15 — مهمة الصبح: سلسلة يومي بتعلّم أذكار الصبح (بلوك معزول) ===== */
+const MORNING_STEPS = [
+  { card: 'wake',       where: 'أوضتك',  mark: 'أوضتك',
+    hint: 'روح أوضتك وقول دعاء الاستيقاظ',   hintF: 'روحي أوضتك وقولي دعاء الاستيقاظ' },
+  { card: 'toilet-in',  where: 'الحمام', mark: 'الحمام',
+    hint: 'روح الحمام وقول دعاء الدخول',     hintF: 'روحي الحمام وقولي دعاء الدخول' },
+  { card: 'wudu',       where: 'الحمام', mark: 'الحمام',
+    hint: 'اتوضا وقول دعاء الوضوء',          hintF: 'اتوضي وقولي دعاء الوضوء' },
+  { card: 'mosque-in',  where: 'الجامع', mark: 'الجامع',
+    hint: 'روح الجامع وقول دعاء الدخول',     hintF: 'روحي الجامع وقولي دعاء الدخول' },
+  { card: 'home-salam', where: 'البيت',  mark: 'البيت',
+    hint: 'ارجع البيت وقول «سلام البيت»',    hintF: 'ارجعي البيت وقولي «سلام البيت»' },
+];
+function mHint(st) { return (isGirl() && st.hintF) ? st.hintF : st.hint; }
+function morningState() {
+  if (!save.morning) save.morning = { on: false, step: 0, stars: 0 };
+  return save.morning;
+}
+function morningOn() { const m = morningState(); return !!m.on && m.step < MORNING_STEPS.length; }
+function morningStart() {
+  const m = morningState();
+  m.on = true; m.step = 0;
+  persist();
+  morningHud();
+  renderMissions();
+  toast('مهمة الصبح بدأت — ' + mHint(MORNING_STEPS[0]), 4600);
+  return 'started';
+}
+/* لوحة صغيرة بتفضل على الشاشة تقول للطفل هو فين في السلسلة */
+function morningHud() {
+  let b = document.getElementById('morningPill');
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'morningPill';
+    b.style.cssText = 'position:fixed;bottom:205px;left:50%;transform:translateX(-50%);z-index:38;' +
+      'background:rgba(18,33,46,.92);border:2px solid #ffd75e;border-radius:14px;padding:7px 14px;' +
+      'color:#fff;font:700 15px/1.5 "Noto Naskh Arabic",system-ui,sans-serif;text-align:center;' +
+      'max-width:92vw;pointer-events:none;display:none';
+    document.body.appendChild(b);
+  }
+  const m = morningState();
+  if (!morningOn()) { b.style.display = 'none'; morningMarker(false); return; }
+  b.style.display = 'block';
+  b.innerHTML = `<span style="color:#ffd75e">مهمة الصبح · ${ar(m.step + 1)} من ${ar(MORNING_STEPS.length)}</span><br>${mHint(MORNING_STEPS[m.step])}`;
+  morningMarker(true);
+}
+/* علامة مكتوبة فوق المكان اللي المفروض يروحه */
+let mMarkWorld = null, mMarkRoom = null;
+function morningMarker(on) {
+  try {
+    if (!on) {
+      if (mMarkWorld) mMarkWorld.visible = false;
+      if (mMarkRoom) mMarkRoom.visible = false;
+      return;
+    }
+    const m = morningState();
+    const st = MORNING_STEPS[m.step];
+    const mk = (txt) => {
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 140;
+      const q = cv.getContext('2d');
+      q.fillStyle = 'rgba(18,33,46,.94)'; q.fillRect(0, 0, 512, 140);
+      q.strokeStyle = '#ffd75e'; q.lineWidth = 8; q.strokeRect(6, 6, 500, 128);
+      q.fillStyle = '#ffd75e'; q.textAlign = 'center'; q.textBaseline = 'middle';
+      q.font = 'bold 76px "Noto Naskh Arabic", system-ui, sans-serif';
+      q.fillText(txt, 256, 72);
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false }));
+      sp.scale.set(5.2, 1.42, 1);
+      return sp;
+    };
+    const city = (st.card === 'mosque-in' || st.card === 'home-salam');
+    if (city) {
+      if (!mMarkWorld) { mMarkWorld = mk(st.mark); world.add(mMarkWorld); }
+      const pos = st.card === 'mosque-in' ? { x: MOSQUE.x, y: 4.6, z: MOSQUE.doorZ - 1.2 } : { x: HOME.x, y: 4.6, z: HOME.z + 2 };
+      mMarkWorld.position.set(pos.x, pos.y, pos.z);
+      mMarkWorld.visible = true;
+      if (mMarkRoom) mMarkRoom.visible = false;
+    } else {
+      if (!mMarkRoom) { mMarkRoom = mk(st.mark); roomGroup.add(mMarkRoom); }
+      const pos = st.card === 'wake' ? { x: -9.6, y: 2.4, z: -5.4 } : { x: 0, y: -37.2, z: -1.6 };
+      mMarkRoom.position.set(pos.x, pos.y, pos.z);
+      mMarkRoom.visible = true;
+      if (mMarkWorld) mMarkWorld.visible = false;
+    }
+  } catch (e) {}
+}
+/* سؤال اختيار قبل البطاقة: إيه الذكر الصح في المكان ده؟ */
+let morningBox = null;
+function morningPick(step, ok) {
+  const right = byId[step.card];
+  if (!right) { ok(); return; }
+  const others = shuffle(ADHKAR.adhkar.filter((d) => d.id !== step.card)).slice(0, 2);
+  const opts = shuffle([right].concat(others));
+  if (!morningBox) {
+    morningBox = document.createElement('div');
+    morningBox.id = 'morningPick';
+    morningBox.style.cssText = 'position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;' +
+      'background:rgba(6,12,20,.72);padding:18px';
+    document.body.appendChild(morningBox);
+  }
+  morningBox.innerHTML = '';
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#12212e;border:2px solid #ffd75e;border-radius:18px;padding:16px;width:100%;max-width:420px;' +
+    'color:#fff;font:700 17px/1.6 "Noto Naskh Arabic",system-ui,sans-serif;text-align:center';
+  card.innerHTML = `<div style="color:#ffd75e;font-size:19px;margin-bottom:6px">إنت في ${step.where} — تقول إيه؟</div>` +
+    '<div id="mHint" style="color:#9fb0c8;font-size:15px;min-height:22px;margin-bottom:8px"></div>';
+  const hint = () => card.querySelector('#mHint');
+  opts.forEach((d) => {
+    const b = document.createElement('button');
+    b.textContent = d.title;
+    b.style.cssText = 'display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;border:1px solid #4a6a86;' +
+      'background:#1b3145;color:#fff;font:700 16px/1.4 "Noto Naskh Arabic",system-ui,sans-serif';
+    b.addEventListener('click', () => {
+      if (d.id === step.card) {
+        morningBox.style.display = 'none';
+        try { beep(880, 0.08, 'sine', 0.06); } catch (e) {}
+        ok();
+      } else {
+        hint().textContent = 'مش ده — فكّر تاني، إنت في ' + step.where + '، جرّب تاني';
+      }
+    });
+    card.appendChild(b);
+  });
+  const skip = document.createElement('button');
+  skip.textContent = 'بعدين';
+  skip.style.cssText = 'margin-top:10px;background:none;border:0;color:#9fb0c8;font:700 15px/1.4 "Noto Naskh Arabic",system-ui,sans-serif;text-decoration:underline';
+  skip.addEventListener('click', () => { morningBox.style.display = 'none'; });
+  card.appendChild(skip);
+  morningBox.appendChild(card);
+  morningBox.style.display = 'flex';
+}
+let morningPass = false;
+function morningGate(id) {
+  if (morningPass) return false;
+  const m = morningState();
+  if (!m.on || m.step >= MORNING_STEPS.length) return false;
+  if (MORNING_STEPS[m.step].card !== id) return false;
+  const step = MORNING_STEPS[m.step];
+  morningPick(step, () => {
+    morningPass = true;
+    try { showCard(id); } finally { morningPass = false; }
+    morningStepDone();
+  });
+  return true;
+}
+function morningStepDone() {
+  const m = morningState();
+  m.step += 1;
+  persist();
+  if (m.step >= MORNING_STEPS.length) { morningFinish(); return; }
+  morningHud();
+  renderMissions();
+  toast('تمام! الخطوة اللي بعدها: ' + mHint(MORNING_STEPS[m.step]), 3600);
+}
+function morningFinish() {
+  const m = morningState();
+  m.on = false;
+  m.stars = (m.stars || 0) + 1;
+  m.step = 0;
+  points += 15;
+  try { updateHud(); } catch (e) {}
+  try { saveMoney(); } catch (e) {}
+  persist();
+  morningHud();
+  renderMissions();
+  toast('خلصت مهمة الصبح! خدت نجمة الصبح و١٥ نقطة', 4600);
+  return m.stars;
+}
+/* ===== نهاية بلوك مهمة الصبح ===== */
+
 function renderMissions() {
   const st = currentStage();
   const c = stageCounts(st.num);
@@ -2574,6 +2745,16 @@ function renderMissions() {
   if (el.missionBadge) el.missionBadge.textContent = `${ar(c.done)}/${ar(c.total)}`;
   if (!el.missionList) return;
   el.missionList.innerHTML = '';
+  try {
+    const ms = morningState();
+    const mc = document.createElement('div');
+    mc.className = 'mRow' + (morningOn() ? '' : ' done');
+    const stepTxt = morningOn() ? `مهمة الصبح — ${ar(ms.step + 1)} من ${ar(MORNING_STEPS.length)}: ${mHint(MORNING_STEPS[ms.step])}` : fem('مهمة الصبح: صحّي، اتوضا، وروح الجامع');
+    mc.innerHTML = `<span class="mCheck">${morningOn() ? '' : '★'}</span><span class="mTxt">${stepTxt}</span><span class="mNum">${ms.stars ? 'نجوم: ' + ar(ms.stars) : ''}</span>`;
+    mc.style.cursor = 'pointer';
+    mc.addEventListener('click', () => { if (morningOn()) toast(mHint(MORNING_STEPS[morningState().step]), 4000); else morningStart(); });
+    el.missionList.appendChild(mc);
+  } catch (e) {}
   st.missions.forEach((m) => {
     const need = m.need || 1;
     const cur = Math.min(missionDone(st.num, m.id), need);
@@ -2746,7 +2927,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.14', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.15', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3076,7 +3257,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.14', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.15', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3084,7 +3265,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.14', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.15', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
@@ -3097,7 +3278,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.14', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.15', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -3663,6 +3844,7 @@ let currentCardId = null;
 const sessionSeen = new Set();
 let cardTimer = null;
 function showCard(id, onClose) {
+  if (typeof morningGate === 'function' && morningGate(id)) return;
   const d = byId[id];
   const cb = typeof onClose === 'function' ? onClose : (onClose && onClose.after) || null;
   if (!d) { if (cb) cb(); return; }
@@ -7083,6 +7265,9 @@ window.__game = {
   openCustoms: () => openCustoms(),
   takbirToggle: () => takbirToggle(),
   takbirStop: () => takbirStop(),
+  card: (id) => showCard(id),
+  morningStart: () => morningStart(),
+  morningState: () => morningState(),
   setEidDay: (v) => { eidDay = !!v; save.eidDay = !!v; persist(); return eidDay; },
   showCustom: (i) => showCustom(i),
   setRamadan: (v) => setRamadan(v),
@@ -8897,12 +9082,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.14', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.15', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.14', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.15', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -9021,7 +9206,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.14');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.15');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
