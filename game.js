@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.35';
+import * as THREE from './vendor/three.module.min.js?v=17.36';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -808,7 +808,16 @@ const MOSQUE = { x: 15, z: 12, doorZ: 7 };
   });
   box(solidParts, 0xc9a227, MOSQUE.x, 5.05, MOSQUE.z - 5.13, 10.4, 0.2, 0.12);
   lifeSign('الجامع', MOSQUE.x, 5.7, MOSQUE.z - 5.2, Math.PI, 3.4, 0.75);
-  [-5.6, 5.6].forEach((dz) => {
+  /* الوش اللي ورا: نفس شبابيك القبلة ولافتة تانية */
+  [-4.1, 0, 4.1].forEach((dx) => {
+    box(solidParts, 0x6b4a2f, MOSQUE.x + dx, 3.1, MOSQUE.z + 5.14, 1.9, 2.6, 0.12);
+    box(glowParts, 0x9fd8ff, MOSQUE.x + dx, 3.1, MOSQUE.z + 5.2, 1.5, 2.2, 0.1);
+    box(solidParts, 0xc9a227, MOSQUE.x + dx, 4.5, MOSQUE.z + 5.16, 2.1, 0.14, 0.12);
+  });
+  box(solidParts, 0xc9a227, MOSQUE.x, 5.05, MOSQUE.z + 5.13, 10.4, 0.2, 0.12);
+  lifeSign('الجامع', MOSQUE.x, 5.7, MOSQUE.z + 5.2, 0, 3.4, 0.75);
+  /* الجناب: ٣ شبابيك كل ناحية */
+  [-5.4, 0, 5.4].forEach((dz) => {
     box(solidParts, 0x6b4a2f, MOSQUE.x - 5.54, 3.1, MOSQUE.z + dz, 0.12, 2.4, 1.7);
     box(glowParts, 0x9fd8ff, MOSQUE.x - 5.6, 3.1, MOSQUE.z + dz, 0.1, 2.0, 1.3);
     box(solidParts, 0x6b4a2f, MOSQUE.x + 5.54, 3.1, MOSQUE.z + dz, 0.12, 2.4, 1.7);
@@ -2983,7 +2992,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.35', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.36', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -2991,7 +3000,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.35', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.36', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3485,7 +3494,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.35', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.36', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3816,7 +3825,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.35', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.36', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3824,7 +3833,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.35', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.36', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3833,7 +3842,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.35', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.36', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -8321,15 +8330,20 @@ function quranFirstRideTip() {
 })();
 
 /* test hooks */
-window.__game = {
+const UI_API = {
   eidMelody: () => eidMelody(),
+  eidPrayer: () => eidPrayer(),
+  openCustoms: () => openCustoms(),
+  takbirToggle: () => takbirToggle(),
+  showCustom: (i) => showCustom(i),
+  camSnap: () => { snapWalkCam(); return 1; },
+};
+window.__game = UI_API;
+const DBG_API = {
   ramadanDeco: () => (ramadanGroup ? ramadanGroup.children.length : -1),
   ramadanVisible: () => (ramadanGroup ? ramadanGroup.visible : null),
   takeEidiya: () => takeEidiya(),
   eidMorning: () => eidMorning(),
-  eidPrayer: () => eidPrayer(),
-  openCustoms: () => openCustoms(),
-  takbirToggle: () => takbirToggle(),
   takbirStop: () => takbirStop(),
   card: (id) => showCard(id),
   morningStart: () => morningStart(),
@@ -8343,7 +8357,6 @@ window.__game = {
   setMission: (id) => { save.missionId = id; const m = morningState(); m.on = false; m.step = 0; morningPass = false; persist(); renderMissions(); morningHud(); return activeMission().id; },
   morningState: () => morningState(),
   setEidDay: (v) => { eidDay = !!v; save.eidDay = !!v; persist(); return eidDay; },
-  showCustom: (i) => showCustom(i),
   setRamadan: (v) => setRamadan(v),
   iftarNow: () => iftarNow(),
   get mode() { return mode; },
@@ -8379,7 +8392,6 @@ window.__game = {
     }
     return { dist: CAM_DIST, raw: +raw.toFixed(2), playerSolid: pointInSolid(px, pz, 0.3), clear: cands.filter((c) => !c.solid && c.ray > 0.92).slice(0, 6), n: cands.filter((c) => !c.solid && c.ray > 0.92).length };
   },
-  camSnap: () => { snapWalkCam(); return 1; },
   collidersAt: (x, z, pad) => colliders.filter((c) => x > c.minX - (pad || 0) && x < c.maxX + (pad || 0) && z > c.minZ - (pad || 0) && z < c.maxZ + (pad || 0)).map((c) => [+c.minX.toFixed(1), +c.maxX.toFixed(1), +c.minZ.toFixed(1), +c.maxZ.toFixed(1)]),
   camAudit: (list) => {
     const out = [];
@@ -8683,6 +8695,15 @@ window.__game = {
   goal: (txt) => { setGoal(txt || null, '⭐'); return true; },
   roomPos: () => ({ x: roomCam.position.x, y: roomCam.position.y, z: roomCam.position.z }),
 };
+/* v17.36: أدوات الديبج/التصوير مش موجودة في اللعب العادي — بتتفتح بـ?debug=1 بس */
+try {
+  if (/(\?|&)debug=1\b/.test(location.search)) {
+    Object.keys(DBG_API).forEach((k) => { try { Object.defineProperty(window.__game, k, Object.getOwnPropertyDescriptor(DBG_API, k)); } catch (e) {} });
+    window.__dbg = DBG_API;
+  }
+} catch (e) {}
+
+
 
 /* ================= v17.4.5 — دفعة أ: سباق المدينة + تحدّي الوقت + قياس الأداء ================= */
 
@@ -10170,12 +10191,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.35', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.36', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.35', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.36', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -10294,7 +10315,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.35');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.36');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -11340,8 +11361,5 @@ Object.assign(window.__game, {
   railCabPick, railCab, railCabEnd, cabThrottle, cabBrake, cabHorn, leaveZone, railGetOff, railNext,
   routeBetween, railLines: () => LINES, railBuy, ticketPrice, roadPick, roadTravel, roadFuel, roadNext,
   airPick, airTravel, airportName, openZonePlaces, goZonePlace, showLandmarkCard,
-  railState: () => { const s = railState(); return { visited: [...s.visited], found: [...s.found], govs: GOVS ? GOVS.length : 0, landmarks: allLandmarks(), cur: RAIL.cur }; },
-  avatarTo: (x, z) => { setPlayerPos(x, z); return [avatar.position.x, avatar.position.z]; },
-  railWhere: () => (RAIL.cur ? { gov: RAIL.cur, zone: RAIL.zones[RAIL.cur] ? { cx: RAIL.zones[RAIL.cur].cx, cz: RAIL.zones[RAIL.cur].cz } : null } : null),
 });
 setInterval(() => { try { checkDiscovery(); } catch (e) {} }, 300);
