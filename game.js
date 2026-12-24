@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.52';
+import * as THREE from './vendor/three.module.min.js?v=17.53';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -3022,7 +3022,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.52', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.53', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3030,7 +3030,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.52', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.53', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3593,7 +3593,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.52', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.53', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3924,7 +3924,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.52', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.53', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3932,7 +3932,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.52', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.53', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3941,7 +3941,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.52', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.53', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -7285,7 +7285,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.52');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.53');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -12149,12 +12149,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.52', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.53', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.52', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.53', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12273,7 +12273,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.52');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.53');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -13209,6 +13209,33 @@ function showHospCard() {
   setTimeout(() => { c.style.display = 'none'; }, 4200);
 }
 
+/* v17.53: بالِت ألوان لكل منطقة — الحيطة والقوالب/الأبواب (ألوان بس، مفيش تخطيط) */
+function housePalette(g) {
+  const W = {
+    'دلتا':    { walls: [0xf7f9fb, 0xe2eef8, 0xeef6fc, 0xfafcfe, 0xdce9f4], trim: [0x3f6f9f, 0x8a9099, 0x2f5f8f] },
+    'صعيد':    { walls: [0xe8cfa8, 0xd9b98a, 0xe2c49b, 0xefdcb8, 0xd2ac7a], trim: [0x8a5a3b, 0x6a4a30, 0x9c6b45] },
+    'ساحلية':  { walls: [0xfafdff, 0xdff0fa, 0xbfe0f0, 0xf7fbfd, 0x9fd0e8], trim: [0x2f6f9f, 0x3f8fa8, 0xf7f7f2] },
+    'قناة':    { walls: [0xf4f8fb, 0xdde9f2, 0xe8f1f7, 0xffffff, 0xcfdfeb], trim: [0x3f6f9f, 0x2f5f8f, 0x8a9099] },
+    'سيناء':   { walls: [0xdcc9a4, 0xcbb182, 0xe4d3b0, 0xc2a878, 0xd8c49c], trim: [0x8a6a44, 0x6a4a30, 0x9c6b45] },
+    'صحراوي':  { walls: [0xd9c49a, 0xc9ae80, 0xe0cda6, 0xbfa074, 0xd2b98e], trim: [0x7a5a3a, 0x6a4a30, 0x8a6a44] },
+  };
+  if (g.id === 'aswan') {
+    /* نوبي: ألوان قوية على الحيطة، والقوالب بلون مقابل */
+    return {
+      walls: [0x3fbfc9, 0xf2c14e, 0xe8863c, 0x8fd07a, 0xe87fa0, 0xf7f7f2, 0x4f8fd9, 0x2fa8b8],
+      trim:  [0xf7f7f2, 0x2f5f8f, 0xd94f4f, 0xf2c14e, 0x3fbfc9, 0x8a3f6a],
+    };
+  }
+  /* مطروح والبحر الأحمر ساحل صحراوي — البيوت رملي/طيني مش أبيض وأزرق */
+  if (g.id === 'matrouh' || g.id === 'redsea') return W['صحراوي'];
+  const p = W[g.region];
+  if (p) return p;
+  /* القاهرة والجيزة وباقي الحضرية: نفس ألوان المدينة الحالية */
+  const gcol = new THREE.Color(g.ground);
+  const tint = (f) => new THREE.Color(gcol.r * f + 0.5, gcol.g * f + 0.5, gcol.b * f + 0.5).getHex();
+  return { walls: [0xf7f2e6, tint(0.35), 0xefe4cc, tint(0.2), 0xfaf5ea], trim: [0xb4795a, 0x8a6a44, 0x9c6b45] };
+}
+
 /* ---------- بناء منطقة محافظة ---------- */
 function zoneCenter(i) {
   return { x: RAIL.zoneBase + (i % 5) * 300, z: RAIL.zoneBase + Math.floor(i / 5) * 300 };
@@ -13229,7 +13256,10 @@ function buildZone(g) {
   /* بيوت بألوان المحافظة على جنب الشارع */
   const gcol = new THREE.Color(g.ground);
   const tint = (f) => new THREE.Color(gcol.r * f + 0.5, gcol.g * f + 0.5, gcol.b * f + 0.5).getHex();
-  const hcols = [0xf7f2e6, tint(0.35), 0xefe4cc, tint(0.2), 0xfaf5ea];
+  /* v17.53: بالِت المنطقة — نوبي لأسوان، وكل منطقة بلونها */
+  const HP = housePalette(g);
+  const hcols = HP.walls;
+  const htrim = HP.trim;
   const awnings = [0xd94f4f, 0x3f8f6f, 0x3f5f8f, 0xd9a03f];
   for (let k = 0; k < 24; k++) {
     /* صفين بيوت على جنب الشارع الرئيسي (قدام اللاعب) + حلقة ورا */
@@ -13246,12 +13276,12 @@ function buildZone(g) {
     }
     const w = 4.2 + (k % 2) * 1.2, hh = 4.2 + (k % 3) * 1.1;
     box(zSolid, hcols[k % hcols.length], hx, hh / 2, hz, w, hh, w);
-    box(zSolid, 0xb4795a, hx, hh + 0.16, hz, w + 0.6, 0.34, w + 0.6);
+    box(zSolid, htrim[k % htrim.length], hx, hh + 0.16, hz, w + 0.6, 0.34, w + 0.6);
     box(zSolid, awnings[k % awnings.length], hx, hh * 0.58, hz + w / 2 + 0.28, w * 0.8, 0.18, 0.5);
     box(zGlow, 0xbfe6ff, hx, hh * 0.62, hz + w / 2 + 0.03, 1.0, 0.95, 0.08);
-    box(zSolid, 0x8a6a44, hx, 1.0, hz + w / 2 + 0.06, 0.9, 2.0, 0.12);
+    box(zSolid, htrim[(k + 1) % htrim.length], hx, 1.0, hz + w / 2 + 0.06, 0.9, 2.0, 0.12);
     /* v17.9: باب وشباك على الناحية التانية كمان — مفيش بيت صنم من غير فتحات */
-    box(zSolid, 0x8a6a44, hx, 1.0, hz - w / 2 - 0.06, 0.9, 2.0, 0.12);
+    box(zSolid, htrim[(k + 2) % htrim.length], hx, 1.0, hz - w / 2 - 0.06, 0.9, 2.0, 0.12);
     box(zGlow, 0xbfe6ff, hx - w * 0.24, hh * 0.62, hz - w / 2 - 0.05, 0.85, 0.85, 0.09);
     addCollider(hx, hz, w, w);
   }
@@ -13315,10 +13345,10 @@ function buildZone(g) {
       if (zone.air && Math.hypot(hx3 - zone.air.x, hz3 - zone.air.z) < 30) continue;
       const hw3 = 3.6 + (hb % 2) * 1.1, hh3 = 3.4 + (hb % 3) * 0.9;
       box(zSolid, hcols[(k + hb) % hcols.length], hx3, hh3 / 2, hz3, hw3, hh3, hw3);
-      box(zSolid, 0xb4795a, hx3, hh3 + 0.14, hz3, hw3 + 0.5, 0.3, hw3 + 0.5);
+      box(zSolid, htrim[(k + hb) % htrim.length], hx3, hh3 + 0.14, hz3, hw3 + 0.5, 0.3, hw3 + 0.5);
       box(zGlow, 0xbfe6ff, hx3, hh3 * 0.6, hz3 + hw3 / 2 + 0.03, 0.9, 0.85, 0.08);
       /* v17.9: كل بيت له باب + شباك على الجنب اللي بيبص للمعلم */
-      box(zSolid, 0x8a6a44, hx3, 1.05, hz3 - hw3 / 2 - 0.06, 1.0, 2.1, 0.14);
+      box(zSolid, htrim[(k + hb + 1) % htrim.length], hx3, 1.05, hz3 - hw3 / 2 - 0.06, 1.0, 2.1, 0.14);
       box(zGlow, 0xbfe6ff, hx3 + hw3 * 0.28, hh3 * 0.62, hz3 - hw3 / 2 - 0.06, 0.8, 0.8, 0.1);
       addCollider(hx3, hz3, hw3, hw3);
     }
