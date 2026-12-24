@@ -370,7 +370,7 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 /* ---------- card ---------- */
 #card{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;z-index:90;
   display:flex;align-items:flex-start;justify-content:center;padding:0 10px;pointer-events:none}
-.cardBox{pointer-events:auto;width:100%;max-width:540px;min-height:0;max-height:calc(100vh - 24px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);overflow-y:auto;overflow-x:hidden;
+.cardBox{pointer-events:auto;width:100%;max-width:540px;min-height:0;display:flex;flex-direction:column;overflow:hidden;max-height:calc(100vh - 24px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px);
   background:linear-gradient(160deg,#10254a 0%,#0b1526 55%,#0a0a0b 100%);
   border:2px solid #c9a227;border-radius:22px;padding:20px 18px 16px;
   box-shadow:0 24px 60px rgba(0,0,0,.6);animation:cardIn .32s ease-out}
@@ -387,9 +387,10 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 .cardSource{font-size:13.5px;color:#e6c568;text-align:center;font-weight:700;margin-bottom:6px}
 .cardReciter{font-size:12px;color:#9fb6d8;text-align:center;font-weight:600;margin:-2px 0 6px;opacity:.9}
 .cardTip{font-size:15px;color:#c6d2e4;text-align:center;line-height:1.8;margin-bottom:16px}
-.cardBtns{display:flex;gap:10px;position:sticky;bottom:-16px;z-index:3;
-  padding:12px 0 16px;margin-top:6px;
-  background:linear-gradient(180deg,rgba(10,21,38,0) 0%,#0b1526 38%,#0a0a0b 100%)}
+.cardBody{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.cardBtns{display:flex;gap:10px;flex:0 0 auto;z-index:3;
+  padding:10px 0 2px;margin-top:8px;
+  background:linear-gradient(180deg,rgba(11,21,38,0) 0%,#0b1526 42%,#0a0a0b 100%)}
 .cardBtns button{flex:1;border:none;border-radius:14px;padding:15px 8px;font-family:inherit;
   font-size:17px;font-weight:800;cursor:pointer}
 #cardOk{background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02}
@@ -693,7 +694,39 @@ body.zoneOn #litterBtn,body.zoneOn #placeBar,body.zoneOn #goalBar,body.zoneOn #g
 /* v17.17: تسجيل الـservice worker عشان اللعبة تشتغل أوفلاين وتتثبت على الشاشة */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' }).then(function (reg) {
+      /* v17.37: اللي فاتح اللعبة من زمان ياخد النسخة الجديدة من غير ما يقفلها */
+      try { reg.update(); } catch (e) {}
+      var KEY = 'salamcity.swReload';
+      var reloading = false;
+      /* أول زيارة: مفيش كنترولر قبل كده — أول claim مش تحديث، فمفيش ريلود */
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) { hadController = true; return; }
+        try {
+          if (sessionStorage.getItem(KEY)) return;
+          sessionStorage.setItem(KEY, '1');
+        } catch (e) { if (reloading) return; }
+        reloading = true;
+        var tries = 0;
+        var go = function () {
+          var busy = false;
+          try {
+            var st = (typeof window.__appState === 'function') ? window.__appState() : null;
+            busy = !!(st && (st.card || st.audio));
+          } catch (e) {}
+          if (busy && tries < 240) { tries++; setTimeout(go, 1500); return; }
+          location.reload();
+        };
+        setTimeout(go, 400);
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') { try { reg.update(); } catch (e) {} }
+      });
+      setInterval(function () {
+        if (document.visibilityState === 'visible') { try { reg.update(); } catch (e) {} }
+      }, 30 * 60 * 1000);
+    }).catch(function () {});
   });
 }
 </script>
@@ -1022,6 +1055,7 @@ if ('serviceWorker' in navigator) {
 <!-- بطاقة الذكر -->
 <div id="card" class="hidden" data-hud="ignore">
   <div class="cardBox">
+   <div class="cardBody">
     <div class="cardTop">
       <div class="cardTitle" id="cardTitle" data-hud="cardTitle">دعاء الركوب</div>
       <div class="cardKicker">ذكر جديد</div>
@@ -1031,6 +1065,7 @@ if ('serviceWorker' in navigator) {
     <div class="cardSource" id="cardSource" data-hud="cardSource"></div>
     <div class="cardReciter hidden" id="cardReciter" data-hud="cardReciter"></div>
     <div class="cardTip" id="cardTip" data-hud="cardTip"></div>
+   </div>
     <div class="cardBtns">
       <button id="cardReplay" data-hud="cardReplay">اسمع تاني</button>
       <button id="cardOk" data-hud="cardOk">تمام، يلا بينا</button>
@@ -1074,6 +1109,6 @@ if ('serviceWorker' in navigator) {
 <div id="fade" data-hud="ignore"></div>
 <div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.36"></script>
+<script type="module" src="game.js?v=17.38"></script>
 </body>
 </html>
