@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.58';
+import * as THREE from './vendor/three.module.min.js?v=17.59';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -153,7 +153,27 @@ function hasWebGL() {
     return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')));
   } catch (e) { return false; }
 }
-let LOW_Q = /[?&]low=1/.test(location.search) || !!localStorage.getItem('salamcity.lowq');
+/* v17.59: كل وصول للتخزين بيلف في غلاف آمن — Safari (تصفح خاص) و iframe من موقع تاني
+   بيرموا استثناء عند مجرد قراءة localStorage، واللعبة كانت بتقع بشاشة "حصل خطأ وانت بتحمّل". */
+const LS = (() => {
+  const mem = Object.create(null);
+  let ok = false;
+  try { const k = '__sc_probe'; window.localStorage.setItem(k, '1'); window.localStorage.removeItem(k); ok = true; } catch (e) { ok = false; }
+  return {
+    ok,
+    get(k) { try { if (ok) return window.localStorage.getItem(k); } catch (e) {} return k in mem ? mem[k] : null; },
+    set(k, v) { try { if (ok) { window.localStorage.setItem(k, v); return; } } catch (e) {} mem[k] = String(v); },
+    del(k) { try { if (ok) { window.localStorage.removeItem(k); return; } } catch (e) {} delete mem[k]; },
+    all() {
+      const o = {};
+      if (ok) { try { for (let i = 0; i < window.localStorage.length; i++) { const k = window.localStorage.key(i); o[k] = String(window.localStorage.getItem(k)).slice(0, 40); } } catch (e) {} }
+      else { for (const k in mem) o[k] = String(mem[k]).slice(0, 40); }
+      return o;
+    }
+  };
+})();
+const LSG = (k) => LS.get(k), LSS = (k, v) => LS.set(k, v), LSR = (k) => LS.del(k);
+let LOW_Q = /[?&]low=1/.test(location.search) || !!LSG('salamcity.lowq');
 
 /* ------------------------------------------------------------------ */
 /* renderer                                                            */
@@ -1845,7 +1865,7 @@ function buildCar() {
 /* نوع الشخصية متاح من أول لحظة (قبل ما الشخصية تتبني) */
 let AV_GENDER = (() => {
   try {
-    const raw = localStorage.getItem('salamcity.save.v1');
+    const raw = LSG('salamcity.save.v1');
     const o = raw ? JSON.parse(raw) : null;
     return o && (o.gender === 'girl' || o.gender === 'boy') ? o.gender : null;
   } catch (e) { return null; }
@@ -2531,7 +2551,7 @@ const SAVE_DEFAULT = {
 function cloneDefault() { return JSON.parse(JSON.stringify(SAVE_DEFAULT)); }
 function loadSave() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = LSG(SAVE_KEY);
     if (!raw) return cloneDefault();
     return Object.assign(cloneDefault(), JSON.parse(raw));
   } catch (e) { return cloneDefault(); }
@@ -2541,7 +2561,7 @@ function persist() {
   try { if (typeof points === 'number') save.points = points; } catch (e) {}
   try { if (typeof starsCollected === 'number') save.stars = starsCollected; } catch (e) {}
   try { if (typeof hasanat === 'number') save.hasanat = hasanat; } catch (e) {}
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+  try { LSS(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
 }
 
 function missionRng(seed) {
@@ -3022,7 +3042,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.58', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.59', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3030,7 +3050,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.58', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.59', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3593,7 +3613,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.58', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.59', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3924,7 +3944,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.58', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.59', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3932,7 +3952,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.58', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.59', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3941,7 +3961,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.58', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.59', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4262,8 +4282,18 @@ function placeAvatar() {
   }
   if (!spot) spot = { x: car.position.x + 2.7, z: car.position.z + 1.5 };
   walkState.pos.set(spot.x, 0, spot.z);
-  const side = ((spot.x - car.position.x) * sx + (spot.z - car.position.z) * sz) > 0 ? 1 : -1;
-  walkState.yaw = yaw + side * (Math.PI / 2);
+  /* v17.59: كان اللاعب واقف بضهره للعربية والكاميرا وراه، فالعربية كانت بتاخد نص الشاشة
+     وأول خطوة كانت بتتخبط. دلوقتي بيبص في الاتجاه الأفره (موازي للعربية غالبًا) والعربية على جنبه. */
+  let bestYaw = yaw, bestClear = -1;
+  for (const c of [yaw, yaw + Math.PI, yaw + Math.PI / 2, yaw - Math.PI / 2]) {
+    let clear = 0;
+    for (let dd = 1; dd <= 7; dd += 0.7) {
+      if (pointInSolid(spot.x + Math.sin(c) * dd, spot.z + Math.cos(c) * dd, 0.55)) break;
+      clear = dd;
+    }
+    if (clear > bestClear) { bestClear = clear; bestYaw = c; }
+  }
+  walkState.yaw = bestYaw;
   avatar.position.copy(walkState.pos);
   avatar.rotation.y = walkState.yaw;
 
@@ -4611,6 +4641,8 @@ function closeCard(auto) {
   if (cb) cb();
 }
 el.cardOk.addEventListener('click', () => { initAudio(); beep(520, 0.08, 'triangle', 0.1); closeCard(); });
+/* v17.59: أي دوسة برّه الكارت تقفله (كان بيفضل مفتوح ويحجب اللعب) */
+if (el.card) el.card.addEventListener('pointerdown', (e) => { if (e.target === el.card) { initAudio(); closeCard(); } });
 function cardAudioToggle() {
   const d = byId[currentCardId];
   if (!d || !d.audio) return;
@@ -4703,7 +4735,10 @@ const INTRO = {
 
 function showScreen(name) {
   ['start', 'intro', 'quiz', 'result', 'gender'].forEach((k) => el[k] && el[k].classList.toggle('hidden', k !== name));
-  if (name) el.hud.classList.remove('hidden');
+  /* v17.59: الـHUD كان بيظهر فوق شاشة البداية واختيار الشخصية ويتداخل مع العنوان */
+  const hideHud = name === 'start' || name === 'gender' || name === 'intro';
+  if (hideHud) el.hud.classList.add('hidden');
+  else if (name) el.hud.classList.remove('hidden');
 }
 
 document.querySelectorAll('.modeBtn').forEach((b) => {
@@ -4770,7 +4805,34 @@ function refreshMenuLocks() {
   }
 }
 
-function goMenu() {
+/* v17.59: الخروج من اللعب بقى بيسأل الأول بدل ما يطير على القائمة بدوسة واحدة */
+let exitAskEl = null;
+function askExitPlay() {
+  if (exitAskEl) return;
+  const elx = document.createElement('div');
+  exitAskEl = elx;
+  elx.style.cssText = 'position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;background:rgba(4,8,14,.62);padding:20px';
+  elx.innerHTML = '<div style="background:#12212e;border:2px solid #f2d472;border-radius:18px;padding:18px 16px;max-width:320px;text-align:center;color:#eaf1fa;font:700 16px/1.8 CairoLocal,Cairo,sans-serif">' +
+    '<div style="font-size:19px;margin-bottom:4px">تخرج من اللعبة؟</div>' +
+    '<div style="color:#9fb0c8;font-size:14px;font-weight:600;margin-bottom:14px">شغلك محفوظ وهتلاقيه لما ترجع.</div>' +
+    '<button id="exitYes" style="border:none;border-radius:14px;padding:11px 18px;margin:0 6px;font:800 15px CairoLocal,Cairo,sans-serif;background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02">أيوه اخرج</button>' +
+    '<button id="exitNo" style="border:1px solid #4a6a86;border-radius:14px;padding:11px 18px;margin:0 6px;font:800 15px CairoLocal,Cairo,sans-serif;background:transparent;color:#dbe6f4">كمّل لعب</button>' +
+    '</div>';
+  document.body.appendChild(elx);
+  const done = (yes) => {
+    try { elx.remove(); } catch (e) {}
+    if (exitAskEl === elx) exitAskEl = null;
+    if (yes) goMenu(true);
+  };
+  elx.querySelector('#exitYes').addEventListener('click', () => done(true));
+  elx.querySelector('#exitNo').addEventListener('click', () => done(false));
+  elx.addEventListener('click', (e) => { if (e.target === elx) done(false); });
+}
+function goMenu(confirmed) {
+  if (!confirmed && mode && mode !== 'menu') { askExitPlay(); return; }
+  if (exitAskEl) { try { exitAskEl.remove(); } catch (e) {} exitAskEl = null; }
+  /* v17.59: التوست القديم كان بيفضل على شاشة البداية بعد الخروج */
+  try { if (el.toast) el.toast.classList.remove('show'); } catch (e) {}
   refreshMenuLocks();
   stopAdhan();
   stopNarration();
@@ -5017,6 +5079,8 @@ function startFree() {
   car.rotation.y = 0;
   avatar.visible = true;
   placeAvatar();
+  /* v17.59: باد المشي كان بيفضل مخفي بعد بداية اللعب فمكانش فيه طريقة تمشي */
+  try { syncControls(); } catch (e) {}
   if (freshKid) startOnboard();
   else {
     setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle);
@@ -5447,11 +5511,13 @@ function dismount() {
   if (mode !== 'drive') return;
   /* v17.54: أي نزول يوقف مشوار التاكسي */
   if (typeof TAXI !== 'undefined') {
-    TAXI.phase = ''; TAXI.path = [];
+    TAXI.phase = ''; TAXI.dest = null; TAXI.label = ''; TAXI.path = [];
     if (TAXI.mesh) TAXI.mesh.visible = false;
   }
   carState.speed = 0;
   carState.alt = 0;
+  /* v17.59: كارت دعاء الركوب كان بيفضل مفتوح بعد النزول */
+  try { if (el.card && !el.card.classList.contains('hidden')) closeCard(true); } catch (e) {}
   mode = 'walk'; document.body.classList.remove('roomOn');
   avatar.visible = true;
   placeAvatar();
@@ -5961,6 +6027,22 @@ function startQuiz() {
   renderQuestion();
 }
 
+/* v17.59: السؤال لازم يقرا صح مع الحالتين — جملة ("لما تركب العربية") أو اسم مكان
+   مجرد ("مسجد"). قبل كده كان بيطلع "إيه الذكر اللي تقوله مسجد؟". */
+const SIT_PHRASE = {
+  'مسجد': 'في المسجد', 'بيت': 'في البيت', 'أوضة': 'في الأوضة', 'مدرسة': 'في المدرسة',
+  'حديقة': 'في الحديقة', 'مستشفى': 'في المستشفى', 'سوق': 'في السوق', 'مطار': 'في المطار',
+  'بحر': 'على البحر', 'محطة قطر': 'في محطة القطر', 'صحراء': 'في الصحرا'
+};
+const SIT_CLAUSE = /^(لما|قبل|بعد|وقت|عند|أثناء|إذا|لو|مع)\s/;
+function quizQuestionText(d) {
+  const sit = String((d && d.situation) || '').trim();
+  if (!sit) return 'إيه الذكر المناسب هنا؟';
+  if (SIT_CLAUSE.test(sit)) return `إيه الذكر اللي تقوله ${sit}؟`;
+  const ph = SIT_PHRASE[sit] || `في ${sit}`;
+  return `${isGirl() ? 'إنتي' : 'إنت'} ${ph} — إيه الذكر اللي يتقال؟`;
+}
+
 function renderQuestion() {
   const id = quizState.qs[quizState.i];
   const d = byId[id];
@@ -5968,9 +6050,10 @@ function renderQuestion() {
   el.qProgress.textContent = `سؤال ${ar(quizState.i + 1)} من ${ar(QUIZ_LEN)}`;
   el.qScore.textContent = `🏆 ${ar(points)}`;
   el.qBarFill.style.width = `${(quizState.i / QUIZ_LEN) * 100}%`;
-  el.qText.textContent = `إيه الذكر اللي تقوله ${d.situation}؟`;
+  el.qText.textContent = quizQuestionText(d);
   document.querySelector('.qSub').textContent = 'اختار الإجابة الصح';
-  const others = shuffle(ADHKAR.adhkar.filter((x) => x.id !== id)).slice(0, 2);
+  /* v17.59: الاختيارات الغلط من حالة تانية عشان السؤال يبقى له إجابة واحدة صح */
+  const others = shuffle(ADHKAR.adhkar.filter((x) => x.id !== id && x.situation !== d.situation)).slice(0, 2);
   const opts = shuffle([d, ...others]);
   el.qOptions.innerHTML = '';
   opts.forEach((o) => {
@@ -7295,7 +7378,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.58');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.59');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -7882,9 +7965,9 @@ function mmSetCollapsed(v) {
   el.miniWrap.classList.toggle('collapsed', v);
   el.miniToggle.textContent = v ? '🗺' : '▾';
   el.miniToggle.setAttribute('aria-label', v ? 'اظهار الخريطة' : 'اخفاء الخريطة');
-  try { localStorage.setItem('salamsity.mini', v ? '0' : '1'); } catch (e) {}
+  try { LSS('salamsity.mini', v ? '0' : '1'); } catch (e) {}
 }
-try { if (localStorage.getItem('salamsity.mini') === '0') mmSetCollapsed(true); } catch (e) {}
+try { if (LSG('salamsity.mini') === '0') mmSetCollapsed(true); } catch (e) {}
 if (el.miniToggle) el.miniToggle.addEventListener('click', () => { mmSetCollapsed(!MM.collapsed); });
 
 /* ===== v17.19 — حياة الشارع: ناس ماشية على الرصيف وعربيات واقفة ===== */
@@ -8266,6 +8349,52 @@ function lifeTick(dt) {
     t.m.position.y = Math.max(0, Math.sin(now * 1.7 + t.ph) * 0.012);
   }
 }
+/* v17.59: حماية من NaN — أي قيمة مش منتهية في مكان اللاعب/العربية/الكاميرا
+   بترجع لآخر مكان سليم بدل ما الشاشة تبقى لون واحد. */
+const __lastGoodPos = new THREE.Vector3(-12.9, 0, -8.5);
+function nanGuard() {
+  const p = walkState.pos, c = carState.pos, cp = cam.position;
+  if (Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z)) __lastGoodPos.copy(p);
+  else p.copy(__lastGoodPos);
+  if (!Number.isFinite(walkState.yaw)) walkState.yaw = 0;
+  if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) { c.set(HOME.x, 0, HOME.z + 9.5); carState.speed = 0; }
+  if (!Number.isFinite(carState.yaw)) carState.yaw = 0;
+  if (!Number.isFinite(carState.speed)) carState.speed = 0;
+  if (!Number.isFinite(cp.x) || !Number.isFinite(cp.y) || !Number.isFinite(cp.z)) {
+    cp.set(p.x, p.y + 3.2, p.z + 6);
+    try { cam.lookAt(p.x, 1.25, p.z); } catch (e) {}
+  }
+  /* v17.59: عالم الكبار شاشته بتسكرول، والـHUD الثابت كان بيغطي عنوان التصنيف — بيتخبّى وهو مفتوح */
+  try {
+    const adEl = document.getElementById('adultsScreen');
+    const adOpen = !!(adEl && !adEl.classList.contains('hidden'));
+    const rh = document.getElementById('railHud');
+    if (adOpen) {
+      if (el.hud) el.hud.classList.add('hidden');
+      if (rh) rh.classList.add('hidden');
+    } else if (mode === 'walk' || mode === 'drive' || mode === 'room' || mode === 'quiz' || mode === 'cruise') {
+      if (el.hud) el.hud.classList.remove('hidden');
+    }
+  } catch (e) {}
+  /* v17.59: شريط الصلاة مكان بيطلع فوق كارت الذكر — بيتأجل لحد ما الكارت يتقفل */
+  try {
+    const cardOpen = el.card && !el.card.classList.contains('hidden');
+    if (el.toast) el.toast.classList.toggle('underCard', !!cardOpen);
+    if (cardOpen && el.prayerBar && !el.prayerBar.classList.contains('hidden')) {
+      el.prayerBar.dataset.deferred = '1';
+      el.prayerBar.classList.add('hidden');
+    } else if (!cardOpen && el.prayerBar && el.prayerBar.dataset.deferred === '1') {
+      delete el.prayerBar.dataset.deferred;
+      el.prayerBar.classList.remove('hidden');
+    }
+  } catch (e) {}
+  /* v17.59: شريط الصلاة كان بيظهر فوق شاشة البداية — بيظهر جوه اللعب بس */
+  try {
+    if (el.start && !el.start.classList.contains('hidden') && el.prayerBar && !el.prayerBar.classList.contains('hidden')) {
+      el.prayerBar.classList.add('hidden');
+    }
+  } catch (e) {}
+}
 function frame() {
   try { updateSalaam(); } catch (e) {}
   try { updateCityAmbience(0); } catch (e) {}
@@ -8278,7 +8407,8 @@ function syncControls() {
   el.controls.classList.toggle('hidden', !driving);
   el.walkPad.classList.toggle('hidden', !walking);
   el.exitBtn.classList.toggle('hidden', !driving);
-  el.mountBtn.classList.toggle('hidden', !(driving || walking));
+  /* v17.59: زرار «اركب» للمشي بس — في السواقة زرار الخروج هو exitBtn، فمفيش زرارين بنفس المعنى */
+  el.mountBtn.classList.toggle('hidden', !walking);
   if (el.litterBtn) el.litterBtn.classList.toggle('hidden', !walking);
   el.hornBtn.classList.toggle('hidden', !driving);
   /* v17.48: زرار الصافرة بيبان بس في عربيات الطوارئ */
@@ -8297,6 +8427,7 @@ function syncControls() {
 }
 
 function frameBody() {
+  nanGuard();
   const dt = Math.min(clock.getDelta(), 0.05);
 
   syncControls();
@@ -8333,7 +8464,8 @@ function frameBody() {
   try { taxiTick(dt); } catch (e) { console.warn('taxi', e && e.message); }
   try { zoneCivicTick(dt); } catch (e) {}
   try { hospGreetTick(); } catch (e) {}
-  try { const tb = taxiUi(); if (tb) tb.style.display = (mode === 'walk' && !accident.on) ? 'block' : 'none'; } catch (e) {}
+  /* v17.59: الزرار مكان بيظهر في المدينة وهو طريق مسدود — بقى يظهر بس لما يبقى فيه مشاوير */
+  try { const tb = taxiUi(); if (tb) tb.style.display = (mode === 'walk' && !accident.on && taxiHasDest()) ? 'block' : 'none'; } catch (e) {}
   try { portTick(); camelTick(dt); parkTick(dt); cruiseTick(dt); } catch (e) {}
   updateOnboard(dt);
   try { updateRace(dt); } catch (e) { console.warn('race', e && e.message); }
@@ -8439,8 +8571,8 @@ function frameBody() {
   applyQuality();
   qb.addEventListener('click', () => {
     LOW_Q = !LOW_Q;
-    try { localStorage.setItem('salamcity.lowq', LOW_Q ? '1' : ''); } catch (e) {}
-    if (!LOW_Q) { try { localStorage.removeItem('salamcity.lowq'); } catch (e) {} }
+    try { LSS('salamcity.lowq', LOW_Q ? '1' : ''); } catch (e) {}
+    if (!LOW_Q) { try { LSR('salamcity.lowq'); } catch (e) {} }
     applyQuality();
     toast(LOW_Q ? 'الجودة بقت منخفضة — أسرع على الأجهزة الضعيفة' : 'الجودة بقت عالية', 2000);
   });
@@ -8513,7 +8645,7 @@ const QURAN = [
 ];
 let qSurah = 0, qAyah = 1, qPlaying = false, qLoaded = false;
 let qVol = 0.85;
-try { const v = parseFloat(localStorage.getItem('salamcity.qVol') || ''); if (isFinite(v)) qVol = Math.max(0, Math.min(1, v)); } catch (e) {}
+try { const v = parseFloat(LSG('salamcity.qVol') || ''); if (isFinite(v)) qVol = Math.max(0, Math.min(1, v)); } catch (e) {}
 const qAudio = new Audio();
 qAudio.preload = 'auto';
 qAudio.volume = qVol;
@@ -8597,15 +8729,15 @@ function closePlayer() { const p = qEl('playerPanel'); if (p) p.classList.add('h
     vol.addEventListener('input', (ev) => {
       qVol = Math.max(0, Math.min(1, ev.target.value / 100));
       qAudio.volume = qVol;
-      try { localStorage.setItem('salamcity.qVol', String(qVol)); } catch (e) {}
+      try { LSS('salamcity.qVol', String(qVol)); } catch (e) {}
     });
   }
 })();
 /* تلميح مرة واحدة أول ركوب */
 function quranFirstRideTip() {
   try {
-    if (localStorage.getItem('salamcity.quranTip')) return;
-    localStorage.setItem('salamcity.quranTip', '1');
+    if (LSG('salamcity.quranTip')) return;
+    LSS('salamcity.quranTip', '1');
   } catch (e) {}
   toast('فيه مشغّل قرآن فوق — دوس على 📖 واسمع وانت سايق', 3200);
 }
@@ -8616,12 +8748,12 @@ function quranFirstRideTip() {
   const card = document.getElementById('lifeCard');
   const btn = document.getElementById('lifeToggle');
   if (card) {
-    try { if (localStorage.getItem('salamcity.lifeCollapsed') === '0') card.classList.remove('collapsed'); } catch (e) {}
+    try { if (LSG('salamcity.lifeCollapsed') === '0') card.classList.remove('collapsed'); } catch (e) {}
   }
   if (btn && card) btn.addEventListener('click', (ev) => {
     ev.stopPropagation();
     const col = card.classList.toggle('collapsed');
-    try { localStorage.setItem('salamcity.lifeCollapsed', col ? '1' : '0'); } catch (e) {}
+    try { LSS('salamcity.lifeCollapsed', col ? '1' : '0'); } catch (e) {}
     initAudio(); beep(520, 0.05, 'sine', 0.05);
   });
 })();
@@ -9563,6 +9695,16 @@ window.__game = UI_API;
 /* v17.37: حالة اللعبة للصفحة (الريلود بيتأجل لو فيه بطاقة أو ذكر شغال) */
 window.__appState = () => { try { return { card: !!cardOpen, audio: !!(typeof dhikrAudioOn === 'function' && dhikrAudioOn()) }; } catch (e) { return { card: false, audio: false }; } };
 const DBG_API = {
+  quizAll: () => ADHKAR.adhkar.map((d) => quizQuestionText(d)),
+  press: (k, ms) => { keys[k] = true; setTimeout(() => { keys[k] = false; }, ms || 600); return k; },
+  keysNow: () => ({ gas: !!keys.gas, brake: !!keys.brake, left: !!keys.left, right: !!keys.right }),
+  enterCar: () => { try { enterVehicle(); return mode; } catch (e) { return 'err:' + e.message; } },
+  exitCar: () => { try { dismount(); return mode; } catch (e) { return 'err:' + e.message; } },
+  quizOne: (id) => { const d = byId[id]; return d ? quizQuestionText(d) : ''; },
+  quizShorts: () => ADHKAR.adhkar.map((d) => ({ id: d.id, short: d.short || d.title })),
+  openCard: (id) => { showCard(id); return !!el.card && !el.card.classList.contains('hidden'); },
+  walkPos: () => ({ x: +walkState.pos.x.toFixed(3), z: +walkState.pos.z.toFixed(3), yaw: +walkState.yaw.toFixed(3), solid: pointInSolid(walkState.pos.x, walkState.pos.z, 0.4) }),
+  carPos2: () => ({ x: +carState.pos.x.toFixed(2), z: +carState.pos.z.toFixed(2), yaw: +carState.yaw.toFixed(2), mode }),
   ramadanDeco: () => (ramadanGroup ? ramadanGroup.children.length : -1),
   ramadanVisible: () => (ramadanGroup ? ramadanGroup.visible : null),
   takeEidiya: () => takeEidiya(),
@@ -9724,7 +9866,7 @@ const DBG_API = {
   goPrayNow: () => { goPrayNow(); return mode; },
   closePrayerDone: () => { closePrayerDone(); return mode; },
   prayerStopShown: () => !el.prayerStop.classList.contains('hidden'),
-  storage: () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = String(localStorage.getItem(k)).slice(0, 40); } return o; },
+  storage: () => LS.all(),
   uiState: () => ({ mode, ctrl: !el.controls.classList.contains('hidden'), walk: !el.walkPad.classList.contains('hidden'), exit: !el.exitBtn.classList.contains('hidden'), fade: el.fade.classList.contains('on'), stop: !el.prayerStop.classList.contains('hidden'), done: !el.prayerDone.classList.contains('hidden') }),
   fadeOn: () => el.fade.classList.contains('on'),
   shopOpen2: () => !el.shopPanel.classList.contains('hidden'),
@@ -9993,7 +10135,9 @@ const DBG_API = {
 };
 /* v17.36: أدوات الديبج/التصوير مش موجودة في اللعب العادي — بتتفتح بـ?debug=1 بس */
 try {
-  if (/(\?|&)debug=1\b/.test(location.search)) {
+  /* v17.59: أدوات الديبج على جهاز المطوّر بس (localhost/ملف محلي)، مش على الموقع المنشور */
+  const DEV_HOST = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname) || location.protocol === 'file:';
+  if (DEV_HOST && /(\?|&)debug=1\b/.test(location.search)) {
     Object.keys(DBG_API).forEach((k) => { try { Object.defineProperty(window.__game, k, Object.getOwnPropertyDescriptor(DBG_API, k)); } catch (e) {} });
     window.__dbg = DBG_API;
   }
@@ -12171,12 +12315,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.58', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.59', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.58', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.59', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12295,7 +12439,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.58');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.59');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -13101,8 +13245,16 @@ function taxiPanel() {
   document.body.appendChild(box2);
 }
 
+function taxiHasDest() {
+  const p = walkState.pos;
+  const gid = zoneAt(p.x, p.z);
+  const s = gid ? ZONE_SPOTS[gid] : null;
+  return !!(s && s.list && s.list.length);
+}
+
 function taxiOrder() {
   if (mode !== 'walk') { toast('انزل من العربية الأول', 1600); return; }
+  if (!taxiHasDest()) { toast('العربيات الأجرة في المحافظات — روح محطة القطر الأول', 2200); return; }
   /* لو فيه عربية ماشية قريبة، الوّح لها وهي هتقف */
   const p = walkState.pos;
   let near = null, nd = 1e9;
@@ -13138,7 +13290,7 @@ function taxiGo(d) {
 
 function taxiArrive() {
   if (TAXI.phase !== 'coming') return;
-  TAXI.phase = '';
+  TAXI.phase = ''; TAXI.dest = null; TAXI.label = '';
   toast('العربية وصلت — اركب', 2000);
   const sp = TAXI.stop;
   /* v17.54: المركبة الأول وبعدها المكان — الترتيب القديم كان بيحط العربية في مكان ركنتها */
@@ -13175,7 +13327,7 @@ function taxiTick(dt) {
     return;
   }
   if (TAXI.phase !== 'ride') return;
-  if (mode !== 'drive') { TAXI.phase = ''; TAXI.path = []; if (TAXI.mesh) TAXI.mesh.visible = false; return; }
+  if (mode !== 'drive') { TAXI.phase = ''; TAXI.dest = null; TAXI.label = ''; TAXI.path = []; if (TAXI.mesh) TAXI.mesh.visible = false; return; }
   if (TAXI.mesh) TAXI.mesh.visible = false;
   /* v17.54: لو العربية اترجّعت مكان تاني (جارد/ريست) نرجّعها للمسار فورًا */
   if (TAXI.path[TAXI.pi]) {
@@ -13219,7 +13371,7 @@ function taxiStop() {
   carState.speed = 0;
   keys.gas = keys.brake = keys.left = keys.right = false;
   toast('وصلنا: ' + TAXI.label, 2400);
-  setTimeout(() => { if (TAXI.phase !== 'arrived') return; TAXI.phase = ''; try { if (mode === 'drive') dismount(); } catch (e) {} }, 800);
+  setTimeout(() => { if (TAXI.phase !== 'arrived') return; TAXI.phase = ''; TAXI.dest = null; TAXI.label = ''; try { if (mode === 'drive') dismount(); } catch (e) {} }, 800);
 }
 
 /* كارت الترحيب عند باب المستشفى */
