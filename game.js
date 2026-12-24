@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.41';
+import * as THREE from './vendor/three.module.min.js?v=17.43';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2871,9 +2871,9 @@ const PLACE_PTS = {
   'city:school': { where: 'المدرسة', room: false, x: 75, z: 47.6 },
   'city:hospital': { where: 'المستشفى', room: false, x: 45, z: 15 },
   'city:park': { where: 'الحديقة', room: false, x: 66, z: -5.5 },
-  'city:airport': { where: 'المطار', room: false, x: 108, z: 96 },
-  'city:sea': { where: 'البحر', room: false, x: 95, z: 0 },
-  'city:desert': { where: 'الصحرا', room: false, x: -95, z: 0 },
+  'city:airport': { where: 'المطار', room: false, x: 108, z: 78, look: { x: 108, z: 110 } },
+  'city:sea': { where: 'البحر', room: false, x: 116, z: 0, look: { x: 121.5, z: 0 } },
+  'city:desert': { where: 'الصحرا', room: false, x: -116, z: 0, look: { x: -122, z: 0 } },
 };
 function stepPlace(st) {
   if (typeof st.place === 'string' && PLACE_PTS[st.place]) return PLACE_PTS[st.place];
@@ -2910,6 +2910,22 @@ function runStep() {
   });
   return true;
 }
+const STEPBTN_BASE = 'position:fixed;z-index:39;background:#f2d472;color:#1a1206;' +
+  'border:0;border-radius:16px;padding:12px 16px;font:800 16px "Noto Naskh Arabic",system-ui;box-shadow:0 4px 14px rgba(0,0,0,.35);';
+/* v17.42: بندور على أوله مكان فاضي — كان بيغطّي زرار «ارمي» */
+const STEPBTN_SPOTS = ['right:14px;bottom:300px', 'right:14px;bottom:378px', 'right:14px;bottom:240px',
+  'left:14px;bottom:200px', 'left:14px;bottom:276px', 'right:14px;bottom:452px', 'right:14px;bottom:210px'];
+function stepBtnFit(b) {
+  const others = [...document.querySelectorAll('button, #miniMapWrap, #morningPill, #walkPad')]
+    .filter((x) => x !== b).map((x) => x.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2);
+  for (const spot of STEPBTN_SPOTS) {
+    b.style.cssText = STEPBTN_BASE + spot;
+    const r = b.getBoundingClientRect();
+    const hit = others.some((q) => Math.max(0, Math.min(r.right, q.right) - Math.max(r.left, q.left)) * Math.max(0, Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top)) > 0);
+    if (!hit) return spot;
+  }
+  return STEPBTN_SPOTS[0];
+}
 function stepBtnTick() {
   try {
     let b = document.getElementById('stepBtn');
@@ -2918,13 +2934,13 @@ function stepBtnTick() {
       if (!on) return;
       b = document.createElement('button');
       b.id = 'stepBtn';
-      b.style.cssText = 'position:fixed;right:14px;bottom:210px;z-index:39;background:#f2d472;color:#1a1206;' +
-        'border:0;border-radius:16px;padding:12px 16px;font:800 16px "Noto Naskh Arabic",system-ui;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+      b.style.cssText = STEPBTN_BASE + STEPBTN_SPOTS[0];
       b.textContent = 'كمّل الخطوة';
       b.addEventListener('click', () => { initAudio(); runStep(); });
       document.body.appendChild(b);
     }
     b.style.display = on ? 'block' : 'none';
+    if (on && !b.dataset.fit) { b.dataset.fit = stepBtnFit(b); }
   } catch (e) {}
 }
 setInterval(stepBtnTick, 400);
@@ -2994,7 +3010,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.41', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.43', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3002,7 +3018,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.41', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.43', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3045,9 +3061,23 @@ function morningState() {
   return save.morning;
 }
 function morningOn() { const m = morningState(); return !!m.on && m.step < missionSteps().length; }
+/* v17.43: الطفل بيوصل المكان ووشّه ناحيته — كان بيوصل الكاميرا بضهرها للمبنى */
+function orientToPlace(st) {
+  try {
+    const p = st && stepPlace(st);
+    if (!p || p.room) return false;
+    const lk = p.look || p;
+    const dx = lk.x - walkState.pos.x, dz = lk.z - walkState.pos.z;
+    if (Math.hypot(dx, dz) < 1) return false;
+    if (Math.hypot(p.x - walkState.pos.x, p.z - walkState.pos.z) > 26) return false;
+    walkState.yaw = Math.atan2(dx, dz);
+    return true;
+  } catch (e) { return false; }
+}
 function morningStart() {
   const m = morningState();
   m.on = true; m.step = 0;
+  try { orientToPlace(missionSteps()[0]); } catch (e) {}
   persist();
   morningHud();
   renderMissions();
@@ -3070,6 +3100,12 @@ function morningHud() {
   if (!morningOn()) { b.style.display = 'none'; morningMarker(false); return; }
   b.style.display = 'block';
   b.innerHTML = `<span style="color:#ffd75e">${activeMission().title || 'مهمة'} · ${ar(m.step)} من ${ar(missionSteps().length)}</span><br>${mHint(missionSteps()[m.step])}`;
+  /* v17.42: سهم الملاحة بيوجّه الطفل لمكان الخطوة نفسه (كان بيشاور على مكان تاني) */
+  try {
+    const st = missionSteps()[m.step];
+    const p = st ? stepPlace(st) : null;
+    if (p && !p.room) { navPoint = { x: p.x, z: p.z, label: p.where || p.name || 'هنا' }; MM.key = ''; }
+  } catch (e) {}
   morningMarker(diffLevel() < 2);
 }
 /* علامة مكتوبة فوق المكان اللي المفروض يروحه */
@@ -3097,9 +3133,25 @@ function morningMarker(on) {
       return sp;
     };
     const city = (st.card === 'mosque-in' || st.card === 'home-salam');
-    if (city) {
-      if (!mMarkWorld) { mMarkWorld = mk(st.mark); world.add(mMarkWorld); }
-      const pos = st.card === 'mosque-in' ? { x: MOSQUE.x, y: 4.6, z: MOSQUE.doorZ - 1.2 } : { x: HOME.x, y: 4.6, z: HOME.z + 2 };
+    const pp = stepPlace(st);
+    const placeMark = !!(st.place && PLACE_PTS[st.place] && pp && !pp.room);
+    if (city || placeMark) {
+      const txt = st.mark || (pp && pp.where) || 'هنا';
+      if (!mMarkWorld || mMarkWorld.userData.txt !== txt) {
+        if (mMarkWorld) {
+          world.remove(mMarkWorld);
+          try {
+            if (mMarkWorld.material) { if (mMarkWorld.material.map) mMarkWorld.material.map.dispose(); mMarkWorld.material.dispose(); }
+            if (mMarkWorld.geometry) mMarkWorld.geometry.dispose();
+          } catch (e) {}
+        }
+        mMarkWorld = mk(txt);
+        mMarkWorld.userData.txt = txt;
+        world.add(mMarkWorld);
+      }
+      const pos = city
+        ? (st.card === 'mosque-in' ? { x: MOSQUE.x, y: 4.6, z: MOSQUE.doorZ - 1.2 } : { x: HOME.x, y: 4.6, z: HOME.z + 2 })
+        : { x: pp.x, y: 5.4, z: pp.z };
       mMarkWorld.position.set(pos.x, pos.y, pos.z);
       mMarkWorld.visible = true;
       if (mMarkRoom) mMarkRoom.visible = false;
@@ -3498,7 +3550,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.41', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.43', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3829,7 +3881,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.41', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.43', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3837,7 +3889,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.41', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.43', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3846,7 +3898,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.41', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.43', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4561,6 +4613,10 @@ if (el.prayerGive) el.prayerGive.addEventListener('click', () => {
     el.prayerGive.disabled = true;
   }
 });
+
+const musicBtnEl = document.getElementById('musicBtn');
+if (musicBtnEl) musicBtnEl.addEventListener('click', () => { initAudio(); musicToggle(); });
+try { setTimeout(musicLabel, 0); } catch (e) {}
 
 el.muteBtn.addEventListener('click', () => {
   muted = !muted;
@@ -5701,8 +5757,13 @@ function greetPed() {
 }
 function updatePeds(dt) {
   const cpos = carState.pos, cspeed = Math.abs(carState.speed);
+  const ppos = (mode === 'walk') ? walkState.pos : cpos;
   for (const p of peds) {
     const m = p.mesh;
+    /* v17.42: المشاة البعيدين بيتخفوا (توفير أداء) — بيرجعوا يظهروا على ٦٠ متر */
+    const dPl = Math.hypot(m.position.x - ppos.x, m.position.z - ppos.z);
+    if (dPl > 65) { if (m.visible) m.visible = false; continue; }
+    if (!m.visible) m.visible = true;
     if (mode === 'drive' && cspeed > 2.5) {
       const dx = m.position.x - cpos.x, dz = m.position.z - cpos.z;
       const dd = Math.hypot(dx, dz);
@@ -7094,6 +7155,41 @@ function ambKids(vol, pan) {
     o.start(t); o.stop(t + 0.13);
   }
 }
+/* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
+const MUSIC_VOL = 0.085;
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.43');
+musicAudio.loop = true;
+musicAudio.preload = 'auto';
+musicAudio.volume = 0;
+let musicWanted = (save.music !== 0);
+let musicPlaying = false;
+function musicLabel() {
+  const b = document.getElementById('musicBtn');
+  if (b) b.textContent = 'الموسيقى: ' + (musicWanted ? 'شغالة' : 'مقفولة');
+}
+function musicPlay() {
+  if (!musicWanted || muted) return;
+  if (musicPlaying) return;
+  try { const p = musicAudio.play(); if (p && p.catch) p.catch(() => {}); musicPlaying = true; } catch (e) {}
+}
+function musicPause() { try { musicAudio.pause(); } catch (e) {} musicPlaying = false; }
+function musicToggle() {
+  musicWanted = !musicWanted;
+  save.music = musicWanted ? 1 : 0;
+  persist();
+  if (musicWanted) musicPlay(); else { musicAudio.volume = 0; musicPause(); }
+  musicLabel();
+  toast(musicWanted ? 'الموسيقى شغالة' : 'الموسيقى مقفولة', 1800);
+  return musicWanted;
+}
+function musicTick(dt) {
+  const want = musicWanted && !muted && !document.hidden && (mode === 'walk' || mode === 'drive' || mode === 'room');
+  if (want && !musicPlaying) musicPlay();
+  if (!want && musicPlaying) musicPause();
+  const target = (want ? MUSIC_VOL : 0) * (dhikrAudioOn() ? 0.18 : 1);
+  const k = Math.min(1, (dt || 0.016) * 3.2);
+  musicAudio.volume = Math.max(0, Math.min(1, musicAudio.volume + (target - musicAudio.volume) * k));
+}
 function updateCityAmbience(dt) {
   const now = performance.now();
   if (now - ambLast < 250) return;
@@ -8081,6 +8177,7 @@ function frameBody() {
   try { updatePet(dt); } catch (e) { console.warn('pet', e && e.message); }
   try { dayTick(dt); } catch (e) {}
   fpsTick(dt);
+  try { musicTick(dt); } catch (e) {}
   updateNavGuide(dt);
   updateHighwayCars(dt);
   updateWater(dt);
@@ -8702,6 +8799,26 @@ const ZWALK = [];
   addCollider(A.x, A.z + 14, 12, 9);
   addCollider(A.x + 9, A.z + 16, 4, 4);
 })();
+/* ===== v17.43: مركب خشب صغير عند الشط (النص بيقول «روح على المركب») ===== */
+(function buildBoat() {
+  const B = { x: 121.5, z: 0 };
+  const wood = 0x8a5a2b, wood2 = 0xa9743c, sailC = 0xf2ead8;
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 6.2), mat(wood));
+  hull.position.set(B.x, 0.55, B.z); hull.castShadow = true; world.add(hull);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.3, 2.2, 4), mat(wood));
+  bow.rotation.x = -Math.PI / 2; bow.position.set(B.x, 0.55, B.z - 4.0); world.add(bow);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 5.6), mat(wood2));
+  deck.position.set(B.x, 1.08, B.z); world.add(deck);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.6, 8), mat(0x6b4423));
+  mast.position.set(B.x, 2.9, B.z + 0.4); world.add(mast);
+  const sail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.1, 2.7), mat(sailC));
+  sail.position.set(B.x, 3.1, B.z + 1.25); world.add(sail);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 0.5), mat(wood2));
+  seat.position.set(B.x, 1.2, B.z - 1.2); world.add(seat);
+  const oar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.0, 6), mat(wood2));
+  oar.rotation.z = Math.PI / 2.6; oar.position.set(B.x + 0.7, 1.3, B.z + 2.0); world.add(oar);
+  lifeSign('المركب', B.x, 3.9, B.z, 0, 3.6, 0.9);
+})();
 function zebraTick(dt) {
   const t = performance.now() / 1000;
   ZWALK.forEach((w, i) => {
@@ -9024,6 +9141,16 @@ const DBG_API = {
     master: sndAmb ? +sndAmb.master.gain.value.toFixed(3) : null,
     ducked: dhikrAudioOn(), horns: ambHornCount, kids: ambKidCount }),
   dhikrAudio: () => dhikrAudioOn(),
+  music: () => ({ wanted: musicWanted, playing: musicPlaying, paused: musicAudio.paused, vol: +musicAudio.volume.toFixed(3), t: +musicAudio.currentTime.toFixed(1), ready: musicAudio.readyState, dur: +(musicAudio.duration || 0).toFixed(1), muted }),
+  musicToggle: () => musicToggle(),
+  narratorPlay: (src) => { try { narrator.src = src; narrator.volume = 0.9; narrator.play(); return true; } catch (e) { return false; } },
+  narratorStop: () => { try { narrator.pause(); return true; } catch (e) { return false; } },
+  heap: () => { try { const m = performance.memory; return m ? { used: Math.round(m.usedJSHeapSize / 1048576), total: Math.round(m.totalJSHeapSize / 1048576) } : null; } catch (e) { return null; } },
+  fpsNow: () => +lastFps.toFixed(1),
+  lowq: () => !!LOW_Q,
+  render: () => { try { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures }; } catch (e) { return { err: e && e.message }; } },
+  meshesNear: (x, z, r) => { try { const out = []; world.traverse((o) => { if (!o.isMesh) return; const p = o.getWorldPosition(new THREE.Vector3()); if (Math.hypot(p.x - x, p.z - z) < r) out.push([o.name || o.type, +p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1), o.geometry ? (o.geometry.parameters ? Object.values(o.geometry.parameters).slice(0,2).join('x') : '') : '']); }); return out.slice(0, 40); } catch (e) { return { err: e && e.message }; } },
+  counts: () => { try { return { dom: document.querySelectorAll('*').length, world: world.children.length, room: roomGroup.children.length, peds: peds.length, traffic: TRAFFIC.length, zwalk: ZWALK.length }; } catch (e) { return { err: e && e.message }; } },
   ambInit: () => { try { initAudio(); } catch (e) {} ambInit(); return !!sndAmb; },
   lights: () => ({ phase: TL.phase, ns: TL.nsState, ew: TL.ewState, spots: TL.spots.length,
     lit: { ns: TL.nsLamps.map((m) => m.material.color.getHexString()), ew: TL.ewLamps.map((m) => m.material.color.getHexString()) } }),
@@ -10584,12 +10711,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.41', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.43', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.41', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.43', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -10708,7 +10835,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.41');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.43');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
