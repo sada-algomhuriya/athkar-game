@@ -61,9 +61,10 @@
         },
         {
           "name": "باب زويلة",
-          "type": "town",
+          "type": "site",
           "note": "باب زويلة",
-          "src": "https://ar.wikipedia.org/wiki/%D8%A8%D8%A7%D8%A8_%D8%B2%D9%88%D9%8A%D9%84%D8%A9_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+          "src": "https://ar.wikipedia.org/wiki/%D8%A8%D8%A7%D8%A8_%D8%B2%D9%88%D9%8A%D9%84%D8%A9_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29",
+          "kind": "arch"
         },
         {
           "name": "متحف الفن الإسلامي",
@@ -91,9 +92,10 @@
         },
         {
           "name": "حصن بابليون",
-          "type": "town",
+          "type": "site",
           "note": "يقع حصن بابليون في القاهرة في حي مصر القديمة عند محطة مار جرجس لمترو الأنفاق وكان الإمبراطور تراجان قد أمر ببنائه في القرن الثا…",
-          "src": "https://ar.wikipedia.org/wiki/%D8%AD%D8%B5%D9%86_%D8%A8%D8%A7%D8%A8%D9%84%D9%8A%D9%88%D9%86"
+          "src": "https://ar.wikipedia.org/wiki/%D8%AD%D8%B5%D9%86_%D8%A8%D8%A7%D8%A8%D9%84%D9%8A%D9%88%D9%86",
+          "kind": "arch"
         },
         {
           "name": "قصر عابدين",
@@ -363,9 +365,10 @@
         },
         {
           "name": "دهشور",
-          "type": "town",
+          "type": "site",
           "note": "منطقة أهرامات فيها الهرم المنحني والهرم الأحمر.",
-          "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%87%D8%B4%D9%88%D8%B1"
+          "src": "https://ar.wikipedia.org/wiki/%D8%AF%D9%87%D8%B4%D9%88%D8%B1",
+          "kind": "arch"
         },
         {
           "name": "الجيزة",
@@ -387,15 +390,17 @@
         },
         {
           "name": "أبو صير",
-          "type": "town",
+          "type": "site",
           "note": "أبو صير : قرية في محافظة الإسكندرية",
-          "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B5%D9%8A%D8%B1_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+          "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B5%D9%8A%D8%B1_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29",
+          "kind": "arch"
         },
         {
           "name": "سقارة",
-          "type": "town",
+          "type": "site",
           "note": "قرية سقارة هي إحدى القرى التابعة لمركز البدرشين في محافظة الجيزة في جمهورية مصر العربية",
-          "src": "https://ar.wikipedia.org/wiki/%D8%B3%D9%82%D8%A7%D8%B1%D8%A9"
+          "src": "https://ar.wikipedia.org/wiki/%D8%B3%D9%82%D8%A7%D8%B1%D8%A9",
+          "kind": "arch"
         },
         {
           "name": "الواحات البحرية",
@@ -405,9 +410,10 @@
         },
         {
           "name": "أبو رواش",
-          "type": "town",
+          "type": "site",
           "note": "قرية أبو رواش هي إحدى القرى التابعة لمركز كرداسة في محافظة الجيزة في جمهورية مصر العربية",
-          "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B1%D9%88%D8%A7%D8%B4"
+          "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B1%D9%88%D8%A7%D8%B4",
+          "kind": "arch"
         },
         {
           "name": "متحف أحمد شوقي",
@@ -639,9 +645,10 @@
         },
         {
           "name": "مقابر كوم الشقافة",
-          "type": "town",
+          "type": "site",
           "note": "مقابر كوم الشقافة موقع أثري تاريخي يقع في الإسكندرية",
-          "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%82%D8%A7%D8%A8%D8%B1_%D9%83%D9%88%D9%85_%D8%A7%D9%84%D8%B4%D9%82%D8%A7%D9%81%D8%A9"
+          "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%82%D8%A7%D8%A8%D8%B1_%D9%83%D9%88%D9%85_%D8%A7%D9%84%D8%B4%D9%82%D8%A7%D9%81%D8%A9",
+          "kind": "arch"
         },
         {
           "name": "جزيرة فاروس",
@@ -705,9 +712,10 @@
       "landmarks": [
         {
           "name": "دار ابن لقمان",
-          "type": "town",
+          "type": "site",
           "note": "دار قديمة في المنصورة، مكان أسر لويس التاسع.",
-          "src": "https://ar.wikipedia.org/wiki/%D8%AF%D8%A7%D8%B1_%D8%A7%D8%A8%D9%86_%D9%84%D9%82%D9%85%D8%A7%D9%86"
+          "src": "https://ar.wikipedia.org/wiki/%D8%AF%D8%A7%D8%B1_%D8%A7%D8%A8%D9%86_%D9%84%D9%82%D9%85%D8%A7%D9%86",
+          "kind": "arch"
         },
         {
           "name": "جامعة المنصورة",
@@ -826,15 +834,17 @@
         },
         {
           "name": "صفط الحنا",
-          "type": "town",
+          "type": "site",
           "note": "قرية صفط الحنا هي إحدى القرى التابعة لمركز أبو حماد في محافظة الشرقية في جمهورية مصر العربية",
-          "src": "https://ar.wikipedia.org/wiki/%D8%B5%D9%81%D8%B7_%D8%A7%D9%84%D8%AD%D9%86%D8%A7"
+          "src": "https://ar.wikipedia.org/wiki/%D8%B5%D9%81%D8%B7_%D8%A7%D9%84%D8%AD%D9%86%D8%A7",
+          "kind": "arch"
         },
         {
           "name": "قنتير",
-          "type": "town",
+          "type": "site",
           "note": "قرية قنتير هي إحدى القرى التابعة لمركز فاقوس في محافظة الشرقية في جمهورية مصر العربية",
-          "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%86%D8%AA%D9%8A%D8%B1"
+          "src": "https://ar.wikipedia.org/wiki/%D9%82%D9%86%D8%AA%D9%8A%D8%B1",
+          "kind": "arch"
         },
         {
           "name": "الصورة",
@@ -844,9 +854,10 @@
         },
         {
           "name": "صان الحجر",
-          "type": "town",
+          "type": "site",
           "note": "صان الحجر إحدى مدن مركز الحسينية محافظة الشرقية في جمهورية مصر العربية",
-          "src": "https://ar.wikipedia.org/wiki/%D8%B5%D8%A7%D9%86_%D8%A7%D9%84%D8%AD%D8%AC%D8%B1_%D8%A7%D9%84%D9%82%D8%A8%D9%84%D9%8A%D8%A9"
+          "src": "https://ar.wikipedia.org/wiki/%D8%B5%D8%A7%D9%86_%D8%A7%D9%84%D8%AD%D8%AC%D8%B1_%D8%A7%D9%84%D9%82%D8%A8%D9%84%D9%8A%D8%A9",
+          "kind": "arch"
         },
         {
           "name": "العاشر من رمضان",
@@ -1162,7 +1173,7 @@
         {
           "name": "بوتو (مدينة)",
           "type": "site",
-          "kind": "tour",
+          "kind": "arch",
           "note": "بوتو (الإغريقية: Βουτώ)، أو بوتوس (الإغريقية: Βοῦτος) ، كانت مدينة أطلق عليها المصريون القدماء اسم بِ دِب أو بر-وادجيت. تقع على بُعد 10 كيلو",
           "src": "https://ar.wikipedia.org/wiki/%D8%A8%D9%88%D8%AA%D9%88_%28%D9%85%D8%AF%D9%8A%D9%86%D8%A9%29"
         },
@@ -2049,9 +2060,10 @@
         },
         {
           "name": "سرابيوم",
-          "type": "town",
+          "type": "site",
           "note": "سرابيوم : قرية في محافظة الإسماعيلية‏",
-          "src": "https://ar.wikipedia.org/wiki/%D8%B3%D8%B1%D8%A7%D8%A8%D9%8A%D9%88%D9%85_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29"
+          "src": "https://ar.wikipedia.org/wiki/%D8%B3%D8%B1%D8%A7%D8%A8%D9%8A%D9%88%D9%85_%28%D8%AA%D9%88%D8%B6%D9%8A%D8%AD%29",
+          "kind": "arch"
         },
         {
           "name": "تل المسخوطة",
@@ -2969,9 +2981,10 @@
         },
         {
           "name": "مقابر البجوات",
-          "type": "town",
+          "type": "site",
           "note": "البجوات",
-          "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A8%D8%AC%D9%88%D8%A7%D8%AA"
+          "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A8%D8%AC%D9%88%D8%A7%D8%AA",
+          "kind": "arch"
         },
         {
           "name": "معبد الناضورة",
@@ -3387,15 +3400,17 @@
         },
         {
           "name": "مقابر بني حسن",
-          "type": "town",
+          "type": "site",
           "note": "مقابر منحوتة في الصخر على النيل.",
-          "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%82%D8%A7%D8%A8%D8%B1_%D8%A8%D9%86%D9%8A_%D8%AD%D8%B3%D9%86"
+          "src": "https://ar.wikipedia.org/wiki/%D9%85%D9%82%D8%A7%D8%A8%D8%B1_%D8%A8%D9%86%D9%8A_%D8%AD%D8%B3%D9%86",
+          "kind": "arch"
         },
         {
           "name": "الأشمونين",
-          "type": "town",
+          "type": "site",
           "note": "آثار مدينة هيرموبوليس القديمة.",
-          "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A3%D8%B4%D9%85%D9%88%D9%86%D9%8A%D9%86"
+          "src": "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A3%D8%B4%D9%85%D9%88%D9%86%D9%8A%D9%86",
+          "kind": "arch"
         },
         {
           "name": "بردنوها",
@@ -3499,9 +3514,10 @@
         },
         {
           "name": "أبو صير الملق",
-          "type": "town",
+          "type": "site",
           "note": "أبو صير الملق",
-          "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B5%D9%8A%D8%B1_%D8%A7%D9%84%D9%85%D9%84%D9%82"
+          "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B5%D9%8A%D8%B1_%D8%A7%D9%84%D9%85%D9%84%D9%82",
+          "kind": "arch"
         },
         {
           "name": "الحيبة",
@@ -3517,9 +3533,10 @@
         },
         {
           "name": "إهناسيا",
-          "type": "town",
+          "type": "site",
           "note": "مركز إهناسيا هو من أهم مراكز محافظة بني سويف",
-          "src": "https://ar.wikipedia.org/wiki/%D8%A5%D9%87%D9%86%D8%A7%D8%B3%D9%8A%D8%A7"
+          "src": "https://ar.wikipedia.org/wiki/%D8%A5%D9%87%D9%86%D8%A7%D8%B3%D9%8A%D8%A7",
+          "kind": "arch"
         },
         {
           "name": "سدمنت الجبل",
@@ -3529,9 +3546,10 @@
         },
         {
           "name": "ميدوم",
-          "type": "town",
+          "type": "site",
           "note": "ميدوم (بالعربية: ميدوم",
-          "src": "https://ar.wikipedia.org/wiki/%D9%85%DB%8C%D8%AF%D9%88%D9%85"
+          "src": "https://ar.wikipedia.org/wiki/%D9%85%DB%8C%D8%AF%D9%88%D9%85",
+          "kind": "arch"
         },
         {
           "name": "بني سويف",
@@ -3721,7 +3739,7 @@
         {
           "name": "تونس (الفيوم)",
           "type": "site",
-          "kind": "tour",
+          "kind": "arch",
           "note": "تونس هي إحدى القرى التابعة لمركز يوسف الصديق بمحافظة الفيوم في جمهورية مصر العربية.",
           "src": "https://ar.wikipedia.org/wiki/%D8%AA%D9%88%D9%86%D8%B3_%28%D8%A7%D9%84%D9%81%D9%8A%D9%88%D9%85%29"
         },
@@ -3985,9 +4003,10 @@
         },
         {
           "name": "وادي الملوك",
-          "type": "town",
+          "type": "site",
           "note": "مقابر ملوك مصر القديمة.",
-          "src": "https://ar.wikipedia.org/wiki/%D9%88%D8%A7%D8%AF%D9%8A_%D8%A7%D9%84%D9%85%D9%84%D9%88%D9%83"
+          "src": "https://ar.wikipedia.org/wiki/%D9%88%D8%A7%D8%AF%D9%8A_%D8%A7%D9%84%D9%85%D9%84%D9%88%D9%83",
+          "kind": "arch"
         },
         {
           "name": "معبد حتشبسوت",
@@ -4003,9 +4022,10 @@
         },
         {
           "name": "وادي الملكات",
-          "type": "town",
+          "type": "site",
           "note": "وادي الملكات هو مكان دفن الملكات في مصر القديمة",
-          "src": "https://ar.wikipedia.org/wiki/%D9%88%D8%A7%D8%AF%D9%8A_%D8%A7%D9%84%D9%85%D9%84%D9%83%D8%A7%D8%AA"
+          "src": "https://ar.wikipedia.org/wiki/%D9%88%D8%A7%D8%AF%D9%8A_%D8%A7%D9%84%D9%85%D9%84%D9%83%D8%A7%D8%AA",
+          "kind": "arch"
         },
         {
           "name": "معبد الرامسيوم",
@@ -4015,9 +4035,10 @@
         },
         {
           "name": "مدينة هابو",
-          "type": "town",
+          "type": "site",
           "note": "مدينة هابو (بالمصرية القديمة: ḏ3mwt",
-          "src": "https://ar.wikipedia.org/wiki/%D9%87%D8%A7%D8%A8%D9%88_%28%D9%85%D8%AF%D9%8A%D9%86%D8%A9%29"
+          "src": "https://ar.wikipedia.org/wiki/%D9%87%D8%A7%D8%A8%D9%88_%28%D9%85%D8%AF%D9%8A%D9%86%D8%A9%29",
+          "kind": "arch"
         },
         {
           "name": "الكرنك",
@@ -4152,9 +4173,10 @@
         },
         {
           "name": "معابد أبو سمبل",
-          "type": "town",
+          "type": "temple",
           "note": "معبدان منحوتان في الصخر جنوب أسوان.",
-          "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B3%D9%85%D8%A8%D9%84"
+          "src": "https://ar.wikipedia.org/wiki/%D8%A3%D8%A8%D9%88_%D8%B3%D9%85%D8%A8%D9%84",
+          "kind": "arch"
         },
         {
           "name": "المسلة الناقصة",
@@ -4164,9 +4186,10 @@
         },
         {
           "name": "جزيرة إلفنتين",
-          "type": "town",
+          "type": "site",
           "note": "جزيرة في النيل فيها آثار قديمة.",
-          "src": "https://ar.wikipedia.org/wiki/%D8%A5%D9%84%D9%81%D9%86%D8%AA%D9%8A%D9%86"
+          "src": "https://ar.wikipedia.org/wiki/%D8%A5%D9%84%D9%81%D9%86%D8%AA%D9%8A%D9%86",
+          "kind": "arch"
         },
         {
           "name": "خزان أسوان",
@@ -4200,9 +4223,10 @@
         },
         {
           "name": "كوم أمبو",
-          "type": "town",
+          "type": "temple",
           "note": "مركز كوم أمبو في محافظة أسوان بمصر",
-          "src": "https://ar.wikipedia.org/wiki/%D9%83%D9%88%D9%85_%D8%A3%D9%85%D8%A8%D9%88"
+          "src": "https://ar.wikipedia.org/wiki/%D9%83%D9%88%D9%85_%D8%A3%D9%85%D8%A8%D9%88",
+          "kind": "arch"
         },
         {
           "name": "أبو سمبل",
