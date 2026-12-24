@@ -35,9 +35,11 @@ body{font-family:'DigitsLocal','CairoLocal','Cairo','Segoe UI',Tahoma,sans-serif
 .bootLogo b{color:#f2d472}
 .bootTxt{font-size:16px;color:#dbe6f4;font-weight:700}
 .bootBar{width:min(260px,70vw);height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
-.bootBar i{display:block;height:100%;width:35%;border-radius:99px;background:linear-gradient(90deg,#c9a227,#f2d472);
-  animation:bootSlide 1.1s ease-in-out infinite}
-@keyframes bootSlide{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+.bootBar i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,#c9a227,#f2d472);
+  will-change:transform;animation:bootSlide 1.4s ease-in-out infinite alternate}
+/* v17.57: الشريط كان بيفضل فاضي جزء من اللفة (الپيل كان بيطلع برّه الشريط خالص) —
+   بقى بيمشي من أول الشريط لآخره وهو دايماً جوه الشريط وباين */
+@keyframes bootSlide{0%{transform:translateX(0)}100%{transform:translateX(-163%)}}
 #bootErr{max-width:420px;display:flex;flex-direction:column;gap:12px;align-items:center;
   background:rgba(10,16,26,.92);border:1px solid rgba(201,162,39,.55);border-radius:18px;padding:18px 16px}
 .beTitle{font-size:19px;font-weight:800;color:#f2d472}
@@ -1117,6 +1119,6 @@ if ('serviceWorker' in navigator) {
 <div id="fade" data-hud="ignore"></div>
 <div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.56"></script>
+<script type="module" src="game.js?v=17.57"></script>
 </body>
 </html>
