@@ -1,0 +1,188 @@
+{
+ "version": 1,
+ "complete": true,
+ "audience": "adults",
+ "note": "مهام عالم الكبار — من أذكار adhkar-adults.json. كلها مواقف (بدون مشي) لأن أذكار الصباح والمساء وبعد الصلاة بتتقال في أي مكان.",
+ "missions": [
+  {
+   "id": "ad-prayer",
+   "title": "بعد الصلاة",
+   "audience": "adults",
+   "steps": [
+    {
+     "dhikr": "prayer-kursi",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "prayer-tasbih",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "prayer-tahlil",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "prayer-nas",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "prayer-maghrib-fajr",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "prayer-fajr-ilm",
+     "where": "أي مكان",
+     "place": false
+    }
+   ]
+  },
+  {
+   "id": "ad-morning-guard",
+   "title": "أذكار الصباح — الحفظ والعافية",
+   "audience": "adults",
+   "steps": [
+    {
+     "dhikr": "morning-kursi",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-afini",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-hasbi",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-bismillah",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-alim-ghayb",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-yahayyu",
+     "where": "أي مكان",
+     "place": false
+    }
+   ]
+  },
+  {
+   "id": "ad-morning-praise",
+   "title": "أذكار الصباح — الحمد والثبات",
+   "audience": "adults",
+   "steps": [
+    {
+     "dhikr": "morning-asbahna",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-bika-amsayna",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-ashhaduk",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-nima",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-fitrah",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-raditu",
+     "where": "أي مكان",
+     "place": false
+    }
+   ]
+  },
+  {
+   "id": "ad-morning-dhikr",
+   "title": "أذكار الصباح — التسبيح والاستغفار",
+   "audience": "adults",
+   "steps": [
+    {
+     "dhikr": "morning-sayyid",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-afw",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-subhan100",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-tahlil10",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-tahlil100",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-subhan-adad",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-ilm-nafi",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-istighfar100",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "morning-salat10",
+     "where": "أي مكان",
+     "place": false
+    }
+   ]
+  },
+  {
+   "id": "ad-evening",
+   "title": "أذكار المساء",
+   "audience": "adults",
+   "steps": [
+    {
+     "dhikr": "evening-amsayna",
+     "where": "أي مكان",
+     "place": false
+    },
+    {
+     "dhikr": "evening-kalimat",
+     "where": "أي مكان",
+     "place": false
+    }
+   ]
+  }
+ ]
+}

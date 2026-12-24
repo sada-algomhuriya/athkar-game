@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.25';
+import * as THREE from './vendor/three.module.min.js?v=17.31';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -1228,7 +1228,7 @@ function desertChunk(ci, cj, key, rand) {
     push(solid, new THREE.ConeGeometry(26, 30, 7), 0xbba074, ox - 14, 15, oz + 34, 0);
     push(solid, new THREE.ConeGeometry(16, 19, 6), 0xa88d63, ox + 16, 9.5, oz + 52, 0.6);
     push(solid, new THREE.ConeGeometry(11, 13, 6), 0xc7ab7c, ox - 40, 6.5, oz + 14, 0.3);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 10; i++) {
       const rx = ox - 50 + rand() * 90, rz = oz - 55 + rand() * 50;
       push(solid, new THREE.SphereGeometry(1, 8, 6), 0x9b9284, rx, 0.35, rz, 0);
       solid[solid.length - 1].geo.scale(1.6 + rand() * 1.4, 1.1 + rand(), 1.4 + rand());
@@ -2591,6 +2591,7 @@ const MISSIONS_FALLBACK = [{ id: 'morning', title: 'مهمة الصبح', steps:
   { dhikr: 'home-salam', where: 'البيت', place: 'city:home' },
 ] }];
 let MISSION_DATA = { missions: MISSIONS_FALLBACK };
+let ADULT_DATA = { missions: [] };
 /* v17.18: خريطة السيناريوهات — كل ذكر في الملف الموسّع له scene، ودي أماكنه في المدينة */
 const SCENE_PLACES = {
   'مسجد':      { where: 'الجامع',        room: false, get x() { return MOSQUE.x; }, get z() { return MOSQUE.doorZ - 2; } },
@@ -2819,7 +2820,19 @@ function openSteps(mm) {
     });
   } catch (e) {}
 }
-function missionList() { return (MISSION_DATA.missions || MISSIONS_FALLBACK).concat(buildAutoMissions()); }
+function audienceNow() { return save.audience === 'adults' ? 'adults' : 'kids'; }
+function setAudience(v) {
+  save.audience = v === 'adults' ? 'adults' : 'kids';
+  save.missionId = null;
+  persist();
+  renderMissions();
+  morningHud();
+  return audienceNow();
+}
+function missionList() {
+  if (audienceNow() === 'adults') return (ADULT_DATA.missions || []);
+  return (MISSION_DATA.missions || MISSIONS_FALLBACK).concat(buildAutoMissions());
+}
 function activeMission() {
   const id = save.missionId || 'morning';
   return missionList().find((m) => m.id === id) || missionList()[0];
@@ -2828,9 +2841,17 @@ function missionSteps() {
   const m = activeMission();
   return (m.steps || []).map((st) => Object.assign({ card: st.dhikr, mark: st.where }, st));
 }
+async function loadAdultMissions() {
+  try {
+    const r = await fetchT('missions-adults.json?v=17.31', { cache: 'no-cache' }, 6000);
+    const d = await r.json();
+    if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
+  } catch (e) {}
+  return ADULT_DATA;
+}
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.25', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.31', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -2897,7 +2918,7 @@ function morningHud() {
   const m = morningState();
   if (!morningOn()) { b.style.display = 'none'; morningMarker(false); return; }
   b.style.display = 'block';
-  b.innerHTML = `<span style="color:#ffd75e">${activeMission().title || 'مهمة'} · ${ar(m.step)} من ${ar(missionSteps().length)} · ${diffName()}</span><br>${mHint(missionSteps()[m.step])}`;
+  b.innerHTML = `<span style="color:#ffd75e">${activeMission().title || 'مهمة'} · ${ar(m.step)} من ${ar(missionSteps().length)}</span><br>${mHint(missionSteps()[m.step])}`;
   morningMarker(diffLevel() < 2);
 }
 /* علامة مكتوبة فوق المكان اللي المفروض يروحه */
@@ -3123,6 +3144,9 @@ function renderMissions() {
       el.missionList.appendChild(row);
     });
   } catch (e) {}
+  const sw = document.getElementById('stageWord');
+  if (audienceNow() !== 'kids') { if (sw) sw.style.display = 'none'; if (el.stageNum) el.stageNum.textContent = 'مهام الكبار'; if (el.stageProg) el.stageProg.textContent = ar(morningState().step) + '/' + ar((typeof ADULTS_ADH !== 'undefined' && ADULTS_ADH.length) ? ADULTS_ADH.length : 29); if (el.missionBadge) el.missionBadge.textContent = ''; return; }
+  if (sw) sw.style.display = '';
   st.missions.forEach((m) => {
     const need = m.need || 1;
     const cur = Math.min(missionDone(st.num, m.id), need);
@@ -3171,12 +3195,22 @@ function openMissions() {
     if (!b) {
       b = document.createElement('button');
       b.id = 'diffBtn';
-      b.style.cssText = 'position:absolute;top:14px;left:16px;z-index:2;background:#1b3145;color:#ffd75e;' +
+      b.style.cssText = 'position:absolute;top:58px;left:16px;z-index:2;background:#1b3145;color:#ffd75e;' +
         'border:1px solid #4a6a86;border-radius:12px;padding:6px 12px;font:700 14px "Noto Naskh Arabic",system-ui';
       b.addEventListener('click', () => cycleDiff());
       (el.missionsPanel.querySelector('.mpCard') || el.missionsPanel).appendChild(b);
     }
     b.textContent = 'الصعوبة: ' + diffName();
+    let ab = document.getElementById('audBtn');
+    if (!ab) {
+      ab = document.createElement('button');
+      ab.id = 'audBtn';
+      ab.style.cssText = 'position:absolute;top:58px;left:150px;z-index:2;background:#1b3145;color:#ffd75e;' +
+        'border:1px solid #4a6a86;border-radius:12px;padding:6px 12px;font:700 14px "Noto Naskh Arabic",system-ui';
+      ab.addEventListener('click', () => { const v = setAudience(audienceNow() === 'adults' ? 'kids' : 'adults'); const el2 = document.getElementById('audBtn'); if (el2) el2.textContent = v === 'adults' ? 'عالم الكبار' : 'عالم الصغار'; });
+      (el.missionsPanel.querySelector('.mpCard') || el.missionsPanel).appendChild(ab);
+    }
+    ab.textContent = audienceNow() === 'adults' ? 'عالم الكبار' : 'عالم الصغار';
   } catch (e) {}
 }
 function closeMissions() { el.missionsPanel.classList.add('hidden'); }
@@ -3311,7 +3345,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.25', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.31', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3361,7 +3395,7 @@ function eidMorning() {
   updateFastHud();
 }
 setTimeout(() => { try { if (ramadan && !RAIL.cur) buildRamadanDeco(HOME.x, HOME.z); } catch (e) {} }, 1600);
-setTimeout(() => { try { loadMissions().then(() => { try { morningHud(); renderMissions(); } catch (e) {} }); } catch (e) {} }, 900);
+setTimeout(() => { try { Promise.all([loadMissions(), loadAdultMissions()]).then(() => { try { morningHud(); renderMissions(); } catch (e) {} }); } catch (e) {} }, 900);
 /* v17.10: زينة رمضان — فوانيس معلّقة وهلال مضيء في الشارع + مدفع الإفطار */
 let ramadanGroup = null;
 let ramadanDecoKey = '';
@@ -3642,7 +3676,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.25', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.31', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3650,10 +3684,10 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.25', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.31', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
-  ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; });
+  ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
   updateHud();
   ADHKAR.adhkar.forEach(async (d) => {
     try {
@@ -3663,7 +3697,7 @@ async function loadAdhkar() {
     } catch (e) { audioReady[d.id] = false; }
   });
   try {
-    const cfg = await (await fetchT('config.json?v=17.25', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.31', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -3987,6 +4021,7 @@ let lastPuff = 0, lastHeliDust = 0;
 let toastLockUntil = 0;
 function placeToastSafe() {
   if (!el.toast) return;
+  try { const mp = document.getElementById('missionsPanel'); if (mp && !mp.classList.contains('hidden')) { el.toast.classList.remove('show'); return; } } catch (e) {}
   const vw = window.innerWidth, vh = window.innerHeight;
   el.toast.style.bottom = 'auto';
   /* شاشة البداية: التوست بينزل تحت خالص عشان ميجيش على اسم اللعبة */
@@ -7374,6 +7409,112 @@ const streetCars = [];
     });
   } catch (e) { console.warn('streetLife', e && e.message); }
 })();
+/* ===== v17.27 — حياة الشارع: ناس بتدخل المحلات، حركة سوق، أطفال بيلعبوا، عصافير وقطط ===== */
+const streetNpcs = [];
+(function streetCrowd() {
+  try {
+    const clothes = [0x2f6fb0, 0xf2f2f2, 0x8a8f98, 0x3f8f6f, 0x9c4a4a, 0x6a4a9c, 0xc9a227, 0x2f8f8f, 0xd07ac0];
+    const skin = new THREE.MeshLambertMaterial({ color: 0xd9a97a });
+    const dark = new THREE.MeshLambertMaterial({ color: 0x1f1f24 });
+    const white = new THREE.MeshLambertMaterial({ color: 0xf4f1e6 });
+    function person(col, capWhite, scale) {
+      const g = new THREE.Group();
+      const shirt = new THREE.MeshLambertMaterial({ color: col });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.26), shirt);
+      body.position.y = 0.98; body.castShadow = true; g.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 7), skin);
+      head.position.y = 1.4; g.add(head);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.165, 8, 6), capWhite ? white : dark);
+      cap.position.y = 1.455; cap.scale.set(1, 0.62, 1); g.add(cap);
+      const legs = [];
+      [-0.11, 0.11].forEach((dx) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.7, 0.15), new THREE.MeshLambertMaterial({ color: 0x2b3a55 }));
+        leg.geometry.translate(0, -0.35, 0);
+        leg.position.set(dx, 0.71, 0);
+        g.add(leg); legs.push(leg);
+      });
+      g.userData.legs = legs;
+      g.scale.setScalar(scale || 1);
+      return g;
+    }
+    const add = (path, col, capW, scale, waitMs, speed) => {
+      const g = person(col, capW, scale);
+      g.position.set(path[0].x, 0, path[0].z);
+      world.add(g);
+      streetNpcs.push({ g, path, i: 0, wait: 0, waitMs: waitMs || 1200, speed: speed || 1.2 });
+    };
+    /* ٤ ناس بتدخل المحلات وتخرج — مسار: الشارع ← باب المحل ← الشارع */
+    const shops = [
+      { x: 45, z: 15 }, { x: -45, z: 15 }, { x: 10.5, z: -7.6 }, { x: -15, z: -45 },
+    ];
+    shops.forEach((sh, k) => {
+      const sx = sh.x + (sh.x > 0 ? -6.5 : 6.5);
+      const path = [{ x: sx, z: sh.z }, { x: sh.x + (sh.x > 0 ? -2.2 : 2.2), z: sh.z }, { x: sx, z: sh.z + 3 }, { x: sx, z: sh.z - 3 }];
+      add(path, clothes[k % clothes.length], k % 3 === 0, 1, 2200, 1.15);
+    });
+    /* حركة سوق: ٣ واقفين بيتفاوضوا قصاد السوبر ماركت */
+    [[8.2, -10.5], [10.5, -10.8], [12.8, -10.4]].forEach(([x, z], k) => {
+      add([{ x, z }], clothes[(k + 3) % clothes.length], false, 1, 999999, 0);
+    });
+    /* أطفال بيلعبوا في الحديقة */
+    [[74, -10], [76.5, -9], [71.5, -9.5]].forEach(([x, z], k) => {
+      const path = [{ x, z }, { x: x + 1.6, z: z + 1.2 }, { x, z: z + 2.4 }, { x: x - 1.6, z: z + 1.2 }];
+      add(path, clothes[(k + 5) % clothes.length], true, 0.62, 250, 1.9);
+    });
+    /* عصافير: كرات صغيرة بتتنطط */
+    const birdM = new THREE.MeshLambertMaterial({ color: 0x6d5a45 });
+    for (let i = 0; i < 6; i++) {
+      const g = new THREE.Group();
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 9, 8), birdM);
+      b.scale.set(1.25, 0.9, 1); b.position.y = 0.14; g.add(b);
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 7), birdM);
+      hd.position.set(0.16, 0.26, 0); g.add(hd);
+      const bk = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1, 6), new THREE.MeshLambertMaterial({ color: 0xe0a83a }));
+      bk.position.set(0.27, 0.25, 0); bk.rotation.z = -Math.PI / 2; g.add(bk);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.09), birdM);
+      tl.position.set(-0.21, 0.17, 0); tl.rotation.z = 0.28; g.add(tl);
+      const legM = new THREE.MeshLambertMaterial({ color: 0xc98a3a });
+      [-0.05, 0.05].forEach((dz) => {
+        const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 4), legM);
+        lg.position.set(0.02, 0.07, dz); g.add(lg);
+      });
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.14), birdM);
+      w.position.y = 0.02; g.add(w);
+      g.userData.wing = w;
+      const bx = 71.5 + (i % 5) * 1.5, bz = -10.2 - Math.floor(i / 5) * 1.2;
+      g.position.set(bx, 0.12, bz);
+      world.add(g);
+      streetNpcs.push({ g, path: [{ x: bx, z: bz }, { x: bx + 2, z: bz + 1 }, { x: bx + 0.5, z: bz + 2.5 }], i: 0, wait: 0, waitMs: 400, speed: 0.9, bird: true });
+    }
+    /* قطة */
+    const catG = new THREE.Group();
+    const catM = new THREE.MeshLambertMaterial({ color: 0x8a6a4a });
+    const cb = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.5), catM); cb.position.y = 0.16; catG.add(cb);
+    const ch = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 6), catM); ch.position.set(0, 0.3, 0.28); catG.add(ch);
+    catG.position.set(-20, 0, 8);
+    world.add(catG);
+    streetNpcs.push({ g: catG, path: [{ x: -20, z: 8 }, { x: -16, z: 9.5 }, { x: -21, z: 11 }], i: 0, wait: 0, waitMs: 2600, speed: 0.7 });
+  } catch (e) { console.warn('streetCrowd', e && e.message); }
+})();
+function crowdTick(dt) {
+  for (const n of streetNpcs) {
+    if (n.wait > 0) { n.wait -= dt * 1000; continue; }
+    const tgt = n.path[n.i];
+    const dx = tgt.x - n.g.position.x, dz = tgt.z - n.g.position.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.25) { n.i = (n.i + 1) % n.path.length; n.wait = n.waitMs; continue; }
+    const v = n.speed * dt;
+    n.g.position.x += (dx / d) * Math.min(v, d);
+    n.g.position.z += (dz / d) * Math.min(v, d);
+    n.g.rotation.y = Math.atan2(dx, dz);
+    if (n.g.userData.legs) {
+      const sw = Math.sin(performance.now() / 170 + n.speed) * 0.45;
+      n.g.userData.legs[0].rotation.x = sw;
+      n.g.userData.legs[1].rotation.x = -sw;
+    }
+    if (n.g.userData.wing) n.g.userData.wing.rotation.z = Math.sin(performance.now() / 90) * 0.6;
+  }
+}
 function streetTick(dt) {
   for (const p of []) {
     const L = p.L;
@@ -7426,6 +7567,7 @@ function frameBody() {
   updateChunks(chunkX, chunkZ);
   updatePeds(dt);
   updateTraffic(dt);
+  try { crowdTick(dt); } catch (e) {}
   updateSmoke(dt);
   updatePrayerClock(dt);
   updateDayNight();
@@ -7732,6 +7874,8 @@ window.__game = {
   diff: () => diffName(),
   missions: () => missionList().map((m) => m.id),
   steps: (id) => { const mm = missionList().find((x) => x.id === id); if (mm) openSteps(mm); return !!mm; },
+  setAudience: (v) => setAudience(v),
+  audience: () => audienceNow(),
   setMission: (id) => { save.missionId = id; persist(); renderMissions(); return activeMission().id; },
   morningState: () => morningState(),
   setEidDay: (v) => { eidDay = !!v; save.eidDay = !!v; persist(); return eidDay; },
@@ -9548,12 +9692,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.25', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.31', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.25', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.31', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -9672,7 +9816,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.25');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.31');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
