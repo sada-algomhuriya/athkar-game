@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.55';
+import * as THREE from './vendor/three.module.min.js?v=17.56';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -3022,7 +3022,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.55', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.56', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3030,7 +3030,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.55', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.56', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3593,7 +3593,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.55', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.56', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3924,7 +3924,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.55', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.56', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3932,7 +3932,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.55', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.56', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3941,7 +3941,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.55', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.56', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -5303,6 +5303,11 @@ function damageMesh(v) {
 }
 
 function nearestSafeSpot(x, z) {
+  /* v17.56: جوه محافظة مفيش شوارع البيت — نرجّع شارع البلد نفسه مش نرمي اللاعب على z=90 */
+  try {
+    const zid = (typeof zoneAt === 'function') ? zoneAt(x, z) : null;
+    if (zid && ZONE_SPOTS[zid]) { const s = ZONE_SPOTS[zid]; return { x: s.cx + 5, z: s.cz }; }
+  } catch (e) {}
   const road = ROADS.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a), ROADS[0]);
   for (const off of [0, 6, -6, 12, -12, 18, -18]) {
     const px = x + off, pz = road;
@@ -7290,7 +7295,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.55');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.56');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -9583,6 +9588,7 @@ const DBG_API = {
   get learned() { return [...learned]; },
   get cardOpen() { return cardOpen; },
   get fps() { return lastFps; },
+  safeSpot: (x, z) => nearestSafeSpot(x, z),
   carPos: () => ({ x: carState.pos.x, z: carState.pos.z, yaw: carState.yaw, speed: carState.speed }),
   vehicle: () => activeVehicle,
   alt: () => carState.alt,
@@ -12165,12 +12171,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.55', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.56', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.55', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.56', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12289,7 +12295,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.55');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.56');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -13585,6 +13591,7 @@ function lmCamFor(lm, pl) {
   return window.__lmCam;
 }
 function clearLmCam() { window.__lmCam = null; }
+try { window.clearLmCam = clearLmCam; } catch (e) {}   /* v17.56: زرار «تمام» في كارت المعلم بينده عليها من onclick عالمي */
 function goZonePlace(i) {
   const z = RAIL.zones[RAIL.cur];
   if (!z || !z.lm[i]) return;
