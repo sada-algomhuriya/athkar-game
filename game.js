@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.60';
+import * as THREE from './vendor/three.module.min.js?v=17.61';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -3061,7 +3061,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.60', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.61', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3069,7 +3069,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.60', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.61', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3632,7 +3632,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.60', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.61', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3963,7 +3963,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.60', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.61', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3971,7 +3971,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.60', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.61', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3980,7 +3980,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.60', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.61', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4475,6 +4475,35 @@ function toastWatchStart() {
 window.addEventListener('resize', () => { try { placeToastSafe(); } catch (e) {} });
 window.addEventListener('orientationchange', () => { try { placeToastSafe(); } catch (e) {} });
 let lastToastAt = 0;
+/* v17.61: على الشاشات الكاملة التوست بيتحط في أكبر فراغ فاضي —
+   مش فوق نص ومش فوق زرار (الناشر قاس تداخل ١٩٨٨px² مع «تحدّي الوقت»). */
+function placeToastSmart() {
+  const t = el.toast;
+  if (!t) return false;
+  const scr = ['start', 'quiz', 'result', 'intro', 'gender', 'adultsScreen']
+    .map((id) => document.getElementById(id))
+    .find((e) => e && !e.classList.contains('hidden'));
+  if (!scr) return false;
+  const H = window.innerHeight;
+  const th = t.getBoundingClientRect().height || 44;
+  const blocks = [...scr.querySelectorAll('button, h1, h2, p, .card, .modeBtn, .rCard, .adCatBtn, .genderBtn')]
+    .map((e) => e.getBoundingClientRect())
+    .filter((r) => r.height > 4 && r.bottom > 0 && r.top < H)
+    .sort((a, b) => a.top - b.top);
+  let best = { top: 6 + th / 2, size: 6 };
+  let cursor = 6;
+  for (const r of blocks) {
+    const gap = r.top - cursor;
+    if (gap > best.size) best = { top: cursor + gap / 2, size: gap };
+    cursor = Math.max(cursor, r.bottom);
+  }
+  const tail = H - cursor - 6;
+  if (tail > best.size) best = { top: cursor + tail / 2, size: tail };
+  if (best.size < th + 4) return false;
+  t.style.top = Math.max(4, Math.round(best.top - th / 2)) + 'px';
+  t.style.bottom = 'auto';
+  return true;
+}
 function toastLater(msg, delay, ms) { setTimeout(() => toast(msg, ms), delay); }
 function toast(msg, ms = 1800, opts) {
   const now = performance.now();
@@ -4497,6 +4526,7 @@ function toast(msg, ms = 1800, opts) {
   setTimeout(() => { try { if (el.toast.classList.contains('show')) placeToastSafe(); } catch (e) {} }, 400);
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.toast.classList.remove('show'); }, ms);
+  try { if (el.toast.classList.contains('underScreen')) placeToastSmart(); } catch (e) {}
 }
 
 /* زرار الفعل: عرضه محسوب من مساحة الأزرار اللي على اليمين — ممنوع يتداخل مع أي زرار */
@@ -7401,7 +7431,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.60');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.61');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -8423,9 +8453,7 @@ function nanGuard() {
       el.toast.classList.toggle('underScreen', want);
       /* v17.60: بنحط الموضع inline كمان — placeToastSafe بتحط top بـinline فبيغلب الكلاس */
       if (want) {
-        if (el.toast.style.top !== 'auto') el.toast.style.top = 'auto';
-        const wantB = '104px';
-        if (el.toast.style.bottom !== wantB) el.toast.style.bottom = wantB;
+        try { placeToastSmart(); } catch (e) {}
       } else if (el.toast.style.bottom) {
         el.toast.style.bottom = '';
         el.toast.style.top = '';
@@ -12394,12 +12422,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.60', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.61', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.60', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.61', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12518,7 +12546,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.60');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.61');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -14080,7 +14108,7 @@ function roadLeg() {
   const distLeft = Math.max(0, (total - ROAD.leg + 1) * 85);
   railOpen(`
     <div class="rHead"><h2>على الطريق ${farm ? 'الزراعي' : 'الصحراوي'}</h2></div>
-    <div class="rTravel road ${farm ? 'farm' : 'desert'}"><div class="rScenery"></div></div>
+    <div class="rTravel road ${farm ? 'farm' : 'desert'}"><div class="rScenery"><div class="rSky"></div><div class="rHills"></div><div class="rRoad"></div><div class="rCar"></div></div></div>
     <div class="rCard"><div class="rLine">رايحين <b>${g.name}</b> — باقي ${ar(distLeft)} كم</div>
       <div class="rStats"><span>الطريق: <b>${farm ? 'زراعي' : 'صحراوي'}</b></span><span>بنزين: <b>${ar(Math.round(fuel))}٪</b></span></div></div>
     ${fuel < 25 ? '<button class="rBtn gold" onclick="__game.roadFuel()">قف في بنزينة وفوّل</button>' : ''}
