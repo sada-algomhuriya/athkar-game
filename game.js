@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.63';
+import * as THREE from './vendor/three.module.min.js?v=17.64';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -32,7 +32,7 @@ const el = {
   prayerDone: $('prayerDone'), prayerDoneTitle: $('prayerDoneTitle'), prayerDoneText: $('prayerDoneText'),
   prayerDoneOk: $('prayerDoneOk'),
   start: $('start'), intro: $('intro'), introTitle: $('introTitle'), introList: $('introList'),
-  gender: $('gender'), genderNow: $('genderNow'), genderSwitch: $('genderSwitch'), genderBoy: $('genderBoy'), genderGirl: $('genderGirl'), genderContinue: $('genderContinue'),
+  gender: $('gender'), genderNow: $('genderNow'), genderSwitch: $('genderSwitch'), genderBoy: $('genderBoy'), genderGirl: $('genderGirl'), genderMan: $('genderMan'), genderWoman: $('genderWoman'), genderContinue: $('genderContinue'),
   introStart: $('introStart'), introBack: $('introBack'),
   quiz: $('quiz'), qProgress: $('qProgress'), qScore: $('qScore'), qBarFill: $('qBarFill'),
   qText: $('qText'), qOptions: $('qOptions'), quizExit: $('quizExit'),
@@ -1867,14 +1867,16 @@ let AV_GENDER = (() => {
   try {
     const raw = LSG('salamcity.save.v1');
     const o = raw ? JSON.parse(raw) : null;
-    return o && (o.gender === 'girl' || o.gender === 'boy') ? o.gender : null;
+    return o && ['boy', 'girl', 'man', 'woman'].indexOf(o.gender) >= 0 ? o.gender : null;
   } catch (e) { return null; }
 })();
 function buildAvatar(kind) {
   /* v17.60: الشخصية بقت كاملة — دراعات ورجلين وشعر ووش وهدوم بلون شاشة الاختيار.
      كلها low-poly ومن غير أي زيادة في عدد الـdraw calls عن الأول (مواد مشتركة). */
   const g = new THREE.Group();
-  const girl = (kind || AV_GENDER || 'boy') === 'girl';
+  const kind0 = kind || AV_GENDER || 'boy';
+  const girl = kind0 === 'girl' || kind0 === 'woman';
+  const adult = kind0 === 'man' || kind0 === 'woman';
   const skin = mat(0xe0b48c);
   const eye = mat(0x241a12, { roughness: 0.5 });
   const addEyes = (parent, y, z, spread, r) => {
@@ -1884,21 +1886,30 @@ function buildAvatar(kind) {
     });
   };
   if (!girl) {
-    const pants = mat(0x2b4a7a);
+    /* v17.64: الراجل — جلابية بيضا وطاقية وشنب، أكبر شوية من الولد */
+    const pants = mat(adult ? 0x2a3550 : 0x2b4a7a);
     [-0.15, 0.15].forEach((x) => {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.74, 8), pants);
       leg.position.set(x, 0.37, 0); leg.castShadow = true; g.add(leg);
       const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.3), mat(0x1f2a3a));
       shoe.position.set(x, 0.06, 0.05); g.add(shoe);
     });
-    const shirtMat = mat(0x2f6bd8);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.74, 0.4), shirtMat);
+    const shirtMat = mat(adult ? 0xe6dfcf : 0x2f6bd8);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(adult ? 0.74 : 0.66, adult ? 0.8 : 0.74, adult ? 0.44 : 0.4), shirtMat);
     body.position.y = 1.08; body.castShadow = true; g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 16, 12), skin);
-    head.position.y = 1.7; head.castShadow = true; g.add(head);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.345, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(0x1f2a3a));
-    cap.position.y = 1.72; g.add(cap);
-    addEyes(g, 1.72, 0.30, 0.11, 0.05);
+    if (adult) {
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.52, 0.9, 14), shirtMat);
+      skirt.position.y = 0.55; skirt.castShadow = true; g.add(skirt);
+    }
+    const head = new THREE.Mesh(new THREE.SphereGeometry(adult ? 0.345 : 0.33, 16, 12), skin);
+    head.position.y = adult ? 1.73 : 1.7; head.castShadow = true; g.add(head);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(adult ? 0.33 : 0.345, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(adult ? 0xf4f0e6 : 0x1f2a3a));
+    cap.position.y = adult ? 1.76 : 1.72; g.add(cap);
+    if (adult) {
+      const stache = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.055, 0.07), mat(0x3a2a1e));
+      stache.position.set(0, 1.60, 0.30); g.add(stache);
+    }
+    addEyes(g, adult ? 1.75 : 1.72, 0.30, 0.11, 0.05);
     head.userData.headPart = true; cap.userData.headPart = true;
     g.userData.headParts = [head, cap];
     const armsB = [];
@@ -1911,11 +1922,13 @@ function buildAvatar(kind) {
     });
     g.userData.arms = armsB;
     g.userData.body = body;
-    g.userData.kind = 'boy';
+    g.userData.kind = adult ? 'man' : 'boy';
+    if (adult) return adultWrap(g, kind0);
     return g;
   }
   /* بنت: عباية طويلة محتشمة + طرحة (حجاب) — نفس بنفسجي شاشة الاختيار 0x8a5fb0 */
-  const dressCol = 0x8a5fb0, scarfCol = 0x7a4fa0;
+  /* v17.64: الست — نفس العباية المحتشمة لكن بلون أغمق وأطول شوية */
+  const dressCol = adult ? 0x5b3f7d : 0x8a5fb0, scarfCol = adult ? 0x4a3266 : 0x7a4fa0;
   const dressMat = mat(dressCol);
   const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.54, 1.26, 14), dressMat);
   dress.position.y = 0.63; dress.castShadow = true; g.add(dress);
@@ -1943,8 +1956,19 @@ function buildAvatar(kind) {
   g.userData.arms = armsG;
   g.userData.body = torso;
   g.userData.dress = dress;
-  g.userData.kind = 'girl';
+  g.userData.kind = adult ? 'woman' : 'girl';
+  if (adult) return adultWrap(g, kind0);
   return g;
+}
+/* v17.64: الكبار أطول شوية من الأولاد — بنلفّ الجسم في جروب مقياسه ١٫١٦
+   وبنشارك نفس الـuserData عشان كل الكود اللي بيقرأ body/arms يفضل شغال */
+function adultWrap(inner, kind0) {
+  const wrap = new THREE.Group();
+  wrap.add(inner);
+  wrap.scale.setScalar(1.16);
+  wrap.userData = inner.userData;
+  wrap.userData.kind = kind0;
+  return wrap;
 }
 
 const car = buildCar();
@@ -2555,8 +2579,9 @@ function rebuildAvatars() {
   };
   avatar = swap(avatar, world);
   roomAvatar = swap(roomAvatar, room);
-  if (avatar.userData.dress) avatar.userData.dress.material = mat(0x8a5fb0);
-  if (roomAvatar.userData.dress) roomAvatar.userData.dress.material = mat(0x8a5fb0);
+  const dressHex = (gender === 'woman') ? 0x5b3f7d : 0x8a5fb0;
+  if (avatar.userData.dress) avatar.userData.dress.material = mat(dressHex);
+  if (roomAvatar.userData.dress) roomAvatar.userData.dress.material = mat(dressHex);
 }
 
 /* ------------------------------------------------------------------ */
@@ -3061,7 +3086,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.63', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.64', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3069,7 +3094,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.63', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.64', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3531,8 +3556,12 @@ let points = (save && typeof save.points === 'number') ? Math.max(0, save.points
 let hasanat = (save && typeof save.hasanat === 'number') ? save.hasanat : 0;
 let dayNum = (save && typeof save.dayNum === 'number') ? save.dayNum : 0;
 /* الشخصية: ولد ولا بنت */
-let gender = (save && (save.gender === 'girl' || save.gender === 'boy')) ? save.gender : null;
-const isGirl = () => gender === 'girl';
+const GENDERS = ['boy', 'girl', 'man', 'woman'];
+const GENDER_AR = { boy: 'ولد', girl: 'بنت', man: 'راجل', woman: 'ست' };
+let gender = (save && GENDERS.indexOf(save.gender) >= 0) ? save.gender : null;
+/* v17.64: الست بتحسب بنت في كل النصوص المؤنثة والحركة والتحدي */
+const isGirl = () => gender === 'girl' || gender === 'woman';
+const isAdult = () => gender === 'man' || gender === 'woman';
 const t = (m, f) => (isGirl() ? f : m);
 /* أيام الأسبوع: يوم ٠ = الجمعة */
 const WEEK_AR = ['الجمعة', 'السبت', 'الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس'];
@@ -3632,7 +3661,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.63', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.64', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3849,8 +3878,14 @@ function fem(str) {
   for (const [re, b] of FEM_RE) o = o.replace(re, b);
   return o;
 }
+const GENDER_TIP = {
+  boy: 'بقى ولد — الشخصية القديمة',
+  girl: 'بقت بنت — بنت محجبة محتشمة',
+  man: 'بقى راجل — راجل بالجلابية والطاقية',
+  woman: 'بقت ست — ست محجبة محتشمة',
+};
 function setGender(g, quiet) {
-  if (g !== 'boy' && g !== 'girl') return gender;
+  if (GENDERS.indexOf(g) < 0) return gender;
   const changed = gender !== g;
   gender = g;
   AV_GENDER = g;
@@ -3858,8 +3893,8 @@ function setGender(g, quiet) {
   persist();
   try { rebuildAvatars(); } catch (e) { console.warn('rebuildAvatars', e && e.message); }
   try { const go = document.getElementById('prayerGo'); if (go) go.textContent = isGirl() ? 'يلا نصلي في أوضتك' : 'فين الجامع؟'; } catch (e) {}
-  try { if (el.genderNow) el.genderNow.textContent = isGirl() ? 'بنت' : 'ولد'; } catch (e) {}
-  if (!quiet && changed) toast(isGirl() ? 'بقت بنت — بنت محجبة محتشمة' : 'بقى ولد — الشخصية القديمة', 2400);
+  try { if (el.genderNow) el.genderNow.textContent = GENDER_AR[gender] || 'ولد'; } catch (e) {}
+  if (!quiet && changed) toast(GENDER_TIP[gender] || 'اتغيّرت الشخصية', 2400);
   return gender;
 }
 
@@ -3963,7 +3998,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.63', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.64', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3971,7 +4006,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.63', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.64', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3980,7 +4015,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.63', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.64', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4475,7 +4510,7 @@ function toastWatchStart() {
 window.addEventListener('resize', () => { try { placeToastSafe(); } catch (e) {} });
 window.addEventListener('orientationchange', () => { try { placeToastSafe(); } catch (e) {} });
 let lastToastAt = 0;
-/* v17.63: على الشاشات الكاملة التوست بيتحط في أكبر فراغ فاضي —
+/* v17.64: على الشاشات الكاملة التوست بيتحط في أكبر فراغ فاضي —
    مش فوق نص ومش فوق زرار (الناشر قاس تداخل ١٩٨٨px² مع «تحدّي الوقت»). */
 function placeToastSmart() {
   const t = el.toast;
@@ -5630,7 +5665,7 @@ function showPrayerBar() {
   layoutToastTop();
 }
 /* التذكير فضل شغّال لحد ما يصلي — البار يختفي ويرجع لوحده، من غير أي قفل */
-/* v17.63: الشريط كان يفضل يظهر ويرجع كل ٤٥ ثانية (١٨ ظاهر / ٤٠ مخفي) طول ما
+/* v17.64: الشريط كان يفضل يظهر ويرجع كل ٤٥ ثانية (١٨ ظاهر / ٤٠ مخفي) طول ما
    اللاعب ما صلّاش — يعني بلوك بيفضل يغطّي أعلى الشاشة دقايق. بقى مرة تذكير
    واحدة بس، وبعدها المؤشّر الصغير في الهود هو اللي بيفضّل يعدّ. */
 function schedulePrayerRemind(ms, left) {
@@ -6779,7 +6814,7 @@ function updatePrompts(p, slow) {
   const dMosque = Math.hypot(p.x - MOSQUE.x, p.z - (MOSQUE.doorZ - 1.4));
   const dStation = Math.hypot(p.x - STATION.x, p.z - (STATION.z + 2));
   const dVehicle = Math.hypot(p.x - carState.pos.x, p.z - carState.pos.z);
-  /* v17.63: زرار الركوب (عجلة دريم بارك / مركب / جمل) بيسبق زرار مهمة القيمة.
+  /* v17.64: زرار الركوب (عجلة دريم بارك / مركب / جمل) بيسبق زرار مهمة القيمة.
      كان زرار المهمة بياخد المكان في دريم بارك والميناء فاللاعب يحسب مفيش ركوب. */
   const rideNear = (typeof PARK !== 'undefined' && PARK.built && Math.hypot(p.x - PARK.x, p.z - PARK.z) < 14)
     || (typeof BOAT !== 'undefined' && Math.hypot(p.x - BOAT.x, p.z - BOAT.z) < 8)
@@ -7441,7 +7476,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.63');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.64');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -8512,7 +8547,7 @@ function syncControls() {
     el.roomNav.classList.toggle('hidden', !inRoom);
     el.roomNav.classList.toggle('onRoof', inRoom && roomView === 'roof');
   }
-  /* v17.63: أزرار البيت (ريموت التلفزيون / اخرج من البيت) كانت تفضل معلّقة
+  /* v17.64: أزرار البيت (ريموت التلفزيون / اخرج من البيت) كانت تفضل معلّقة
      فوق المدينة بعد السفر — بتختفي أول ما الـmode يخرج من room */
   if (el.homeActs) el.homeActs.classList.toggle('hidden', !inRoom || el.homeActs.children.length === 0);
   if (driving || walking) el.mountBtn.textContent = fem(driving ? 'انزل' : 'اركب');
@@ -8678,7 +8713,7 @@ function frameBody() {
 loadAdhkar().then(() => {
   updateHud();
   try {
-    if (el.genderNow) el.genderNow.textContent = isGirl() ? 'بنت' : 'ولد';
+    if (el.genderNow) el.genderNow.textContent = GENDER_AR[gender] || 'ولد';
     markGenderChoice();
     if (!gender) openGenderScreen();
     updateFastHud();
@@ -8692,6 +8727,8 @@ function markGenderChoice() {
   try {
     if (el.genderBoy) el.genderBoy.classList.toggle('on', gender === 'boy');
     if (el.genderGirl) el.genderGirl.classList.toggle('on', gender === 'girl');
+    if (el.genderMan) el.genderMan.classList.toggle('on', gender === 'man');
+    if (el.genderWoman) el.genderWoman.classList.toggle('on', gender === 'woman');
     /* زرار «يلا نكمّل» بيظهر بس لما يكون فيه شخصية محفوظة */
     if (el.genderContinue) el.genderContinue.classList.toggle('hidden', !gender);
   } catch (e) {}
@@ -8708,6 +8745,8 @@ function pickGender(g) {
 }
 if (el.genderBoy) el.genderBoy.addEventListener('click', () => { initAudio(); beep(620, 0.08, 'triangle', 0.08); pickGender('boy'); });
 if (el.genderGirl) el.genderGirl.addEventListener('click', () => { initAudio(); beep(680, 0.08, 'triangle', 0.08); pickGender('girl'); });
+if (el.genderMan) el.genderMan.addEventListener('click', () => { initAudio(); beep(560, 0.08, 'triangle', 0.08); pickGender('man'); });
+if (el.genderWoman) el.genderWoman.addEventListener('click', () => { initAudio(); beep(740, 0.08, 'triangle', 0.08); pickGender('woman'); });
 if (el.ramadanBtn) el.ramadanBtn.addEventListener('click', () => { initAudio(); setRamadan(!ramadan); });
 if (el.genderSwitch) el.genderSwitch.addEventListener('click', () => { initAudio(); openGenderScreen(); });
 if (el.genderContinue) el.genderContinue.addEventListener('click', () => { initAudio(); showScreen('start'); });
@@ -10573,7 +10612,7 @@ function vehLabelMesh(text, w, h, fg) {
 /* الراكب اللي بيبان جوه الكابينة (نفس شكل طفل اللعبة) */
 function buildCabinRider(z) {
   const g = new THREE.Group();
-  const girl = (AV_GENDER || 'boy') === 'girl';
+  const girl = AV_GENDER === 'girl' || AV_GENDER === 'woman';
   const skin = mat(0xe0b48c);
   /* v17.60: نفس ألوان الشخصية في اللعب (البنت بنفسجي، الولد أزرق) */
   const shirt = girl ? mat(0x8a5fb0) : mat(0x2f6bd8);
@@ -11356,8 +11395,9 @@ function storeHas(id) { return !!save.owned[id]; }
 function applyLook() {
   const shirt = new THREE.Color(save.look.shirt || '#2f6bd8');
   /* v17.60: لون التيشيرت المشرى للولد بس — عباية البنت بنفسجي مهما اشتُرى */
-  const gA = !!(avatar && avatar.userData && avatar.userData.kind === 'girl');
-  const gR = !!(roomAvatar && roomAvatar.userData && roomAvatar.userData.kind === 'girl');
+  const femK = (k) => k === 'girl' || k === 'woman';
+  const gA = !!(avatar && avatar.userData && femK(avatar.userData.kind));
+  const gR = !!(roomAvatar && roomAvatar.userData && femK(roomAvatar.userData.kind));
   try { if (!gA && avatar && avatar.userData.body) avatar.userData.body.material.color.copy(shirt); } catch (e) {}
   try { if (!gR && roomAvatar && roomAvatar.userData.body) roomAvatar.userData.body.material.color.copy(shirt); } catch (e) {}
   const paint = new THREE.Color(save.look.car || '#d9453d');
@@ -12435,12 +12475,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.63', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.64', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.63', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.64', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12559,7 +12599,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.63');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.64');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -12741,7 +12781,7 @@ function railNext() {
   J.i += 1;
   journeyLeg();
 }
-/* v17.63: أي سفر لازم يخرّج اللاعب من البيت الأول.
+/* v17.64: أي سفر لازم يخرّج اللاعب من البيت الأول.
    السفر من السطح أو من الأوضة كان بيخصم الفلوس ويغيّر اسم المحافظة،
    واللاعب لسه في mode='room' — فالشاشة ما بتتغيّرش وأزرار البيت بتفضل
    ظاهرة فوق المدينة الجديدة. */
@@ -13797,7 +13837,7 @@ function updateRailHud() {
 }
 
 /* ---------- الاكتشاف ---------- */
-/* v17.63: تسجيل المعلم في مكان واحد. قبل كده كان مسار المشي بيسجّل،
+/* v17.64: تسجيل المعلم في مكان واحد. قبل كده كان مسار المشي بيسجّل،
    ومسار «أماكن → وديني للمكان» بيفتح الكارت من غير ما يسجّل، فالعدّاد
    كان بيفضل «ولا معلم» والكارت بيقول +٣ من غير ما يدي حاجة. */
 function markFound(g, lm) {
@@ -14107,7 +14147,7 @@ function airArrive(id, heli) {
     } catch (e) {}
   }
   else if (heli) {
-    /* v17.63: الهليكوبتر كانت بتنزل على (المركز −١٢/+١٤) — أرض فاضية من غير شوارع
+    /* v17.64: الهليكوبتر كانت بتنزل على (المركز −١٢/+١٤) — أرض فاضية من غير شوارع
        ولا بيوت في الكادر. بقت تنزل على نقطة الوصول (تقاطع شوارع المحافظة). */
     const hx = (zone.home ? zone.home.x : zone.cx) + 4, hz = (zone.home ? zone.home.z : zone.cz) + 4;
     setPlayerPos(hx, hz, 0);
