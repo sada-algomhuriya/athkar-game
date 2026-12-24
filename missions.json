@@ -725,6 +725,19 @@
      "place": "city:airport"
     }
    ]
+  },
+  {
+   "id": "fish",
+   "title": "رحلة صيد",
+   "audience": "kids",
+   "start": "سفر",
+   "steps": [
+    {
+     "dhikr": "ride",
+     "where": "وانت راكب مركب الصيد",
+     "place": "city:sea"
+    }
+   ]
   }
  ]
 }
