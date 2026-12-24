@@ -11,33 +11,39 @@
    "steps": [
     {
      "dhikr": "prayer-kursi",
-     "where": "أي مكان",
-     "place": false
+     "where": "الجامع",
+     "place": "city:mosque",
+     "scene": "مسجد"
     },
     {
      "dhikr": "prayer-tasbih",
-     "where": "أي مكان",
-     "place": false
+     "where": "الجامع",
+     "place": "city:mosque",
+     "scene": "مسجد"
     },
     {
      "dhikr": "prayer-tahlil",
-     "where": "أي مكان",
-     "place": false
+     "where": "الجامع",
+     "place": "city:mosque",
+     "scene": "مسجد"
     },
     {
      "dhikr": "prayer-nas",
-     "where": "أي مكان",
-     "place": false
+     "where": "الجامع",
+     "place": "city:mosque",
+     "scene": "مسجد"
     },
     {
      "dhikr": "prayer-maghrib-fajr",
-     "where": "أي مكان",
-     "place": false
+     "where": "الجامع",
+     "place": "city:mosque",
+     "scene": "مسجد"
     },
     {
      "dhikr": "prayer-fajr-ilm",
-     "where": "أي مكان",
-     "place": false
+     "where": "الجامع",
+     "place": "city:mosque",
+     "scene": "مسجد"
     }
    ]
   },
@@ -48,33 +54,39 @@
    "steps": [
     {
      "dhikr": "morning-kursi",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-afini",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-hasbi",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-bismillah",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-alim-ghayb",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-yahayyu",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     }
    ]
   },
@@ -85,33 +97,39 @@
    "steps": [
     {
      "dhikr": "morning-asbahna",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-bika-amsayna",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-ashhaduk",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-nima",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-fitrah",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-raditu",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     }
    ]
   },
@@ -122,48 +140,57 @@
    "steps": [
     {
      "dhikr": "morning-sayyid",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-afw",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-subhan100",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-tahlil10",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-tahlil100",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-subhan-adad",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-ilm-nafi",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-istighfar100",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "morning-salat10",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     }
    ]
   },
@@ -174,13 +201,15 @@
    "steps": [
     {
      "dhikr": "evening-amsayna",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     },
     {
      "dhikr": "evening-kalimat",
-     "where": "أي مكان",
-     "place": false
+     "where": "البيت",
+     "place": "city:home",
+     "scene": "بيت"
     }
    ]
   }

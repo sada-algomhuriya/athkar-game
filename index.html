@@ -388,7 +388,8 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 .cardReciter{font-size:12px;color:#9fb6d8;text-align:center;font-weight:600;margin:-2px 0 6px;opacity:.9}
 .cardTip{font-size:15px;color:#c6d2e4;text-align:center;line-height:1.8;margin-bottom:16px}
 .cardBody{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:2px}
-.cardBtns{display:flex;gap:10px;flex:0 0 auto;z-index:3;
+#cardAlt{flex:1 1 100%;background:rgba(242,212,114,.16);color:#f2d472;border:1px solid rgba(242,212,114,.5)}
+.cardBtns{display:flex;flex-wrap:wrap;gap:10px;flex:0 0 auto;z-index:3;
   padding:10px 0 2px;margin-top:8px;
   background:linear-gradient(180deg,rgba(11,21,38,0) 0%,#0b1526 42%,#0a0a0b 100%)}
 .cardBtns button{flex:1;border:none;border-radius:14px;padding:15px 8px;font-family:inherit;
@@ -909,6 +910,7 @@ if ('serviceWorker' in navigator) {
     <div class="mpHead"><span><span id="stageWord">المرحلة</span> <span class="num" id="stageNum" data-hud="stageNum"><bdi>١</bdi></span></span><span class="num" id="stageProg" data-hud="stageProg"><bdi>٠/٨</bdi></span></div>
     <div id="missionList" data-hud="missionList"></div>
     <div class="mpBtns">
+      <button id="mpAdhkar" data-hud="mpAdhkar">أذكاري</button>
       <button id="mpStages" data-hud="mpStages">المراحل</button>
       <button id="mpClose" class="primary" data-hud="mpClose">تمام</button>
     </div>
@@ -1067,6 +1069,7 @@ if ('serviceWorker' in navigator) {
     <div class="cardTip" id="cardTip" data-hud="cardTip"></div>
    </div>
     <div class="cardBtns">
+      <button id="cardAlt" class="hidden" data-hud="cardAlt">صيغ تانية</button>
       <button id="cardReplay" data-hud="cardReplay">اسمع تاني</button>
       <button id="cardOk" data-hud="cardOk">تمام، يلا بينا</button>
     </div>
@@ -1109,6 +1112,6 @@ if ('serviceWorker' in navigator) {
 <div id="fade" data-hud="ignore"></div>
 <div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.38"></script>
+<script type="module" src="game.js?v=17.39"></script>
 </body>
 </html>

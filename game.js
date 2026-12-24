@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.38';
+import * as THREE from './vendor/three.module.min.js?v=17.39';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -17,7 +17,7 @@ const el = {
   missionBtn: $('missionBtn'), mpClose: $('mpClose'), mpStages: $('mpStages'), stClose: $('stClose'),
   missionBadge: $('missionBadge'), homeActs: $('homeActs'),
   card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardText2: $('cardText2'), cardSource: $('cardSource'), cardReciter: $('cardReciter'),
-  cardTip: $('cardTip'), cardOk: $('cardOk'), cardReplay: $('cardReplay'),
+  cardTip: $('cardTip'), cardOk: $('cardOk'), cardReplay: $('cardReplay'), cardAlt: $('cardAlt'),
   exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'), hornBtn: $('hornBtn'),
   fuelVal: $('fuelVal'), litterBtn: $('litterBtn'), shopPanel: $('shopPanel'), shopTitle: $('shopTitle'), shopList: $('shopList'),
   shopPoints: $('shopPoints'), shopClose: $('shopClose'),
@@ -2537,6 +2537,7 @@ function loadSave() {
 let save = loadSave();
 function persist() {
   try { if (typeof points === 'number') save.points = points; } catch (e) {}
+  try { if (typeof starsCollected === 'number') save.stars = starsCollected; } catch (e) {}
   try { if (typeof hasanat === 'number') save.hasanat = hasanat; } catch (e) {}
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
 }
@@ -2992,7 +2993,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.38', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.39', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3000,7 +3001,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.38', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.39', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3221,6 +3222,7 @@ function morningGate(id) {
   if (!m.on || m.step >= missionSteps().length) return false;
   if (missionSteps()[m.step].card !== id) return false;
   const step = missionSteps()[m.step];
+  pendingAlt = (step.alt && step.alt.length) ? step.alt.slice() : null;
   morningPick(step, () => {
     morningPass = true;
     try { showCard(id); } finally { morningPass = false; }
@@ -3388,6 +3390,7 @@ const byId = {};
 const learned = new Set((save && Array.isArray(save.learned)) ? save.learned : []);
 function saveLearned() { try { save.learned = [...learned]; persist(); } catch (e) {} }
 let starsCollected = 0;
+try { if (save && typeof save.stars === 'number') starsCollected = Math.max(0, save.stars | 0); } catch (e) {}
 let points = (save && typeof save.points === 'number') ? Math.max(0, save.points) : 0;
 /* ---------- حسناتك: نظام القيم (خير وشر) ---------- */
 let hasanat = (save && typeof save.hasanat === 'number') ? save.hasanat : 0;
@@ -3494,7 +3497,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.38', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.39', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3825,7 +3828,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.38', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.39', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3833,7 +3836,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.38', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.39', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3842,7 +3845,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.38', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.39', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4422,12 +4425,17 @@ let cardCloseCb = null;
 let currentCardId = null;
 const sessionSeen = new Set();
 let cardTimer = null;
+let pendingAlt = null, gatePending = false, altViewing = false;
 function showCard(id, onClose) {
   if (typeof morningGate === 'function' && morningGate(id)) return;
+  const force = !!(onClose && onClose.force);
+  const altIds = altViewing ? null : pendingAlt;
+  pendingAlt = null;
+  gatePending = false;
   const d = byId[id];
   const cb = typeof onClose === 'function' ? onClose : (onClose && onClose.after) || null;
   if (!d) { if (cb) cb(); return; }
-  if (sessionSeen.has(id)) {
+  if (!force && sessionSeen.has(id)) {
     /* ظهر في الجلسة دي قبل كده: من غير ما يوقف اللعب، بس المهمة والتعلّم يتحسبوا */
     learned.add(id);
     saveLearned();
@@ -4468,6 +4476,10 @@ function showCard(id, onClose) {
   el.cardOk.textContent = (onClose && onClose.label) ? onClose.label : 'تمام، يلا بينا';
   /* زرار «اسمع تاني» يظهر بس لو فيه تسجيل بشري */
   if (el.cardReplay) el.cardReplay.classList.toggle('hidden', !(d.audio && audioReady[d.id]));
+  if (el.cardAlt) {
+    el.cardAlt.classList.toggle('hidden', !(altIds && altIds.length));
+    el.cardAlt.dataset.ids = altIds ? altIds.join(',') : '';
+  }
   el.card.classList.remove('hidden');
   cardCloseCb = cb;
   currentCardId = id;
@@ -4485,6 +4497,8 @@ function showCard(id, onClose) {
 
 function closeCard(auto) {
   if (cardTimer) { clearTimeout(cardTimer); cardTimer = null; }
+  altViewing = false;
+  if (el.cardAlt) el.cardAlt.classList.add('hidden');
   el.card.classList.add('hidden');
   cardOpen = false;
   stopNarration();
@@ -8330,6 +8344,172 @@ function quranFirstRideTip() {
 })();
 
 /* test hooks */
+/* ===== v17.39: صيغ تانية + أذكاري للصغار + شارات + أذان يدوي ===== */
+const KIDS_CATS = ['مسجد', 'بيت', 'أوضة', 'مدرسة', 'حديقة', 'سوق', 'مستشفى', 'سفر', 'بحر', 'صحراء', 'طعام', 'عام'];
+const KIDS_CAT_MAP = {
+  'مسجد': 'مسجد', 'لما تدخل الجامع': 'مسجد',
+  'بيت': 'بيت', 'لما تدخل البيت': 'بيت', 'لما تخرج من البيت': 'بيت',
+  'لما تلبس هدوم جديدة': 'بيت', 'لما تدخل الحمام': 'بيت', 'لما تخرج من الحمام': 'بيت', 'بعد ما تتوضى': 'بيت',
+  'أوضة': 'أوضة', 'قبل النوم': 'أوضة', 'لما تصحى': 'أوضة',
+  'مدرسة': 'مدرسة', 'حديقة': 'حديقة', 'سوق': 'سوق', 'مستشفى': 'مستشفى',
+  'مطار': 'سفر', 'محطة قطر': 'سفر', 'لما تركب العربية': 'سفر',
+  'بحر': 'بحر', 'صحراء': 'صحراء', 'وقت الفطار في رمضان': 'طعام',
+};
+function kidsCat(d) { return KIDS_CAT_MAP[d && d.situation] || 'عام'; }
+function altListOpen(ids) {
+  let p = document.getElementById('altPanel');
+  if (!p) {
+    p = document.createElement('div');
+    p.id = 'altPanel';
+    p.style.cssText = 'position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;' +
+      'background:rgba(4,10,18,.82);padding:16px';
+    document.body.appendChild(p);
+  }
+  let rows = '';
+  ids.forEach((id) => {
+    const d = byId[id];
+    if (!d) return;
+    const head = String(d.text || '').split(/\s+/).slice(0, 6).join(' ');
+    rows += '<button data-altid="' + id + '" style="display:block;width:100%;text-align:right;margin:8px 0;padding:14px 16px;' +
+      'border-radius:16px;border:2px solid rgba(242,212,114,.45);background:rgba(18,33,46,.96);color:#fff;' +
+      'font:800 17px/1.6 NaskhLocal, "Noto Naskh Arabic", system-ui, sans-serif;cursor:pointer">' +
+      '<span style="display:block;color:#f2d472;font-size:18px;margin-bottom:6px">' + arDigits(d.title) + '</span>' +
+      '<span style="display:block;color:#c8d6e8;font-size:14px;line-height:1.7">' + arDigits(head) + ' …</span></button>';
+  });
+  p.innerHTML = '<div style="width:100%;max-width:520px;max-height:86vh;overflow:auto;background:#0d1f38;' +
+    'border:2px solid #f2d472;border-radius:22px;padding:16px">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
+    '<b style="color:#f2d472;font-size:19px">صيغ تانية للذكر</b>' +
+    '<button id="altClose" style="border:none;border-radius:12px;padding:8px 14px;font:800 15px inherit;' +
+    'background:rgba(255,255,255,.12);color:#fff">رجوع</button></div>' +
+    '<div style="color:#9fb6d8;font-size:14px;margin-bottom:6px">دوس على أي صيغة تسمعها وتشوفها كاملة</div>' + rows + '</div>';
+  p.classList.remove('hidden');
+  p.querySelectorAll('[data-altid]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const id2 = b.dataset.altid;
+      p.style.display = 'none';
+      altViewing = true;
+      showCard(id2, { label: 'رجوع', force: true, after: () => { p.style.display = 'flex'; altViewing = false; } });
+    });
+  });
+  const cl = document.getElementById('altClose');
+  if (cl) cl.addEventListener('click', () => { p.style.display = 'none'; altViewing = false; });
+  p.style.display = 'flex';
+  return p;
+}
+function badgeList() {
+  const done = Object.keys(save.done || {});
+  return [
+    { id: 'first', name: 'أول ذكر', hint: 'اتعلم أول ذكر', ok: learned.size >= 1 },
+    { id: 'ten', name: '١٠ أذكار', hint: 'اتعلم ١٠ أذكار', ok: learned.size >= 10 },
+    { id: 'twenty5', name: '٢٥ ذكر', hint: 'اتعلم ٢٥ ذكر', ok: learned.size >= 25 },
+    { id: 'fifty', name: '٥٠ ذكر', hint: 'اتعلم ٥٠ ذكر', ok: learned.size >= 50 },
+    { id: 'hundred', name: '١٠٠ ذكر', hint: 'اتعلم ١٠٠ ذكر', ok: learned.size >= 100 },
+    { id: 'm1', name: 'أول مهمة', hint: 'خلّص مهمة كاملة', ok: done.length >= 1 },
+    { id: 'm5', name: '٥ مهام', hint: 'خلّص ٥ مهام', ok: done.length >= 5 },
+    { id: 'morning', name: 'مهام الصبح', hint: 'خلّص مهمة الصبح', ok: !!(save.done && save.done['morning']) },
+    { id: 'salah', name: 'مهام الصلاة', hint: 'خلّص مهمة الصلاة', ok: !!(save.done && save.done['salah']) },
+    { id: 'stars100', name: '١٠٠ نجمة', hint: 'اجمع ١٠٠ نجمة', ok: starsCollected >= 100 },
+  ];
+}
+function badgesSync() {
+  const got = badgeList().filter((b) => b.ok).map((b) => b.id);
+  save.badges = got;
+  try { persist(); } catch (e) {}
+  return got;
+}
+function badgeHtml() {
+  const list = badgeList();
+  let h = '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">';
+  list.forEach((b) => {
+    const on = b.ok;
+    h += '<div style="border-radius:16px;padding:12px;text-align:center;' +
+      (on ? 'background:rgba(242,212,114,.18);border:2px solid #f2d472;color:#ffe9a8' : 'background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.12);color:#8fa3ba') + '">' +
+      '<div style="font-size:26px;line-height:1.2">' + (on ? '★' : '☆') + '</div>' +
+      '<div style="font-weight:800;font-size:16px;margin-top:4px">' + b.name + '</div>' +
+      '<div style="font-size:12.5px;margin-top:2px;opacity:.85">' + (on ? 'وصلتها' : b.hint) + '</div></div>';
+  });
+  h += '</div>';
+  return h;
+}
+let kidsTab = 'all';
+function openKidsAdhkar(tab) {
+  if (tab) kidsTab = tab;
+  let p = document.getElementById('kidsPanel');
+  if (!p) {
+    p = document.createElement('div');
+    p.id = 'kidsPanel';
+    p.style.cssText = 'position:fixed;inset:0;z-index:75;background:#0d1f38;overflow:auto;padding:14px 12px 28px;' +
+      'font-family:NaskhLocal, "Noto Naskh Arabic", system-ui, sans-serif';
+    document.body.appendChild(p);
+  }
+  const total = (ADHKAR.adhkar || []).length;
+  const learnedN = (ADHKAR.adhkar || []).filter((d) => learned.has(d.id)).length;
+  const tabs = [['all', 'الكل'], ['mine', 'اللي اتعلمته'], ['badges', 'شاراتي']];
+  let h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">' +
+    '<b style="color:#f2d472;font-size:20px">أذكاري</b>' +
+    '<span style="color:#c8d6e8;font-size:14px">اتعلمت ' + ar(learnedN) + ' من ' + ar(total) + '</span>' +
+    '<button id="kidsClose" style="border:none;border-radius:12px;padding:8px 14px;font:800 15px inherit;background:rgba(255,255,255,.12);color:#fff">رجوع</button></div>' +
+    '<div style="display:flex;gap:8px;margin-bottom:10px">';
+  tabs.forEach(([id, label]) => {
+    const on = kidsTab === id;
+    h += '<button data-ktab="' + id + '" style="flex:1;border-radius:14px;padding:10px 6px;font:800 15px inherit;' +
+      (on ? 'background:#f2d472;color:#221a02;border:2px solid #f2d472' : 'background:rgba(255,255,255,.07);color:#dfe8f4;border:2px solid rgba(255,255,255,.16)') + '">' + label + '</button>';
+  });
+  h += '<button id="kidsAdhan" style="flex:1;border-radius:14px;padding:10px 6px;font:800 15px inherit;background:rgba(255,255,255,.07);color:#dfe8f4;border:2px solid rgba(255,255,255,.16)">الأذان</button>';
+  h += '</div>';
+  if (kidsTab === 'badges') {
+    h += '<div style="color:#9fb6d8;font-size:14px;margin-bottom:10px">' + ar(badgesSync().length) + ' من ' + ar(badgeList().length) + ' شارة</div>' + badgeHtml();
+  } else {
+    KIDS_CATS.forEach((cat) => {
+      const items = (ADHKAR.adhkar || []).filter((d) => kidsCat(d) === cat && (kidsTab === 'all' || learned.has(d.id)));
+      if (!items.length) return;
+      h += '<div style="margin:14px 0 6px;color:#f2d472;font-weight:800;font-size:17px">' + cat +
+        ' <span style="color:#8fa3ba;font-size:13px">(' + ar(items.length) + ')</span></div>';
+      items.forEach((d) => {
+        const got = learned.has(d.id);
+        h += '<button data-kcard="' + d.id + '" style="display:flex;align-items:center;gap:10px;width:100%;text-align:right;' +
+          'margin:6px 0;padding:12px 14px;border-radius:14px;border:1.5px solid rgba(255,255,255,.12);' +
+          'background:rgba(255,255,255,.05);color:#eaf1fa;font:700 16px inherit;cursor:pointer">' +
+          '<span style="flex:1">' + arDigits(d.title) + '</span>' +
+          '<span style="font-size:15px;color:' + (got ? '#7be0a0' : '#5a6b80') + '">' + (got ? '✓ اتعلمته' : 'لسه') + '</span></button>';
+      });
+    });
+    if (kidsTab === 'mine' && learnedN === 0) {
+      h += '<div style="color:#9fb6d8;text-align:center;margin-top:30px">لسه ما اتعلمتش ولا ذكر — ابدأ مهمة من البانل</div>';
+    }
+  }
+  p.innerHTML = h;
+  p.style.display = 'block';
+  document.getElementById('kidsClose').addEventListener('click', () => { p.style.display = 'none'; });
+  p.querySelectorAll('[data-ktab]').forEach((b) => b.addEventListener('click', () => openKidsAdhkar(b.dataset.ktab)));
+  const ad = document.getElementById('kidsAdhan');
+  if (ad) ad.addEventListener('click', () => {
+    try {
+      if (muted) { toast('الصوت مقفول', 1600); return; }
+      initAudio();
+      adhanAudio.volume = 0.85;
+      adhanAudio.src = 'audio/game-adhan-full.mp3';
+      adhanAudio.currentTime = 0;
+      const pr = adhanAudio.play();
+      if (pr && pr.catch) pr.catch(() => toast('مش قادر أشغّل الأذان', 2000));
+      toast('الأذان — وقف من زرار الصوت', 2400);
+    } catch (e) {}
+  });
+  p.querySelectorAll('[data-kcard]').forEach((b) => b.addEventListener('click', () => {
+    showCard(b.dataset.kcard, { label: 'تمام', force: true });
+  }));
+  return p;
+}
+el.cardAlt.addEventListener('click', () => {
+  const ids = (el.cardAlt.dataset.ids || '').split(',').filter(Boolean);
+  if (ids.length) altListOpen(ids);
+});
+(function wireMpAdhkar() {
+  const b = document.getElementById('mpAdhkar');
+  if (b) b.addEventListener('click', () => { initAudio(); openKidsAdhkar('all'); });
+})();
+
 const UI_API = {
   eidMelody: () => eidMelody(),
   eidPrayer: () => eidPrayer(),
@@ -10193,12 +10373,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.38', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.39', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.38', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.39', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -10317,7 +10497,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.38');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.39');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
