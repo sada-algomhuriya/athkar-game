@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.43';
+import * as THREE from './vendor/three.module.min.js?v=17.44';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2929,7 +2929,7 @@ function stepBtnFit(b) {
 function stepBtnTick() {
   try {
     let b = document.getElementById('stepBtn');
-    const on = stepNear();
+    const on = (mode === 'walk') && stepNear();
     if (!b) {
       if (!on) return;
       b = document.createElement('button');
@@ -3010,7 +3010,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.43', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.44', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3018,7 +3018,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.43', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.44', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3550,7 +3550,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.43', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.44', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3881,7 +3881,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.43', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.44', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3889,7 +3889,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.43', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.44', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3898,7 +3898,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.43', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.44', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -7157,7 +7157,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.43');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.44');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -8170,7 +8170,9 @@ function frameBody() {
   if (accident.on) updateAccident(dt);
   if (mode === 'drive' && !accident.on) updateDrive(dt);
   else if (mode === 'walk') updateWalk(dt);
+  else if (mode === 'boat') updateBoat(dt);
   else if (mode === 'room') updateRoom();
+  try { portTick(); camelTick(dt); } catch (e) {}
   updateOnboard(dt);
   try { updateRace(dt); } catch (e) { console.warn('race', e && e.message); }
   try { updateSprint(dt); } catch (e) { console.warn('sprint', e && e.message); }
@@ -8799,26 +8801,334 @@ const ZWALK = [];
   addCollider(A.x, A.z + 14, 12, 9);
   addCollider(A.x + 9, A.z + 16, 4, 4);
 })();
-/* ===== v17.43: مركب خشب صغير عند الشط (النص بيقول «روح على المركب») ===== */
+/* ===== v17.43/44: مركب صيد خشب — بتركبه وتسوقه وتصطاد ===== */
+const BOAT = { x: 119.4, z: 0, yaw: Math.PI / 2, vel: 0, turnVel: 0, mesh: null, aboard: false,
+  fishing: false, castT: 0, rod: null, fishMesh: null, fishT: 0, bob: 0 };
+let fishCount = 0;
 (function buildBoat() {
-  const B = { x: 121.5, z: 0 };
+  const g = new THREE.Group();
   const wood = 0x8a5a2b, wood2 = 0xa9743c, sailC = 0xf2ead8;
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 6.2), mat(wood));
-  hull.position.set(B.x, 0.55, B.z); hull.castShadow = true; world.add(hull);
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.3, 2.2, 4), mat(wood));
-  bow.rotation.x = -Math.PI / 2; bow.position.set(B.x, 0.55, B.z - 4.0); world.add(bow);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 5.6), mat(wood2));
-  deck.position.set(B.x, 1.08, B.z); world.add(deck);
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.6, 8), mat(0x6b4423));
-  mast.position.set(B.x, 2.9, B.z + 0.4); world.add(mast);
-  const sail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.1, 2.7), mat(sailC));
-  sail.position.set(B.x, 3.1, B.z + 1.25); world.add(sail);
-  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 0.5), mat(wood2));
-  seat.position.set(B.x, 1.2, B.z - 1.2); world.add(seat);
-  const oar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.0, 6), mat(wood2));
-  oar.rotation.z = Math.PI / 2.6; oar.position.set(B.x + 0.7, 1.3, B.z + 2.0); world.add(oar);
-  lifeSign('المركب', B.x, 3.9, B.z, 0, 3.6, 0.9);
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.1, 7.4), mat(wood));
+  hull.position.y = 0.6; hull.castShadow = true; g.add(hull);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.4, 4), mat(wood));
+  bow.rotation.x = -Math.PI / 2; bow.position.set(0, 0.6, -4.6); g.add(bow);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.12, 6.8), mat(wood2));
+  deck.position.y = 1.14; g.add(deck);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.4, 8), mat(0x6b4423));
+  mast.position.set(0, 2.9, 0.6); g.add(mast);
+  const sail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.9, 2.4), mat(sailC));
+  sail.position.set(0, 3.1, 1.3); g.add(sail);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 0.55), mat(wood2));
+  seat.position.set(0, 1.26, -1.5); g.add(seat);
+  const oar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.2, 6), mat(wood2));
+  oar.rotation.z = Math.PI / 2.6; oar.position.set(0.9, 1.4, 2.2); g.add(oar);
+  /* صندوق سمك */
+  const box1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.8), mat(0x3f6f8f));
+  box1.position.set(-0.7, 1.45, 1.9); g.add(box1);
+  /* صنارة */
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.02, 2.6, 6), mat(0x2b2b2b));
+  rod.position.set(1.0, 1.9, -1.4); rod.rotation.z = 0.55; rod.rotation.x = -0.35; g.add(rod);
+  BOAT.rod = rod;
+  g.position.set(BOAT.x, 0, BOAT.z);
+  g.rotation.y = BOAT.yaw;
+  world.add(g);
+  BOAT.mesh = g;
+  lifeSign('المركب', BOAT.x, 4.2, BOAT.z, 0, 3.6, 0.9);
 })();
+
+/* ===== v17.44: ميناء + لنشات + حاويات + ونش + صيادين (بيتبنى لما تقرب) ===== */
+const PORT = { built: false, x: 133, z: 0, meshes: 0 };
+function buildPort() {
+  if (PORT.built) return;
+  PORT.built = true;
+  const P = PORT;
+  /* رصيف خشب/خرسانة داخل الماية */
+  const quay = new THREE.Mesh(new THREE.BoxGeometry(24, 0.7, 52), mat(0x9c9686));
+  quay.position.set(P.x, 0.35, P.z); quay.receiveShadow = true; world.add(quay);
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(24.6, 0.22, 52.6), mat(0x7c776a));
+  edge.position.set(P.x, 0.72, P.z); world.add(edge);
+  /* حواجز */
+  for (let k = 0; k < 13; k++) {
+    const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 6), mat(0x9aa3ad));
+    p1.position.set(P.x - 11.6, 1.2, P.z - 24 + k * 4); world.add(p1);
+    const p2 = p1.clone(); p2.position.set(P.x + 11.6, 1.2, P.z - 24 + k * 4); world.add(p2);
+  }
+  const rail1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 48), mat(0xb8c0c8));
+  rail1.position.set(P.x - 11.6, 1.6, P.z); world.add(rail1);
+  const rail2 = rail1.clone(); rail2.position.set(P.x + 11.6, 1.6, P.z); world.add(rail2);
+  /* حاويات ملوّنة */
+  const cols = [0xc0392b, 0x2f6f9f, 0x3f8f6f, 0xd9a03f, 0x6a4a9c, 0xb8452f];
+  let ci = 0;
+  for (let row = 0; row < 2; row++) for (let k = 0; k < 3; k++) {
+    const cw = 2.4, ch = 2.6, cd = 6.0;
+    const cx = P.x + 6.5 + row * 3.2, cz = P.z - 14 + k * 7.2;
+    const c = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, cd), mat(cols[ci++ % cols.length]));
+    c.position.set(cx, 1.5, cz); c.castShadow = true; world.add(c);
+    if (k === 1) {
+      const c2 = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, cd), mat(cols[ci++ % cols.length]));
+      c2.position.set(cx, 1.5 + ch, cz); world.add(c2);
+    }
+    addCollider(cx, cz, cw, cd);
+  }
+  /* ونش بسيط */
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 2.6), mat(0xd9a03f));
+  base.position.set(P.x - 4, 1.3, P.z - 18); base.castShadow = true; world.add(base);
+  const mastC = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 9, 8), mat(0xe0c060));
+  mastC.position.set(P.x - 4, 6.5, P.z - 18); world.add(mastC);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 11), mat(0xe0c060));
+  arm.position.set(P.x - 4, 10.6, P.z - 13); world.add(arm);
+  const hook = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.2, 6), mat(0x9aa3ad));
+  hook.position.set(P.x - 4, 8.4, P.z - 8); world.add(hook);
+  addCollider(P.x - 4, P.z - 18, 3, 3);
+  /* صيادين واقفين */
+  [[P.x - 9, P.z - 6, 1.4], [P.x - 9.2, P.z + 5, -0.6], [P.x + 8.5, P.z + 16, 2.6]].forEach(([x, z, ry], i) => {
+    const p = new THREE.Mesh(pedGeos[['man', 'man', 'woman'][i % 3]], pedMat);
+    p.position.set(x, 0.72, z); p.rotation.y = ry; p.castShadow = true; world.add(p);
+  });
+  lifeSign('الميناء', P.x - 6, 4.4, P.z + 24, 0, 4.6, 1.0);
+  /* ٣ مراكب واقفة: صغير · لنش · مركب كبير */
+  const mkBoat = (bx, bz, len, wid, hgt, col, cabin) => {
+    const gg = new THREE.Group();
+    const h = new THREE.Mesh(new THREE.BoxGeometry(wid, hgt, len), mat(col));
+    h.position.y = hgt / 2 + 0.1; h.castShadow = true; gg.add(h);
+    const n = new THREE.Mesh(new THREE.ConeGeometry(wid / 2, wid * 0.9, 4), mat(col));
+    n.rotation.x = -Math.PI / 2; n.position.set(0, hgt / 2 + 0.1, -len / 2 - wid * 0.45); gg.add(n);
+    if (cabin) {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.8, hgt * 0.9, len * 0.3), mat(0xf2ead8));
+      c.position.set(0, hgt + hgt * 0.45 + 0.1, len * 0.1); gg.add(c);
+    }
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, hgt * 2.2, 6), mat(0x6b4423));
+    m.position.set(0, hgt + hgt * 1.1, -len * 0.15); gg.add(m);
+    gg.position.set(bx, 0, bz);
+    world.add(gg);
+    return gg;
+  };
+  mkBoat(P.x - 6, P.z - 26, 5.0, 1.9, 0.9, 0xe8e2d2, false);
+  mkBoat(P.x - 6, P.z + 2, 9.0, 2.6, 1.3, 0xf4f4f0, true);
+  mkBoat(P.x + 3, P.z + 30, 15.0, 4.4, 2.0, 0x2f6f9f, true);
+  PORT.meshes = world.children.length;
+}
+
+/* ===== v17.44: جمال في الصحرا (بتمشي + تتركب) ===== */
+const CAMELS = [];
+const CAMEL_AREA = { x: -126, z: 0, built: false };
+function buildCamels() {
+  if (CAMEL_AREA.built) return;
+  CAMEL_AREA.built = true;
+  const cols = [0xc9a06a, 0xb98d55];
+  [[-126, 0], [-128.5, 4]].forEach(([cx, cz], i) => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.25, 2.9), mat(cols[i % 2]));
+    body.position.y = 2.15; body.castShadow = true; g.add(body);
+    const hump = new THREE.Mesh(new THREE.SphereGeometry(0.72, 10, 8), mat(cols[i % 2]));
+    hump.position.set(0, 2.85, 0.1); hump.scale.set(1, 0.85, 1.15); g.add(hump);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.7, 8), mat(cols[i % 2]));
+    neck.position.set(0, 2.85, -1.55); neck.rotation.x = 0.42; g.add(neck);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.9), mat(cols[i % 2]));
+    head.position.set(0, 3.55, -2.25); g.add(head);
+    const ear1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.2, 0.1), mat(0x8a6a44));
+    ear1.position.set(0.16, 3.85, -2.1); g.add(ear1);
+    const ear2 = ear1.clone(); ear2.position.x = -0.16; g.add(ear2);
+    for (const [lx, lz] of [[-0.5, -0.95], [0.5, -0.95], [-0.5, 0.95], [0.5, 0.95]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 1.6, 6), mat(cols[i % 2]));
+      leg.position.set(lx, 0.8, lz); g.add(leg);
+    }
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 0.9, 6), mat(0x8a6a44));
+    tail.position.set(0, 2.2, 1.6); tail.rotation.x = -0.4; g.add(tail);
+    g.position.set(cx, 0, cz);
+    g.rotation.y = i ? Math.PI : 0;
+    world.add(g);
+    CAMELS.push({ g, cx, cz, t: Math.random() * 6.28, speed: 0.26 + i * 0.05, amp: 4.5 + i * 1.5 });
+  });
+  lifeSign('الجمال', -126, 5.2, 4, 0, 3.2, 0.9);
+}
+function camelTick(dt) {
+  if (!CAMEL_AREA.built) { if (Math.hypot(walkState.pos.x - CAMEL_AREA.x, walkState.pos.z) < 70) buildCamels(); return; }
+  for (const c of CAMELS) {
+    c.t += dt * c.speed;
+    const zz = c.cz + Math.sin(c.t) * c.amp;
+    const dz = Math.cos(c.t) * c.amp * c.speed;
+    c.g.position.set(c.cx, Math.abs(Math.sin(c.t * 4)) * 0.05, zz);
+    c.g.rotation.y = (dz > 0 ? 0 : Math.PI) + (c.cz > 0 ? Math.PI : 0);
+    if (camelRide && camelRide.c === c) {
+      avatar.position.set(c.g.position.x, 3.1 + c.g.position.y, c.g.position.z + 0.15);
+      avatar.rotation.y = c.g.rotation.y;
+      walkState.pos.x = c.g.position.x;
+      walkState.pos.z = c.g.position.z;
+      const pose = walkCamPose(c.g.position.x, c.g.position.z, c.g.rotation.y, dt);
+      cam.position.lerp(tmpV.set(pose.x, pose.y + 1.4, pose.z), 1 - Math.pow(0.0015, dt));
+      cam.lookAt(c.g.position.x, 2.6, c.g.position.z);
+      camelRide.t += dt;
+      if (camelRide.t > 20) { camelRide = null; toast('خلصت الجولة على الجمل', 2000); }
+    }
+  }
+}
+function portTick() { if (!PORT.built && Math.hypot(walkState.pos.x - 122, walkState.pos.z) < 72) buildPort(); }
+
+/* ===== v17.44: سواقة المركب + الصيد ===== */
+function catchFish() {
+  const b = BOAT;
+  b.fishing = false;
+  fishCount += 1;
+  save.fish = (save.fish || 0) + 1;
+  persist();
+  try { beep(720, 0.09, 'sine', 0.07); setTimeout(() => beep(960, 0.13, 'sine', 0.06), 120); } catch (e) {}
+  if (!b.fishMesh) {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), mat(0x7fc7e8));
+    f.scale.set(0.7, 1, 1.9);
+    world.add(f);
+    b.fishMesh = f;
+  }
+  b.fishMesh.visible = true;
+  b.fishT = 1.0;
+  toast('صطدت سمكة! معاك ' + ar(fishCount) + ' سمكة', 2400);
+  try { noiseBurst(0.25, 900, 0.9, 0.05); } catch (e) {}
+}
+function boardBoat() {
+  if (mode !== 'walk') return;
+  mode = 'boat';
+  BOAT.aboard = true;
+  BOAT.vel = 0; BOAT.turnVel = 0;
+  try { document.body.classList.remove('roomOn'); } catch (e) {}
+  try { el.walkPad.classList.remove('hidden'); el.controls.classList.add('hidden'); } catch (e) {}
+  showCard('ride', { label: 'تمام، يلا نصطاد' });
+  toast('دعاء الركوب — دوس الأسهم عشان تسوق المركب', 3200);
+}
+function leaveBoat() {
+  if (mode !== 'boat') return;
+  mode = 'walk';
+  BOAT.aboard = false;
+  BOAT.fishing = false;
+  BOAT.vel = 0; BOAT.turnVel = 0;
+  try {
+    walkState.pos.x = 116;
+    walkState.pos.z = Math.max(-20, Math.min(20, BOAT.z));
+    walkState.yaw = Math.PI / 2;
+  } catch (e) {}
+  toast('نزلت على الشط', 1800);
+}
+function updateBoat(dt) {
+  const b = BOAT;
+  const fwd = (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0);
+  const turn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+  b.vel += (fwd * 7.2 - b.vel) * Math.min(1, dt * 3.6);
+  b.turnVel += (turn * 1.5 - b.turnVel) * Math.min(1, dt * 6);
+  if (Math.abs(b.vel) < 0.02) b.vel = 0;
+  b.yaw += b.turnVel * dt * (Math.abs(b.vel) > 0.25 ? 1 : 0.3);
+  b.x += Math.sin(b.yaw) * b.vel * dt;
+  b.z += Math.cos(b.yaw) * b.vel * dt;
+  b.x = Math.max(124, Math.min(238, b.x));
+  b.z = Math.max(-138, Math.min(138, b.z));
+  b.bob += dt * (1.5 + Math.abs(b.vel) * 0.25);
+  const by = Math.sin(b.bob) * 0.07;
+  if (b.mesh) {
+    b.mesh.position.set(b.x, by, b.z);
+    b.mesh.rotation.y = b.yaw;
+    b.mesh.rotation.z = -b.turnVel * 0.07;
+  }
+  avatar.position.set(b.x, 1.3 + by, b.z);
+  avatar.rotation.y = b.yaw;
+  const pose = walkCamPose(b.x, b.z, b.yaw, dt);
+  cam.position.lerp(tmpV.set(pose.x, pose.y + 0.6, pose.z), 1 - Math.pow(0.0012, dt));
+  if (cam.position.y < 2.0) cam.position.y = 2.0;
+  cam.lookAt(b.x, 1.7, b.z);
+  if (b.fishing) {
+    b.castT -= dt;
+    if (b.rod) b.rod.rotation.x = -0.35 - Math.max(0, 0.5 - b.castT) * 0.2;
+    if (b.castT <= 0) catchFish();
+  }
+  if (b.fishT > 0 && b.fishMesh) {
+    b.fishT -= dt;
+    const t = 1 - Math.max(0, b.fishT);
+    const fx = b.x + Math.sin(b.yaw + 1.3) * 1.7, fz = b.z + Math.cos(b.yaw + 1.3) * 1.7;
+    b.fishMesh.position.set(fx, 1.1 + Math.sin(t * Math.PI) * 2.1, fz);
+    b.fishMesh.rotation.y = t * 9;
+    if (b.fishT <= 0) b.fishMesh.visible = false;
+  }
+}
+let boatBtnEl = null, fishBtnEl = null;
+function boatUiTick() {
+  try {
+    if (!boatBtnEl) {
+      boatBtnEl = document.createElement('button');
+      boatBtnEl.id = 'boatBtn';
+      boatBtnEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:196px;z-index:60;display:none;' +
+        'padding:14px 24px;border-radius:18px;border:2px solid #8fd0ff;background:#0d3350;color:#d8f0ff;' +
+        'font:800 17px/1 NaskhLocal, "Noto Naskh Arabic", system-ui, sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.45)';
+      boatBtnEl.addEventListener('click', () => {
+        initAudio();
+        if (mode === 'boat') leaveBoat(); else boardBoat();
+      });
+      document.body.appendChild(boatBtnEl);
+    }
+    if (!fishBtnEl) {
+      fishBtnEl = document.createElement('button');
+      fishBtnEl.id = 'fishBtn';
+      fishBtnEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:250px;z-index:60;display:none;' +
+        'padding:14px 24px;border-radius:18px;border:2px solid #ffd75e;background:#12403a;color:#ffe9a8;' +
+        'font:800 17px/1 NaskhLocal, "Noto Naskh Arabic", system-ui, sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.45)';
+      fishBtnEl.addEventListener('click', () => {
+        initAudio();
+        if (BOAT.fishing) { toast('لسه… استنى شوية', 1400); return; }
+        BOAT.fishing = true;
+        BOAT.castT = 3 + Math.random() * 3;
+        toast('رميت الصنارة — استنى السمك', 1600);
+        try { noiseBurst(0.2, 700, 1.0, 0.05); } catch (e) {}
+      });
+      document.body.appendChild(fishBtnEl);
+    }
+    if (mode === 'boat') {
+      boatBtnEl.textContent = 'انزل على الشط';
+      boatBtnEl.style.display = 'block';
+      fishBtnEl.style.display = 'block';
+      fishBtnEl.textContent = BOAT.fishing ? 'السمك جاي…' : 'ارمي الصنارة';
+    } else if (mode === 'walk' && Math.hypot(walkState.pos.x - BOAT.x, walkState.pos.z - BOAT.z) < 8) {
+      boatBtnEl.textContent = 'اركب المركب';
+      boatBtnEl.style.display = 'block';
+      fishBtnEl.style.display = 'none';
+    } else {
+      boatBtnEl.style.display = 'none';
+      fishBtnEl.style.display = 'none';
+    }
+  } catch (e) {}
+}
+setInterval(boatUiTick, 350);
+
+/* ===== v17.44: ركوب الجمل ===== */
+let camelRide = null;
+let camelBtnEl = null;
+function camelUiTick() {
+  try {
+    if (!camelBtnEl) {
+      camelBtnEl = document.createElement('button');
+      camelBtnEl.id = 'camelBtn';
+      camelBtnEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:196px;z-index:60;display:none;' +
+        'padding:14px 24px;border-radius:18px;border:2px solid #e8c76a;background:#3d2f14;color:#ffe9a8;' +
+        'font:800 17px/1 NaskhLocal, "Noto Naskh Arabic", system-ui, sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.45)';
+      camelBtnEl.addEventListener('click', () => {
+        initAudio();
+        if (camelRide) { camelRide = null; mode = 'walk'; toast('نزلت من على الجمل', 1800); return; }
+        const near = CAMELS.find((c) => Math.hypot(walkState.pos.x - c.g.position.x, walkState.pos.z - c.g.position.z) < 14);
+        if (!near) return;
+        camelRide = { c: near, t: 0 };
+        showCard('ride', { label: 'تمام، يلا بينا' });
+        toast('دعاء الركوب — يلا بينا على الجمل', 2600);
+      });
+      document.body.appendChild(camelBtnEl);
+    }
+    if (camelRide) {
+      camelBtnEl.textContent = 'انزل من الجمل';
+      camelBtnEl.style.display = 'block';
+    } else if (mode === 'walk' && CAMELS.some((c) => Math.hypot(walkState.pos.x - c.g.position.x, walkState.pos.z - c.g.position.z) < 14)) {
+      camelBtnEl.textContent = 'اركب الجمل';
+      camelBtnEl.style.display = 'block';
+    } else {
+      camelBtnEl.style.display = 'none';
+    }
+  } catch (e) {}
+}
+setInterval(camelUiTick, 350);
+
 function zebraTick(dt) {
   const t = performance.now() / 1000;
   ZWALK.forEach((w, i) => {
@@ -9147,6 +9457,10 @@ const DBG_API = {
   narratorStop: () => { try { narrator.pause(); return true; } catch (e) { return false; } },
   heap: () => { try { const m = performance.memory; return m ? { used: Math.round(m.usedJSHeapSize / 1048576), total: Math.round(m.totalJSHeapSize / 1048576) } : null; } catch (e) { return null; } },
   fpsNow: () => +lastFps.toFixed(1),
+  boat: () => ({ x: +BOAT.x.toFixed(1), z: +BOAT.z.toFixed(1), yaw: +BOAT.yaw.toFixed(2), vel: +BOAT.vel.toFixed(2), aboard: BOAT.aboard, fishing: BOAT.fishing, fish: fishCount, saved: save.fish || 0, castT: +BOAT.castT.toFixed(2), fishT: +BOAT.fishT.toFixed(2), mode }),
+  camels: () => CAMELS.map((c) => ({ x: +c.g.position.x.toFixed(1), z: +c.g.position.z.toFixed(1) })),
+  port: () => ({ built: PORT.built, meshes: PORT.meshes, now: world.children.length }),
+  key: (k, v) => { keys[k] = !!v; return keys[k]; },
   lowq: () => !!LOW_Q,
   render: () => { try { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures }; } catch (e) { return { err: e && e.message }; } },
   meshesNear: (x, z, r) => { try { const out = []; world.traverse((o) => { if (!o.isMesh) return; const p = o.getWorldPosition(new THREE.Vector3()); if (Math.hypot(p.x - x, p.z - z) < r) out.push([o.name || o.type, +p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1), o.geometry ? (o.geometry.parameters ? Object.values(o.geometry.parameters).slice(0,2).join('x') : '') : '']); }); return out.slice(0, 40); } catch (e) { return { err: e && e.message }; } },
@@ -10711,12 +11025,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.43', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.44', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.43', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.44', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -10835,7 +11149,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.43');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.44');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
