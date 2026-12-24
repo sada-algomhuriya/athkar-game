@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.39';
+import * as THREE from './vendor/three.module.min.js?v=17.41';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -2871,6 +2871,7 @@ const PLACE_PTS = {
   'city:school': { where: 'المدرسة', room: false, x: 75, z: 47.6 },
   'city:hospital': { where: 'المستشفى', room: false, x: 45, z: 15 },
   'city:park': { where: 'الحديقة', room: false, x: 66, z: -5.5 },
+  'city:airport': { where: 'المطار', room: false, x: 108, z: 96 },
   'city:sea': { where: 'البحر', room: false, x: 95, z: 0 },
   'city:desert': { where: 'الصحرا', room: false, x: -95, z: 0 },
 };
@@ -2993,7 +2994,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.39', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.41', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3001,7 +3002,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.39', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.41', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3497,7 +3498,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.39', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.41', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3828,7 +3829,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.39', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.41', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3836,7 +3837,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.39', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.41', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3845,7 +3846,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.39', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.41', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -8085,6 +8086,8 @@ function frameBody() {
   updateWater(dt);
   updateTrafficLights(dt);
   try { lifeTick(dt); } catch (e) {}
+  try { microTick(dt); } catch (e) {}
+  try { zebraTick(dt); } catch (e) {}
   if (adhanActive && nearestMosqueDist() > ADHAN_RANGE + 25) stopAdhan();
   roadSafety();
   updateLife(dt);
@@ -8224,6 +8227,25 @@ if (el.genderContinue) el.genderContinue.addEventListener('click', () => { initA
 /* مشغّل القرآن — تلاوة مسجّلة، من غير أي صوت آلي */
 const QURAN = [
   { id: '001', name: 'الفاتحة', ayahs: 7 },
+  { id: '093', name: 'الضحى', ayahs: 11 },
+  { id: '094', name: 'الشرح', ayahs: 8 },
+  { id: '095', name: 'التين', ayahs: 8 },
+  { id: '096', name: 'العلق', ayahs: 19 },
+  { id: '097', name: 'القدر', ayahs: 5 },
+  { id: '098', name: 'البينة', ayahs: 8 },
+  { id: '099', name: 'الزلزلة', ayahs: 8 },
+  { id: '100', name: 'العاديات', ayahs: 11 },
+  { id: '101', name: 'القارعة', ayahs: 11 },
+  { id: '102', name: 'التكاثر', ayahs: 8 },
+  { id: '103', name: 'العصر', ayahs: 3 },
+  { id: '104', name: 'الهمزة', ayahs: 9 },
+  { id: '105', name: 'الفيل', ayahs: 5 },
+  { id: '106', name: 'قريش', ayahs: 4 },
+  { id: '107', name: 'الماعون', ayahs: 7 },
+  { id: '108', name: 'الكوثر', ayahs: 3 },
+  { id: '109', name: 'الكافرون', ayahs: 6 },
+  { id: '110', name: 'النصر', ayahs: 3 },
+  { id: '111', name: 'المسد', ayahs: 5 },
   { id: '112', name: 'الإخلاص', ayahs: 4 },
   { id: '113', name: 'الفلق', ayahs: 5 },
   { id: '114', name: 'الناس', ayahs: 6 },
@@ -8509,6 +8531,195 @@ el.cardAlt.addEventListener('click', () => {
   const b = document.getElementById('mpAdhkar');
   if (b) b.addEventListener('click', () => { initAudio(); openKidsAdhkar('all'); });
 })();
+
+/* ===== v17.40: ميكروباص مصري + موقف + مشاة بيعدّوا من الزبرا ===== */
+const MICRO = { z: -46, dir: 1, speed: 8.2, stopT: 0, stopped: false, mesh: null, hornT: 0 };
+const MICRO_STOP_Z = 18;
+(function buildMicro() {
+  const g = new THREE.Group();
+  const white = mat(0xf4f4f0, { roughness: 0.55 });
+  const red = mat(0xc0392b, { roughness: 0.5 });
+  const dark = mat(0x1d2b38, { roughness: 0.3, metalness: 0.2 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.5, 5.2), white);
+  body.position.y = 1.25; body.castShadow = true; g.add(body);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.34, 5.22), red);
+  stripe.position.y = 1.02; g.add(stripe);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.16, 5.1), white);
+  roof.position.y = 2.06; g.add(roof);
+  for (let k = 0; k < 4; k++) {
+    [-1.09, 1.09].forEach((sx) => {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 1.0), dark);
+      w.position.set(sx, 1.62, -1.9 + k * 1.28); g.add(w);
+    });
+  }
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.7, 0.08), dark);
+  glass.position.set(0, 1.62, 2.61); g.add(glass);
+  for (let k = 0; k < 3; k++) {
+    [-0.75, 0.75].forEach((sx) => {
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), mat(0xd9a97e));
+      head.position.set(sx, 1.72, -1.5 + k * 1.3); g.add(head);
+      const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.36, 0.26), mat([0x2f6fb0, 0xf0d060, 0x3f8f6f][k % 3]));
+      shirt.position.set(sx, 1.42, -1.5 + k * 1.3); g.add(shirt);
+    });
+  }
+  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.28, 10);
+  const wm = mat(0x1b1e22, { roughness: 0.9 });
+  [[-1.02, 1.7], [1.02, 1.7], [-1.02, -1.7], [1.02, -1.7]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(wheelGeo, wm);
+    w.rotation.z = Math.PI / 2; w.position.set(x, 0.42, z); g.add(w);
+  });
+  const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 0.2), mat(0xd9d9d2));
+  bumper.position.set(0, 0.62, 2.62); g.add(bumper);
+  g.position.set(2.6, 0, MICRO.z);
+  world.add(g);
+  MICRO.mesh = g;
+  const ST = { x: 7.6, z: MICRO_STOP_Z };
+  box(solidParts, 0xd8d2c0, ST.x, 0.16, ST.z, 4.4, 0.1, 9.0);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.2, 8), mat(0x3b4148));
+  pole.position.set(ST.x - 0.4, 1.6, ST.z - 4.2); world.add(pole);
+  const roofS = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 5.2), mat(0x2f6f9f));
+  roofS.position.set(ST.x, 2.7, ST.z); roofS.castShadow = true; world.add(roofS);
+  [-2.2, 2.2].forEach((dz) => {
+    const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.7, 8), mat(0x9aa3ad));
+    p2.position.set(ST.x + 1.3, 1.35, ST.z + dz); world.add(p2);
+  });
+  lifeSign('موقف الميكروباص', ST.x, 3.05, ST.z, -Math.PI / 2, 4.0, 0.8);
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 3.4), mat(0x8a6a44));
+  bench.position.set(ST.x + 0.9, 0.45, ST.z); world.add(bench);
+  [[ST.x + 0.9, ST.z - 2.2], [ST.x + 0.6, ST.z + 1.4], [ST.x + 1.1, ST.z + 2.6]].forEach(([x, z], i) => {
+    const p = new THREE.Mesh(pedGeos[['man', 'woman', 'child'][i % 3]], pedMat);
+    p.position.set(x, 0, z); p.rotation.y = -Math.PI / 2; p.castShadow = true; world.add(p);
+    talkers.push({ m: p, ph: Math.random() * 6.28, base: -Math.PI / 2 });
+  });
+})();
+function microTick(dt) {
+  const m = MICRO;
+  if (!m.mesh) return;
+  if (m.stopT > 0) {
+    m.stopT -= dt;
+    m.stopped = true;
+    if (m.stopT <= 0) { m.stopped = false; m.dir = 1; }
+  } else {
+    const prevZ = m.z;
+    m.z += m.dir * m.speed * dt;
+    if (m.dir > 0 && prevZ < MICRO_STOP_Z && m.z >= MICRO_STOP_Z) { m.z = MICRO_STOP_Z; m.stopT = 9; }
+    if (m.z > 112) { m.z = -112; }
+    if (m.z < -112) { m.z = 112; }
+  }
+  m.mesh.position.set(2.6, 0, m.z);
+  m.mesh.rotation.y = m.dir > 0 ? 0 : Math.PI;
+  m.hornT -= dt;
+  if (m.hornT <= 0) {
+    m.hornT = 9 + Math.random() * 10;
+    if (!muted && actx && mode === 'walk' && Math.hypot(walkState.pos.x - 2.6, walkState.pos.z - m.z) < 55) {
+      try {
+        const t0 = actx.currentTime;
+        [560, 700, 560].forEach((f, i) => {
+          const o = actx.createOscillator(), g2 = actx.createGain();
+          o.type = 'square'; o.frequency.value = f;
+          const t = t0 + i * 0.12;
+          g2.gain.setValueAtTime(0.0001, t);
+          g2.gain.linearRampToValueAtTime(0.012, t + 0.02);
+          g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+          o.connect(g2); g2.connect(actx.destination);
+          o.start(t); o.stop(t + 0.13);
+        });
+      } catch (e) {}
+    }
+  }
+  let btn = document.getElementById('microBtn');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'microBtn';
+    btn.textContent = 'اركب الميكروباص';
+    btn.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:210px;z-index:60;display:none;' +
+      'padding:14px 26px;border-radius:18px;border:2px solid #f2d472;background:#12403a;color:#ffe9a8;' +
+      'font:800 18px/1 NaskhLocal, "Noto Naskh Arabic", system-ui, sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.45)';
+    btn.addEventListener('click', () => { initAudio(); microRide(); });
+    document.body.appendChild(btn);
+  }
+  const pp = mode === 'walk' ? walkState.pos : (mode === 'drive' ? carState.pos : null);
+  const near = !!(pp && m.stopped && Math.hypot(pp.x - 2.6, pp.z - m.z) < 8);
+  btn.style.display = near ? 'block' : 'none';
+}
+function microRide() {
+  setAction(null);
+  showCard('ride', { label: 'تمام، يلا بينا' });
+  try { toast('دعاء الركوب — الميكروباص ماشي', 2600); } catch (e) {}
+}
+const ZWALK = [];
+(function buildZebraWalkers() {
+  const spots = [[0, 0], [30, 30], [-30, 0]];
+  spots.forEach(([cx, cz], si) => {
+    for (let k = 0; k < 3; k++) {
+      const axis = k % 2 === 0 ? 'z' : 'x';
+      const mesh = new THREE.Mesh(pedGeos[['man', 'woman', 'child'][k % 3]], pedMat);
+      mesh.castShadow = true;
+      world.add(mesh);
+      const half = ROAD_HALF * 0.85 + 2.4;
+      ZWALK.push({ mesh, axis, cx, cz, t: (k / 3) + si * 0.15, dir: k % 2 ? 1 : -1, speed: 1.1 + (k % 3) * 0.18, half, band: 8.2 });
+    }
+  });
+})();
+/* ===== v17.41: مطار صغير (برج مراقبة + مبنى + مدرج + طيارة) ===== */
+(function buildAirport() {
+  const A = { x: 108, z: 96 };
+  const run = new THREE.Mesh(new THREE.BoxGeometry(16, 0.08, 54), mat(0x3f454c));
+  run.position.set(A.x - 12, 0.06, A.z); run.receiveShadow = true; world.add(run);
+  for (let k = 0; k < 9; k++) {
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 2.6), mat(0xf1ede0));
+    dash.position.set(A.x - 12, 0.11, A.z - 22 + k * 5.5); world.add(dash);
+  }
+  const term = new THREE.Mesh(new THREE.BoxGeometry(12, 5, 9), mat(0xeef2f6));
+  term.position.set(A.x, 2.5, A.z + 14); term.castShadow = true; world.add(term);
+  const glassW = new THREE.Mesh(new THREE.BoxGeometry(11, 2.2, 0.2), mat(0x9fd8ff));
+  glassW.position.set(A.x, 2.6, A.z + 9.4); world.add(glassW);
+  const tRoof = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.5, 9.6), mat(0x2f6f9f));
+  tRoof.position.set(A.x, 5.2, A.z + 14); world.add(tRoof);
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 9, 10), mat(0xe8e2d2));
+  tower.position.set(A.x + 9, 4.5, A.z + 16); tower.castShadow = true; world.add(tower);
+  const cab = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 1.9, 1.8, 10), mat(0x2f4f74));
+  cab.position.set(A.x + 9, 9.6, A.z + 16); world.add(cab);
+  const cabTop = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.25, 10), mat(0xd9d9d2));
+  cabTop.position.set(A.x + 9, 10.6, A.z + 16); world.add(cabTop);
+  const pl = new THREE.Group();
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 11, 10), mat(0xf4f4f0));
+  fus.rotation.x = Math.PI / 2; fus.position.y = 1.9; pl.add(fus);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.2, 10), mat(0xf4f4f0));
+  nose.rotation.x = -Math.PI / 2; nose.position.set(0, 1.9, 6.4); pl.add(nose);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(15, 0.24, 2.4), mat(0xeef2f6));
+  wing.position.set(0, 1.7, 0.4); pl.add(wing);
+  const tailW = new THREE.Mesh(new THREE.BoxGeometry(5, 0.2, 1.4), mat(0xeef2f6));
+  tailW.position.set(0, 1.9, -5.0); pl.add(tailW);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 2.0), mat(0xc0392b));
+  fin.position.set(0, 3.0, -5.0); pl.add(fin);
+  const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.6, 10), mat(0x9aa3ad));
+  eng.rotation.x = Math.PI / 2; eng.position.set(3.4, 1.1, 0.6); pl.add(eng);
+  pl.position.set(A.x - 12, 0, A.z - 14);
+  pl.rotation.y = Math.PI;
+  world.add(pl);
+  lifeSign('المطار', A.x, 6.4, A.z + 9.35, 0, 5.2, 1.0);
+  addCollider(A.x, A.z + 14, 12, 9);
+  addCollider(A.x + 9, A.z + 16, 4, 4);
+})();
+function zebraTick(dt) {
+  const t = performance.now() / 1000;
+  ZWALK.forEach((w, i) => {
+    const carGreen = w.axis === 'z' ? TL.nsState : TL.ewState;
+    const walk = carGreen === 'r';
+    if (walk) {
+      w.t += (w.speed / (w.half * 2)) * dt * w.dir;
+      if (w.t > 1.15) { w.t = 1.15; w.dir = -1; }
+      if (w.t < -0.15) { w.t = -0.15; w.dir = 1; }
+    }
+    const off = (w.t * 2 - 1) * w.half;
+    const zOff = (i % 3 - 1) * 0.9;
+    if (w.axis === 'z') w.mesh.position.set(w.cx + off, 0, w.cz + w.band + zOff);
+    else w.mesh.position.set(w.cx + w.band + zOff, 0, w.cz + off);
+    w.mesh.rotation.y = w.axis === 'z' ? (w.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (w.dir > 0 ? 0 : Math.PI);
+    w.mesh.position.y = Math.abs(Math.sin(t * 6 + i)) * 0.03;
+  });
+}
 
 const UI_API = {
   eidMelody: () => eidMelody(),
@@ -10373,12 +10584,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.39', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.41', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.39', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.41', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -10497,7 +10708,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.39');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.41');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }

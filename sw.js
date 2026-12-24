@@ -1,7 +1,7 @@
-/* سلام سيتي — service worker. بيخزن اللعبة كلها أوفلاين. نسخة v17.39 */
-const CACHE = 'salam-city-v17.39';
+/* سلام سيتي — service worker. بيخزن اللعبة كلها أوفلاين. نسخة v17.41 */
+const CACHE = 'salam-city-v17.41';
 const SCOPE = self.registration.scope;
-const FILES = ["adhkar-adults.json", "adhkar.json", "audio/game-adhan-full.mp3", "audio/game-adhan.mp3", "audio/manifest.json", "audio/quran/001001.mp3", "audio/quran/001002.mp3", "audio/quran/001003.mp3", "audio/quran/001004.mp3", "audio/quran/001005.mp3", "audio/quran/001006.mp3", "audio/quran/001007.mp3", "audio/quran/112001.mp3", "audio/quran/112002.mp3", "audio/quran/112003.mp3", "audio/quran/112004.mp3", "audio/quran/113001.mp3", "audio/quran/113002.mp3", "audio/quran/113003.mp3", "audio/quran/113004.mp3", "audio/quran/113005.mp3", "audio/quran/114001.mp3", "audio/quran/114002.mp3", "audio/quran/114003.mp3", "audio/quran/114004.mp3", "audio/quran/114005.mp3", "audio/quran/114006.mp3", "config.json", "fonts/Cairo-VF.ttf", "fonts/NotoNaskhArabic-Bold.ttf", "fonts/NotoNaskhArabic-Regular.ttf", "game.js", "governorates.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "lm-verified.json", "manifest.json", "missions-adults.json", "missions.json", "rail-lines.json", "ramadan-customs.json", "takbir-eid.ogg", "vendor/three.module.min.js"];
+const FILES = ["adhkar-adults.json", "adhkar.json", "audio/game-adhan-full.mp3", "audio/game-adhan.mp3", "audio/manifest.json", "config.json", "fonts/Cairo-VF.ttf", "fonts/NotoNaskhArabic-Bold.ttf", "fonts/NotoNaskhArabic-Regular.ttf", "game.js", "governorates.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "lm-verified.json", "manifest.json", "missions-adults.json", "missions.json", "rail-lines.json", "ramadan-customs.json", "takbir-eid.ogg", "vendor/three.module.min.js"];
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);

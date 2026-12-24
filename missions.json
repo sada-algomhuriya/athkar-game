@@ -646,6 +646,85 @@
      "place": false
     }
    ]
+  },
+  {
+   "id": "sea",
+   "title": "على البحر",
+   "audience": "kids",
+   "start": "رحلة",
+   "steps": [
+    {
+     "dhikr": "ride",
+     "where": "على المركب",
+     "place": "city:sea"
+    },
+    {
+     "dhikr": "karb-yunus",
+     "where": "وانت في البحر",
+     "place": "city:sea"
+    },
+    {
+     "dhikr": "balad",
+     "where": "لما توصل مكان جديد",
+     "place": "city:sea"
+    }
+   ]
+  },
+  {
+   "id": "desert",
+   "title": "في الصحرا",
+   "audience": "kids",
+   "start": "رحلة",
+   "steps": [
+    {
+     "dhikr": "ride",
+     "where": "وانت راكب في الصحرا",
+     "place": "city:desert"
+    },
+    {
+     "dhikr": "safar-samir",
+     "where": "وقت السحر في الصحرا",
+     "place": "city:desert"
+    },
+    {
+     "dhikr": "safar",
+     "where": "وانت مسافر",
+     "place": "city:desert"
+    }
+   ]
+  },
+  {
+   "id": "airport",
+   "title": "في المطار",
+   "audience": "kids",
+   "start": "سفر",
+   "steps": [
+    {
+     "dhikr": "safar",
+     "where": "في المطار",
+     "place": "city:airport"
+    },
+    {
+     "dhikr": "musafir-wadai",
+     "where": "وانت مسافر وسايب أهلك",
+     "place": "city:airport"
+    },
+    {
+     "dhikr": "muqim-wadai",
+     "where": "وانت بتودّع المسافر",
+     "place": "city:airport"
+    },
+    {
+     "dhikr": "tawdee-musafir",
+     "where": "وداع المسافر",
+     "place": "city:airport"
+    },
+    {
+     "dhikr": "balad",
+     "where": "لما توصل بلد جديد",
+     "place": "city:airport"
+    }
+   ]
   }
  ]
 }
