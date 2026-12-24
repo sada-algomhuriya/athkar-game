@@ -738,6 +738,87 @@
      "place": "city:sea"
     }
    ]
+  },
+  {
+   "id": "ambulance",
+   "title": "مهمة الإسعاف",
+   "audience": "kids",
+   "start": "عربية الإسعاف",
+   "vehicle": "amb",
+   "steps": [
+    {
+     "dhikr": "marid-shifa",
+     "where": "جنب المريض بتدعي له",
+     "sit": true,
+     "place": "emg:patient",
+     "vehicle": "amb",
+     "label": "اركب المريض"
+    },
+    {
+     "where": "بتوصّل المريض للمستشفى",
+     "sit": true,
+     "place": "emg:hospital",
+     "vehicle": "amb",
+     "label": "وصّل المريض للمستشفى"
+    }
+   ]
+  },
+  {
+   "id": "fire",
+   "title": "مهمة المطافي",
+   "audience": "kids",
+   "start": "عربية المطافي",
+   "vehicle": "fire",
+   "steps": [
+    {
+     "dhikr": "karb-azim",
+     "where": "وقت الخطر والكرب",
+     "sit": true,
+     "place": "emg:fire",
+     "vehicle": "fire",
+     "label": "طفّي الحريقة"
+    }
+   ]
+  },
+  {
+   "id": "police",
+   "title": "مهمة الشرطة — الحق الحرامي",
+   "audience": "kids",
+   "start": "عربية الشرطة",
+   "vehicle": "police",
+   "steps": [
+    {
+     "dhikr": "ghadab",
+     "where": "متضايق من اللي عمل كده",
+     "sit": true,
+     "place": "emg:thief",
+     "vehicle": "police",
+     "label": "الحق الحرامي"
+    }
+   ]
+  },
+  {
+   "id": "justice",
+   "title": "مهمة الشرطة — انصر المظلوم",
+   "audience": "kids",
+   "start": "عربية الشرطة",
+   "vehicle": "police",
+   "steps": [
+    {
+     "where": "واقف جنب المظلوم",
+     "sit": true,
+     "place": "emg:wronged",
+     "vehicle": "police",
+     "label": "روح للمظلوم"
+    },
+    {
+     "where": "بتاخد الحق وترجّعه لصاحبه",
+     "sit": true,
+     "place": "emg:wrongdoer",
+     "vehicle": "police",
+     "label": "خد الحق ورجّعه"
+    }
+   ]
   }
  ]
 }

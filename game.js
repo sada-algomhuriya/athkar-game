@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.47';
+import * as THREE from './vendor/three.module.min.js?v=17.48';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -18,7 +18,7 @@ const el = {
   missionBadge: $('missionBadge'), homeActs: $('homeActs'),
   card: $('card'), cardTitle: $('cardTitle'), cardText: $('cardText'), cardText2: $('cardText2'), cardSource: $('cardSource'), cardReciter: $('cardReciter'),
   cardTip: $('cardTip'), cardOk: $('cardOk'), cardReplay: $('cardReplay'), cardAlt: $('cardAlt'),
-  exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'), hornBtn: $('hornBtn'),
+  exitBtn: $('exitBtn'), mountBtn: $('mountBtn'), walkPad: $('walkPad'), hornBtn: $('hornBtn'), sirenBtn: $('sirenBtn'),
   fuelVal: $('fuelVal'), litterBtn: $('litterBtn'), shopPanel: $('shopPanel'), shopTitle: $('shopTitle'), shopList: $('shopList'),
   shopPoints: $('shopPoints'), shopClose: $('shopClose'),
   clockText: $('clockText'), clockPill: $('clockPill'),
@@ -2891,6 +2891,14 @@ function stepNear() {
   if (!m.on) return false;
   const st = missionSteps()[m.step];
   if (!st) return false;
+  /* v17.48: خطوات عربيات الطوارئ بتتحسب وانت راكب العربية الصح */
+  if (st.vehicle) {
+    if (mode !== 'drive' || activeVehicle !== st.vehicle) return false;
+    if (st.place === false) return true;
+    const p = stepPlace(st);
+    try { return Math.hypot(carState.pos.x - p.x, carState.pos.z - p.z) < 11; } catch (e) { return false; }
+  }
+  if (mode === 'drive') return false;
   if (st.place === false) return true;
   const p = stepPlace(st);
   const inRoom = (mode === 'room');
@@ -2933,7 +2941,7 @@ function stepBtnFit(b) {
 function stepBtnTick() {
   try {
     let b = document.getElementById('stepBtn');
-    const on = (mode === 'walk' || mode === 'boat') && stepNear();
+    const on = (mode === 'walk' || mode === 'boat' || mode === 'drive') && stepNear();
     if (!b) {
       if (!on) return;
       b = document.createElement('button');
@@ -2969,7 +2977,7 @@ function openSteps(mm) {
       return `<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)">
         ${mark}
         <span style="color:#ffd75e;font-weight:800;min-width:22px">${ar(i + 1)}</span>
-        <span style="flex:1${ok ? ';color:#8fa3bb' : ''}">${d.title || st.dhikr}</span>
+        <span style="flex:1${ok ? ';color:#8fa3bb' : ''}">${d.title || st.label || st.where || st.dhikr || 'خطوة'}</span>
         <span style="color:#9fb0c8;font-size:13px">${st.where || ''}</span></div>`;
     }).join('');
     box.innerHTML = `<div style="background:#12212e;border:2px solid #ffd75e;border-radius:18px;padding:16px;width:100%;max-width:430px;max-height:80vh;overflow:auto;color:#fff;font:700 15px/1.6 "Noto Naskh Arabic",system-ui">
@@ -3014,7 +3022,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.47', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.48', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3022,7 +3030,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.47', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.48', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3033,6 +3041,16 @@ function stepHint(st) {
   const d = byId[st.card] || {};
   const title = d.title || '';
   const lvl = diffLevel();
+  /* v17.48: خطوات عربيات الطوارئ */
+  if (st.vehicle) {
+    if (mode !== 'drive') return 'اركب ' + (VEH_NAME[st.vehicle] || 'عربية الطوارئ') + ' الأول';
+    if (activeVehicle !== st.vehicle) return 'المهمة دي بـ«' + (VEH_NAME[st.vehicle] || 'عربية الطوارئ') + '» — بدّل المركبة';
+  }
+  if (!title) return st.label || st.where || 'كمّل الخطوة';
+  if (st.sit) {
+    if (lvl === 0) return `إنت ${st.where} — ${isGirl() ? 'قولي' : 'قول'} ${title}`;
+    return `إنت ${st.where} — إيه الذكر اللي يتقال هنا؟`;
+  }
   if (lvl === 0) {
     return isGirl()
       ? `روحي ${st.where} وقولي ${title}`
@@ -3085,6 +3103,7 @@ function morningStart() {
   persist();
   morningHud();
   renderMissions();
+  try { emgStart(); } catch (e) { console.warn('emgStart', e && e.message); }
   toast((activeMission().title || 'مهمة') + ' بدأت — ' + mHint(missionSteps()[0]), 4600);
   return 'started';
 }
@@ -3203,7 +3222,8 @@ function orderPick(step, right, ok) {
   const card = document.createElement('div');
   card.style.cssText = 'background:#12212e;border:2px solid #ffd75e;border-radius:18px;padding:16px;width:100%;max-width:420px;' +
     'color:#fff;font:700 17px/1.6 "Noto Naskh Arabic",system-ui,sans-serif;text-align:center';
-  card.innerHTML = `<div style="color:#ffd75e;font-size:19px;margin-bottom:6px">إنت في ${step.where} — رتّب الذكر</div>` +
+  const whereTxtO = step.sit ? `إنت ${step.where}` : `إنت في ${step.where}`;
+  card.innerHTML = `<div style="color:#ffd75e;font-size:19px;margin-bottom:6px">${whereTxtO} — رتّب الذكر</div>` +
     '<div id="mHint" style="color:#9fb0c8;font-size:15px;min-height:22px;margin-bottom:8px">دوس على أول جزء، وبعده اللي بعده</div>' +
     '<div id="mDone" style="color:#ffd75e;font-size:16px;min-height:26px;margin-bottom:8px"></div>';
   const hintEl = () => card.querySelector('#mHint');
@@ -3254,7 +3274,8 @@ function morningPick(step, ok) {
   const card = document.createElement('div');
   card.style.cssText = 'background:#12212e;border:2px solid #ffd75e;border-radius:18px;padding:16px;width:100%;max-width:420px;' +
     'color:#fff;font:700 17px/1.6 "Noto Naskh Arabic",system-ui,sans-serif;text-align:center';
-  card.innerHTML = `<div style="color:#ffd75e;font-size:19px;margin-bottom:6px">إنت في ${step.where} — تقول إيه؟</div>` +
+  const whereTxt = step.sit ? `إنت ${step.where}` : `إنت في ${step.where}`;
+  card.innerHTML = `<div style="color:#ffd75e;font-size:19px;margin-bottom:6px">${whereTxt} — تقول إيه؟</div>` +
     '<div id="mHint" style="color:#9fb0c8;font-size:15px;min-height:22px;margin-bottom:8px"></div>';
   const hint = () => card.querySelector('#mHint');
   opts.forEach((d) => {
@@ -3268,7 +3289,7 @@ function morningPick(step, ok) {
         try { beep(880, 0.08, 'sine', 0.06); } catch (e) {}
         ok();
       } else {
-        hint().textContent = 'مش ده — فكّر تاني، إنت في ' + step.where + '، جرّب تاني';
+        hint().textContent = 'مش ده — فكّر تاني، ' + whereTxt + '، جرّب تاني';
       }
     });
     card.appendChild(b);
@@ -3298,6 +3319,7 @@ function morningGate(id) {
 }
 function morningStepDone() {
   const m = morningState();
+  try { emgStepDone(missionSteps()[m.step]); } catch (e) { console.warn('emgStep', e && e.message); }
   m.step += 1;
   persist();
   if (m.step >= missionSteps().length) { morningFinish(); return; }
@@ -3569,7 +3591,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.47', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.48', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3900,7 +3922,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.47', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.48', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3908,7 +3930,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.47', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.48', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3917,7 +3939,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.47', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.48', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4115,7 +4137,8 @@ const VEH = {
 };
 const VEH_ORDER = ['car', 'moto', 'van', 'heli'];
 const VEH_NAME = { car: 'العربية', moto: 'الموتوسيكل', van: 'الفان', heli: 'الهليكوبتر' };
-const activeMesh = () => (activeVehicle === 'car' ? car : activeVehicle === 'moto' ? moto : activeVehicle === 'van' ? van : activeVehicle === 'bike' ? bike : heli);
+const VEH_MESH = {};   /* v17.48: خريطة المركبات — كل مركبة بتسجّل نفسها */
+const activeMesh = () => VEH_MESH[activeVehicle] || car;
 /* مواقيت الصلاة: حساب فلكي أوفلاين للقاهرة (الهيئة المصرية العامة للمساحة) */
 function calcPrayerTimes(lat, lon, tzHours, date) {
   const rad = Math.PI / 180;
@@ -4615,6 +4638,7 @@ el.cardReplay.addEventListener('click', () => {
 
 el.exitBtn.addEventListener('click', () => { initAudio(); dismount(); });
 el.hornBtn.addEventListener('click', () => { initAudio(); hornSound(); });
+if (el.sirenBtn) el.sirenBtn.addEventListener('click', () => { initAudio(); sirenSound(); });
 if (el.litterBtn) el.litterBtn.addEventListener('click', () => { initAudio(); dropLitter(); });
 el.mountBtn.addEventListener('click', () => {
   initAudio();
@@ -4647,7 +4671,7 @@ try { setTimeout(musicLabel, 0); } catch (e) {}
 el.muteBtn.addEventListener('click', () => {
   muted = !muted;
   el.muteIco.textContent = muted ? '🔇' : '🔊';
-  if (muted) { stopNarration(); stopAdhan(); try { qPause(); } catch (e) {} }
+  if (muted) { stopNarration(); stopAdhan(); stopSiren(); try { qPause(); } catch (e) {} }
   if (engineGain) engineGain.gain.value = 0;
 });
 
@@ -5383,14 +5407,7 @@ function openCarDoor() {
 function swapVehicle() {
   const other = VEH_ORDER[(VEH_ORDER.indexOf(activeVehicle) + 1) % VEH_ORDER.length];
   fade(() => {
-    activeMesh().visible = false;
-    activeVehicle = other;
-    const nm = activeMesh();
-    nm.visible = true;
-    nm.position.copy(carState.pos);
-    nm.rotation.y = carState.yaw;
-    carState.speed = 0;
-    carState.alt = 0;
+    setVehicleType(other);
     beep(520, 0.1, 'triangle', 0.1);
     beep(780, 0.12, 'triangle', 0.09, 0.1);
     toast('ركبت ' + (VEH_NAME[other] || 'مركبة'), 1600);
@@ -7183,7 +7200,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.47');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.48');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -8158,6 +8175,8 @@ function syncControls() {
   el.mountBtn.classList.toggle('hidden', !(driving || walking));
   if (el.litterBtn) el.litterBtn.classList.toggle('hidden', !walking);
   el.hornBtn.classList.toggle('hidden', !driving);
+  /* v17.48: زرار الصافرة بيبان بس في عربيات الطوارئ */
+  if (el.sirenBtn) el.sirenBtn.classList.toggle('hidden', !(driving && (activeVehicle === 'amb' || activeVehicle === 'fire' || activeVehicle === 'police')));
   if (el.heliPad) el.heliPad.classList.toggle('hidden', !(driving && activeVehicle === 'heli'));
   document.body.classList.toggle('walking', walking);
   if (el.missionBtn) {
@@ -8198,6 +8217,7 @@ function frameBody() {
   try { updateJob(); } catch (e) { console.warn('job', e && e.message); }
   try { updateMyShop(); } catch (e) { console.warn('myshop', e && e.message); }
   if (accident.on) updateAccident(dt);
+  try { emgTick(dt); emgLightsTick(); } catch (e) { console.warn('emg', e && e.message); }
   if (mode === 'drive' && !accident.on) updateDrive(dt);
   else if (mode === 'walk') updateWalk(dt);
   else if (mode === 'boat') updateBoat(dt);
@@ -9462,6 +9482,28 @@ const DBG_API = {
   alt: () => carState.alt,
   setAlt: (n) => { carState.alt = clamp(n || 0, 0, 42); return carState.alt; },
   swap: () => swapVehicle(),
+  setVehicleType: (v) => setVehicleType(v),
+  emg: () => ({
+    mission: (emgMission() || {}).id || null,
+    aboard: EMG.patient.aboard,
+    fireOut: EMG.fire.out, fireT: +(EMG.fire.outT || 0).toFixed(2),
+    thief: { x: +EMG.thief.at.x.toFixed(1), z: +EMG.thief.at.z.toFixed(1), caught: EMG.thief.caught },
+    justice: EMG.justice.phase,
+    places: { patient: EMG.patient.at, hospital: EMG.hospital, fire: EMG.fire.at, wronged: EMG.wronged.at, wrongdoer: EMG.wrongdoer.at },
+    vis: {
+      patient: !!(EMG.patient.mesh && EMG.patient.mesh.visible),
+      fire: !!(EMG.fire.mesh && EMG.fire.mesh.visible),
+      thief: !!(EMG.thief.mesh && EMG.thief.mesh.visible),
+      wronged: !!(EMG.wronged.mesh && EMG.wronged.mesh.visible),
+      wrongdoer: !!(EMG.wrongdoer.mesh && EMG.wrongdoer.mesh.visible),
+    },
+  }),
+  siren: () => { sirenSound(); return activeVehicle; },
+  hideMarker: () => { try { if (mMarkWorld) mMarkWorld.visible = false; if (mMarkRoom) mMarkRoom.visible = false; } catch (e) {} return true; },
+  lmCam: (px, py, pz, tx, ty, tz) => { window.__lmCam = { px, py, pz, tx, ty, tz }; return window.__lmCam; },
+  camNow: () => ({ x: +cam.position.x.toFixed(2), y: +cam.position.y.toFixed(2), z: +cam.position.z.toFixed(2), lm: !!window.__lmCam }),
+  vehicles: () => VEH_ORDER.slice(),
+  stepNear: () => stepNear(),
   enter: () => enterVehicle(),
   dismount: () => dismount(),
   press: (k, v) => { keys[k] = v; },
@@ -10097,6 +10139,690 @@ bike.visible = false;
 world.add(bike);
 VEH.bike = { radius: 0.9, maxFwd: 11, maxRev: 3, accel: 8, brake: 14, steer: 2.6, dist: 9.2, height: 3.8 };
 VEH_NAME.bike = 'العجلة';
+
+/* ================================================================== */
+/* v17.48: عربيات الطوارئ — إسعاف، مطافي، شرطة + مهامهم                */
+/* ================================================================== */
+/* لافتة نص على جنب العربية (كانفس — عربي متصل) */
+function vehLabelMesh(text, w, h, fg) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 96;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const draw = () => {
+    const q = c.getContext('2d');
+    q.clearRect(0, 0, 256, 96);
+    q.fillStyle = fg || '#c0392b';
+    q.textAlign = 'center'; q.textBaseline = 'middle';
+    q.font = 'bold 58px CairoLocal, Cairo, sans-serif';
+    q.fillText(text, 128, 52);
+    tex.needsUpdate = true;
+  };
+  draw();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
+  return m;
+}
+/* الراكب اللي بيبان جوه الكابينة (نفس شكل طفل اللعبة) */
+function buildCabinRider(z) {
+  const g = new THREE.Group();
+  const girl = (AV_GENDER || 'boy') === 'girl';
+  const skin = mat(0xe0b48c);
+  const shirt = girl ? mat(0xc46f9a) : mat(0x2f6bd8);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.3), shirt);
+  torso.position.set(0, 1.08, z); g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), skin);
+  head.position.set(0, 1.46, z); g.add(head);
+  if (girl) {
+    const hijab = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), mat(0x3d5b8f));
+    hijab.position.set(0, 1.47, z); hijab.scale.set(1, 1.04, 1.05); g.add(hijab);
+  } else {
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.163, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x1f2a3a));
+    hair.position.set(0, 1.49, z); g.add(hair);
+  }
+  return g;
+}
+const VEH_GLASS = { roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0.55 };
+
+/* ---------------- عربية الإسعاف ---------------- */
+function buildAmbV() {
+  const g = new THREE.Group();
+  const white = mat(0xf6f9fc, { roughness: 0.5, metalness: 0.08 });
+  const red = mat(0xc62828, { roughness: 0.5 });
+  const glass = mat(0x2a4a66, VEH_GLASS);
+  const dark = mat(0x1d2024, { roughness: 0.9 });
+  const chrome = mat(0x9aa4ae, { metalness: 0.6, roughness: 0.35 });
+  /* صندوق المريض */
+  const bodyR = new THREE.Mesh(new THREE.BoxGeometry(2.02, 1.78, 3.2), white);
+  bodyR.position.set(0, 1.38, -0.8); bodyR.castShadow = true; g.add(bodyR);
+  /* الكابينة: قايمة + زجاج شفاف + سقف */
+  const cabLow = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.78, 1.55), white);
+  cabLow.position.set(0, 0.78, 1.45); g.add(cabLow);
+  const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 1.5), glass);
+  cabGlass.position.set(0, 1.5, 1.45); g.add(cabGlass);
+  const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 1.62), white);
+  cabRoof.position.set(0, 1.92, 1.45); g.add(cabRoof);
+  /* شريط أحمر حوالين الهيكل */
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.36, 3.22), red);
+  stripe.position.set(0, 1.0, -0.8); g.add(stripe);
+  /* الهلال الأحمر على الجنبين */
+  [-1, 1].forEach((s) => {
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.04, 24), red);
+    disc.rotation.z = Math.PI / 2; disc.position.set(s * 1.03, 1.72, -0.35); g.add(disc);
+    const cut = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.05, 24), white);
+    cut.rotation.z = Math.PI / 2; cut.position.set(s * 1.05, 1.72, -0.22); g.add(cut);
+    const lb = vehLabelMesh('إسعاف', 1.5, 0.5, '#c62828');
+    lb.position.set(s * 1.04, 1.05, -1.55); lb.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(lb);
+  });
+  /* شرايط تحذير في الضهر */
+  for (let i = 0; i < 5; i++) {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.06), i % 2 ? red : mat(0xffe066));
+    st.position.set(-0.8 + i * 0.4, 0.62, -2.42); g.add(st);
+  }
+  /* كشاف أحمر فوق */
+  const barMat = new THREE.MeshStandardMaterial({ color: 0xff4444, emissive: 0xff1a1a, emissiveIntensity: 1.2 });
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.34), barMat);
+  bar.position.set(0, 2.06, 1.2); g.add(bar);
+  const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.3), new THREE.MeshStandardMaterial({ color: 0xffd24a, emissive: 0xffb020, emissiveIntensity: 1.0 }));
+  bar2.position.set(0, 2.06, 0.5); g.add(bar2);
+  /* عجل */
+  const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.34, 12);
+  const wheels = [];
+  [[-1.0, 1.5], [1.0, 1.5], [-1.0, -1.6], [1.0, -1.6]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(wheelGeo, dark);
+    w.rotation.z = Math.PI / 2; w.position.set(x, 0.46, z); w.castShadow = true;
+    g.add(w); wheels.push(w);
+  });
+  /* كشافات */
+  const lightMat = new THREE.MeshStandardMaterial({ color: 0xfff6cc, emissive: 0xffe680, emissiveIntensity: 1 });
+  [-0.66, 0.66].forEach((x) => {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.2, 0.1), lightMat);
+    l.position.set(x, 0.95, 2.24); g.add(l);
+  });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0x8c1a12, emissive: 0x6b0f08, emissiveIntensity: 0.8 });
+  [-0.7, 0.7].forEach((x) => {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.1), tailMat);
+    l.position.set(x, 0.75, -2.42); g.add(l);
+  });
+  /* شبكة صندوق خلفي */
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.5, 0.06), chrome);
+  grille.position.set(0, 0.5, 2.26); g.add(grille);
+  g.add(buildCabinRider(1.42));
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(2.1, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.05; blob.scale.set(0.85, 1.2, 1); g.add(blob);
+  const head = new THREE.PointLight(0xfff2cc, 0, 30, 2);
+  head.position.set(0, 1.0, 2.6); g.add(head);
+  g.userData.headLight = head;
+  g.userData.wheels = wheels;
+  g.userData.pulseLights = [bar, bar2];
+  return g;
+}
+const ambV = buildAmbV();
+ambV.visible = false;
+world.add(ambV);
+
+/* ---------------- عربية المطافي ---------------- */
+function buildFireV() {
+  const g = new THREE.Group();
+  const red = mat(0xc62828, { roughness: 0.48, metalness: 0.12 });
+  const redDark = mat(0x9b1b1b, { roughness: 0.6 });
+  const white = mat(0xf2f6fa, { roughness: 0.6 });
+  const glass = mat(0x2a4a66, VEH_GLASS);
+  const dark = mat(0x1d2024, { roughness: 0.9 });
+  const steel = mat(0xb9c4d0, { metalness: 0.65, roughness: 0.35 });
+  /* الهيكل */
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.24, 1.9, 3.9), red);
+  body.position.set(0, 1.42, -0.9); body.castShadow = true; g.add(body);
+  const cabLow = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.86, 1.7), red);
+  cabLow.position.set(0, 0.86, 1.55); g.add(cabLow);
+  const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.8, 1.66), glass);
+  cabGlass.position.set(0, 1.68, 1.55); g.add(cabGlass);
+  const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.16, 1.78), white);
+  cabRoof.position.set(0, 2.14, 1.55); g.add(cabRoof);
+  /* شريط أبيض */
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.3, 3.94), white);
+  stripe.position.set(0, 1.02, -0.9); g.add(stripe);
+  /* السلّم فوق */
+  const ladder = new THREE.Group();
+  [-0.34, 0.34].forEach((x) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 3.6), steel);
+    rail.position.set(x, 0, 0); ladder.add(rail);
+  });
+  for (let i = 0; i < 7; i++) {
+    const rung = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.1), steel);
+    rung.position.set(0, 0, -1.6 + i * 0.53); ladder.add(rung);
+  }
+  ladder.position.set(0, 2.5, -0.9); ladder.rotation.x = -0.06;
+  g.add(ladder);
+  /* بكرة الخرطوم */
+  const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.5, 14), redDark);
+  reel.rotation.z = Math.PI / 2; reel.position.set(0, 1.95, -1.1); g.add(reel);
+  const hose = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.08, 6, 14), mat(0x2f3a4a));
+  hose.position.set(0.0, 1.95, -1.1); hose.rotation.y = Math.PI / 2; g.add(hose);
+  /* صافرة/كشاف فوق الكابينة */
+  const barMat = new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0xff8a00, emissiveIntensity: 1.3 });
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.18, 0.34), barMat);
+  bar.position.set(0, 2.3, 1.3); g.add(bar);
+  const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.3), new THREE.MeshStandardMaterial({ color: 0xff4444, emissive: 0xff1a1a, emissiveIntensity: 1.1 }));
+  bar2.position.set(0, 2.3, 0.6); g.add(bar2);
+  /* لافتة */
+  [-1, 1].forEach((s) => {
+    const lb = vehLabelMesh('مطافي', 1.5, 0.5, '#ffffff');
+    lb.position.set(s * 1.15, 1.62, -0.9); lb.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(lb);
+  });
+  /* عجل كبيرة */
+  const wheelGeo = new THREE.CylinderGeometry(0.54, 0.54, 0.38, 12);
+  const wheels = [];
+  [[-1.06, 1.6], [1.06, 1.6], [-1.06, -1.7], [1.06, -1.7]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(wheelGeo, dark);
+    w.rotation.z = Math.PI / 2; w.position.set(x, 0.54, z); w.castShadow = true;
+    g.add(w); wheels.push(w);
+  });
+  const lightMat = new THREE.MeshStandardMaterial({ color: 0xfff6cc, emissive: 0xffe680, emissiveIntensity: 1 });
+  [-0.72, 0.72].forEach((x) => {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.1), lightMat);
+    l.position.set(x, 1.0, 2.42); g.add(l);
+  });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0x8c1a12, emissive: 0x6b0f08, emissiveIntensity: 0.8 });
+  [-0.8, 0.8].forEach((x) => {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.1), tailMat);
+    l.position.set(x, 0.8, -2.88); g.add(l);
+  });
+  g.add(buildCabinRider(1.5));
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(2.3, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.05; blob.scale.set(0.9, 1.25, 1); g.add(blob);
+  const head = new THREE.PointLight(0xfff2cc, 0, 30, 2);
+  head.position.set(0, 1.05, 2.8); g.add(head);
+  g.userData.headLight = head;
+  g.userData.wheels = wheels;
+  g.userData.pulseLights = [bar, bar2];
+  return g;
+}
+const fireV = buildFireV();
+fireV.visible = false;
+world.add(fireV);
+
+/* ---------------- عربية الشرطة ---------------- */
+function buildPoliceV() {
+  const g = new THREE.Group();
+  const white = mat(0xf6f9fc, { roughness: 0.45, metalness: 0.15 });
+  const navy = mat(0x1f3552, { roughness: 0.5, metalness: 0.2 });
+  const glass = mat(0x22364d, VEH_GLASS);
+  const dark = mat(0x1d2024, { roughness: 0.9 });
+  const chrome = mat(0xb9c4d0, { metalness: 0.65, roughness: 0.35 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.92, 4.3), white);
+  body.position.set(0, 1.02, 0); body.castShadow = true; g.add(body);
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.4, 4.34), navy);
+  lower.position.set(0, 0.62, 0); g.add(lower);
+  const rearQ = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.5, 1.3), navy);
+  rearQ.position.set(0, 1.3, -1.5); g.add(rearQ);
+  const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.62, 2.1), glass);
+  cabGlass.position.set(0, 1.62, -0.1); g.add(cabGlass);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.12, 2.0), white);
+  roof.position.set(0, 1.98, -0.1); g.add(roof);
+  /* كشاف السقف: أحمر + أزرق */
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.1, 0.36), dark);
+  base.position.set(0, 2.06, -0.1); g.add(base);
+  const redL = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.16, 0.3), new THREE.MeshStandardMaterial({ color: 0xff4444, emissive: 0xff1010, emissiveIntensity: 1.4 }));
+  redL.position.set(-0.42, 2.14, -0.1); g.add(redL);
+  const blueL = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.16, 0.3), new THREE.MeshStandardMaterial({ color: 0x4488ff, emissive: 0x1050ff, emissiveIntensity: 1.4 }));
+  blueL.position.set(0.42, 2.14, -0.1); g.add(blueL);
+  /* لافتة على الجنبين */
+  [-1, 1].forEach((s) => {
+    const lb = vehLabelMesh('شرطة', 1.3, 0.44, '#1f3552');
+    lb.position.set(s * 1.02, 1.12, -0.1); lb.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(lb);
+  });
+  const wheelGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.32, 12);
+  const wheels = [];
+  [[-0.98, 1.42], [0.98, 1.42], [-0.98, -1.42], [0.98, -1.42]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(wheelGeo, dark);
+    w.rotation.z = Math.PI / 2; w.position.set(x, 0.44, z); w.castShadow = true;
+    g.add(w); wheels.push(w);
+  });
+  const lightMat = new THREE.MeshStandardMaterial({ color: 0xfff6cc, emissive: 0xffe680, emissiveIntensity: 1 });
+  [-0.66, 0.66].forEach((x) => {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.2, 0.1), lightMat);
+    l.position.set(x, 0.95, 2.18); g.add(l);
+  });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0x8c1a12, emissive: 0x6b0f08, emissiveIntensity: 0.8 });
+  [-0.7, 0.7].forEach((x) => {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.1), tailMat);
+    l.position.set(x, 1.0, -2.18); g.add(l);
+  });
+  const bumper = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.24, 0.22), chrome);
+  bumper.position.set(0, 0.66, 2.2); g.add(bumper);
+  g.add(buildCabinRider(-0.1));
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(2.05, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.05; blob.scale.set(0.82, 1.15, 1); g.add(blob);
+  const head = new THREE.PointLight(0xfff2cc, 0, 30, 2);
+  head.position.set(0, 0.98, 2.4); g.add(head);
+  g.userData.headLight = head;
+  g.userData.wheels = wheels;
+  g.userData.pulseLights = [redL, blueL];
+  return g;
+}
+const policeV = buildPoliceV();
+policeV.visible = false;
+world.add(policeV);
+
+VEH.amb = { radius: 1.45, maxFwd: 10.5, maxRev: 3.6, accel: 7.2, brake: 16, steer: 1.75, dist: 14, height: 5.6 };
+VEH.fire = { radius: 1.6, maxFwd: 9, maxRev: 3.2, accel: 6, brake: 14, steer: 1.6, dist: 15.5, height: 6.2 };
+VEH.police = { radius: 1.3, maxFwd: 15.5, maxRev: 4.6, accel: 11.5, brake: 18, steer: 2.25, dist: 12.2, height: 4.9 };
+VEH_NAME.amb = 'عربية الإسعاف';
+VEH_NAME.fire = 'عربية المطافي';
+VEH_NAME.police = 'عربية الشرطة';
+VEH_ORDER.push('amb', 'fire', 'police');
+VEH_MESH.car = car; VEH_MESH.moto = moto; VEH_MESH.van = van; VEH_MESH.heli = heli; VEH_MESH.bike = bike;
+VEH_MESH.amb = ambV; VEH_MESH.fire = fireV; VEH_MESH.police = policeV;
+ENG_CHAR.amb = { type: 'sawtooth', base: 38, k: 4.6, filt: 300, max: 0.050 };
+ENG_CHAR.fire = { type: 'sawtooth', base: 30, k: 3.6, filt: 235, max: 0.055 };
+ENG_CHAR.police = { type: 'sawtooth', base: 52, k: 7.4, filt: 430, max: 0.048 };
+
+/* ---------------- صافرة الطوارئ ---------------- */
+const SIREN_PROF = {
+  amb: { dur: 1.5, vol: 0.055, type: 'triangle', filt: 2600, steps: [[660, 0], [880, 0.36], [660, 0.72], [880, 1.08]] },
+  fire: { dur: 1.7, vol: 0.05, type: 'sine', filt: 2200, steps: [[520, 0], [900, 0.55], [900, 0.8], [520, 1.35]] },
+  police: { dur: 1.2, vol: 0.05, type: 'square', filt: 2400, steps: [[980, 0], [1240, 0.16], [980, 0.32], [1240, 0.48], [980, 0.64], [1240, 0.8]] },
+};
+let sirenNodes = [];
+function stopSiren() {
+  sirenNodes.forEach((o) => { try { o.stop(); } catch (e) {} });
+  sirenNodes = [];
+}
+function sirenSound() {
+  if (!actx || muted) return;
+  stopSiren();
+  const prof = SIREN_PROF[activeVehicle] || SIREN_PROF.amb;
+  const t = actx.currentTime + 0.02;
+  const o = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
+  o.type = prof.type;
+  f.type = 'lowpass'; f.frequency.value = prof.filt;
+  o.frequency.setValueAtTime(prof.steps[0][0], t);
+  prof.steps.forEach(([hz, at]) => { if (at > 0) o.frequency.linearRampToValueAtTime(hz, t + at); });
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(prof.vol, t + 0.08);
+  g.gain.setValueAtTime(prof.vol, t + prof.dur - 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + prof.dur);
+  o.connect(f); f.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + prof.dur + 0.06);
+  sirenNodes.push(o);
+}
+/* كشافات الطوارئ بتلف وتضوي */
+function emgLightsTick() {
+  const vm = activeMesh();
+  const lights = vm && vm.userData && vm.userData.pulseLights;
+  if (!lights || !vm.visible) return;
+  const t = performance.now();
+  lights.forEach((m, i) => {
+    if (!m || !m.material || m.material.emissiveIntensity === undefined) return;
+    const ph = t / 180 + i * Math.PI;
+    m.material.emissiveIntensity = 0.3 + Math.max(0, Math.sin(ph)) * 2.0;
+  });
+}
+
+/* ---------------- مشاهد مهام الطوارئ ---------------- */
+function buildEmgPerson(opt) {
+  const o = opt || {};
+  const g = new THREE.Group();
+  const skin = mat(o.skin || 0xd9a97e);
+  const shirt = mat(o.shirt || 0x6f9fd8);
+  const pants = mat(o.pants || 0x33405a);
+  const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.72, 8), pants);
+  legs.position.y = 0.36; g.add(legs);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.32), shirt);
+  torso.position.y = 1.02; g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), skin);
+  head.position.y = 1.48; g.add(head);
+  if (o.cap) {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.175, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(o.cap));
+    cap.position.y = 1.51; g.add(cap);
+  }
+  if (o.bandage) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.1, 0.37), mat(0xf7f7f7));
+    b.position.y = 1.58; g.add(b);
+  }
+  const arms = [];
+  [-1, 1].forEach((s) => {
+    const piv = new THREE.Group();
+    piv.position.set(s * 0.31, 1.26, 0);
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 6), o.longSleeve ? shirt : skin);
+    a.position.y = -0.25; piv.add(a);
+    g.add(piv); arms.push(piv);
+  });
+  g.userData.arms = arms;
+  return g;
+}
+function buildFirePile() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 0.8, 12), mat(0x5a4632, { roughness: 0.95 }));
+  base.position.y = 0.4; g.add(base);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.09, 6, 14), mat(0x3d3126, { roughness: 0.95 }));
+  rim.rotation.x = Math.PI / 2; rim.position.y = 0.82; g.add(rim);
+  const flames = [];
+  const cols = [0xff7a1a, 0xffb020, 0xffe066];
+  for (let i = 0; i < 7; i++) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(0.34 + (i % 3) * 0.1, 1.1 + (i % 4) * 0.34, 7),
+      new THREE.MeshStandardMaterial({ color: cols[i % 3], emissive: cols[i % 3], emissiveIntensity: 1.7, transparent: true, opacity: 0.92 }));
+    const a = (i / 7) * Math.PI * 2;
+    m.position.set(Math.cos(a) * 0.45, 0.95 + (i % 3) * 0.16, Math.sin(a) * 0.45);
+    g.add(m); flames.push(m);
+  }
+  const smoke = [];
+  for (let i = 0; i < 4; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.6 + i * 0.1, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0x5a5a5a, transparent: true, opacity: 0.2, depthWrite: false }));
+    s.position.set((i % 2 ? 0.4 : -0.4), 2.1 + i * 0.8, (i % 3 ? -0.3 : 0.3));
+    g.add(s); smoke.push(s);
+  }
+  const light = new THREE.PointLight(0xff8a33, 2.2, 24, 2);
+  light.position.set(0, 2.0, 0); g.add(light);
+  g.userData.flames = flames;
+  g.userData.smoke = smoke;
+  g.userData.light = light;
+  return g;
+}
+const EMG = {
+  built: false,
+  patient: { at: { x: 62, z: 40 }, mesh: null, aboard: false, deliverT: null },
+  fire: { at: { x: -66.5, z: -40 }, mesh: null, out: false, outT: 0, outDone: false },
+  thief: { at: { x: 6.4, z: 36 }, from: { x: 6.4, z: 36 }, to: { x: 6.4, z: 86 }, dir: 1, mesh: null, caught: false },
+  wronged: { at: { x: 24.5, z: -14 }, mesh: null },
+  wrongdoer: { at: { x: 24.5, z: -44 }, mesh: null, bag: null },
+  justice: { phase: '', t: 0 },
+  hospital: { x: 45, z: 24 },
+  jet: null,
+};
+function emgBuild() {
+  if (EMG.built) return;
+  EMG.patient.mesh = buildEmgPerson({ shirt: 0x6f9fd8, pants: 0x33405a, bandage: true });
+  EMG.patient.mesh.position.set(EMG.patient.at.x, 0, EMG.patient.at.z);
+  EMG.patient.mesh.rotation.y = -Math.PI / 2;
+  EMG.patient.mesh.visible = false; world.add(EMG.patient.mesh);
+  EMG.fire.mesh = buildFirePile();
+  EMG.fire.mesh.position.set(EMG.fire.at.x, 0, EMG.fire.at.z);
+  EMG.fire.mesh.visible = false; world.add(EMG.fire.mesh);
+  EMG.thief.mesh = buildEmgPerson({ shirt: 0x2f3a4a, pants: 0x1f2733, cap: 0x151b24, skin: 0xc79a72 });
+  EMG.thief.mesh.position.set(EMG.thief.at.x, 0, EMG.thief.at.z);
+  EMG.thief.mesh.visible = false; world.add(EMG.thief.mesh);
+  EMG.wronged.mesh = buildEmgPerson({ shirt: 0xd9d2c4, pants: 0x4a5a6a, longSleeve: true });
+  EMG.wronged.mesh.position.set(EMG.wronged.at.x, 0, EMG.wronged.at.z);
+  EMG.wronged.mesh.rotation.y = Math.PI / 2;
+  EMG.wronged.mesh.visible = false; world.add(EMG.wronged.mesh);
+  EMG.wrongdoer.mesh = buildEmgPerson({ shirt: 0x7a4a4a, pants: 0x2a2a2a, cap: 0x2a2a2a, skin: 0xbf8f68 });
+  EMG.wrongdoer.mesh.position.set(EMG.wrongdoer.at.x, 0, EMG.wrongdoer.at.z);
+  EMG.wrongdoer.mesh.rotation.y = Math.PI;
+  EMG.wrongdoer.mesh.visible = false; world.add(EMG.wrongdoer.mesh);
+  EMG.wrongdoer.bag = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.26), mat(0x8a6a3b, { roughness: 0.8 }));
+  EMG.wrongdoer.bag.position.set(EMG.wrongdoer.at.x + 0.34, 0.85, EMG.wrongdoer.at.z);
+  EMG.wrongdoer.bag.visible = false; world.add(EMG.wrongdoer.bag);
+  EMG.built = true;
+}
+function emgJet(show) {
+  if (!EMG.jet) {
+    EMG.jet = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.24, 1, 8),
+      new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.72, depthWrite: false }));
+    EMG.jet.visible = false; world.add(EMG.jet);
+    EMG.splash = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.5, depthWrite: false }));
+    EMG.splash.visible = false; world.add(EMG.splash);
+  }
+  if (!show) { EMG.jet.visible = false; if (EMG.splash) EMG.splash.visible = false; return; }
+  const fx = Math.sin(carState.yaw), fz = Math.cos(carState.yaw);
+  const from = new THREE.Vector3(carState.pos.x + fx * 2.6, 1.9, carState.pos.z + fz * 2.6);
+  const to = new THREE.Vector3(EMG.fire.at.x, 1.1, EMG.fire.at.z);
+  const d = from.distanceTo(to);
+  if (d < 0.7) { EMG.jet.visible = false; if (EMG.splash) EMG.splash.visible = false; return; }
+  EMG.jet.visible = true;
+  EMG.jet.scale.set(1, d, 1);
+  EMG.jet.position.copy(from).add(to).multiplyScalar(0.5);
+  EMG.jet.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+  if (EMG.splash) { EMG.splash.visible = true; EMG.splash.position.set(to.x, 1.0, to.z); EMG.splash.scale.setScalar(0.85 + Math.sin(performance.now() / 90) * 0.15); }
+}
+function emgMission() {
+  const mm = activeMission();
+  if (!mm) return null;
+  return (mm.id === 'ambulance' || mm.id === 'fire' || mm.id === 'police' || mm.id === 'justice') ? mm : null;
+}
+function emgReset() {
+  EMG.patient.aboard = false;
+  EMG.patient.deliverT = null;
+  EMG.fire.out = false; EMG.fire.outT = 0; EMG.fire.outDone = false;
+  EMG.thief.caught = false;
+  EMG.thief.at.x = EMG.thief.from.x; EMG.thief.at.z = EMG.thief.from.z; EMG.thief.dir = 1;
+  EMG.justice.phase = ''; EMG.justice.t = 0;
+  if (EMG.patient.mesh) { EMG.patient.mesh.visible = false; EMG.patient.mesh.position.set(EMG.patient.at.x, 0, EMG.patient.at.z); }
+  if (EMG.fire.mesh) { EMG.fire.mesh.visible = false; }
+  if (EMG.thief.mesh) { EMG.thief.mesh.visible = false; EMG.thief.mesh.position.set(EMG.thief.at.x, 0, EMG.thief.at.z); if (EMG.thief.mesh.userData.arms) EMG.thief.mesh.userData.arms.forEach((a) => { a.rotation.set(0, 0, 0); }); }
+  if (EMG.wronged.mesh) { EMG.wronged.mesh.visible = false; if (EMG.wronged.mesh.userData.arms) EMG.wronged.mesh.userData.arms.forEach((a) => { a.rotation.set(0, 0, 0); }); }
+  if (EMG.wrongdoer.mesh) { EMG.wrongdoer.mesh.visible = false; EMG.wrongdoer.mesh.position.set(EMG.wrongdoer.at.x, 0, EMG.wrongdoer.at.z); }
+  if (EMG.wrongdoer.bag) { EMG.wrongdoer.bag.visible = false; EMG.wrongdoer.bag.position.set(EMG.wrongdoer.at.x + 0.34, 0.85, EMG.wrongdoer.at.z); }
+  emgJet(false);
+}
+function setVehicleType(v) {
+  if (!VEH_MESH[v] || v === activeVehicle) return false;
+  const old = activeMesh();
+  if (old) old.visible = false;
+  activeVehicle = v;
+  const nm = activeMesh();
+  nm.visible = true;
+  nm.position.copy(carState.pos);
+  nm.rotation.y = carState.yaw;
+  carState.speed = 0;
+  carState.alt = 0;
+  stopSiren();
+  try { syncControls(); } catch (e) {}
+  return true;
+}
+function emgEnsureVehicle(mm) {
+  const v = mm && mm.vehicle;
+  if (!v) return;
+  if (mode === 'drive') {
+    if (activeVehicle !== v) { setVehicleType(v); toast('ركبت ' + (VEH_NAME[v] || 'مركبة'), 2000); }
+  } else if (mode === 'walk') {
+    toast('المهمة دي بـ«' + (VEH_NAME[v] || 'عربية الطوارئ') + '» — اركبها من «بدّل المركبة»', 4400);
+  }
+}
+function emgStart() {
+  const mm = emgMission();
+  if (!mm) { if (EMG.built) emgReset(); return; }
+  emgBuild();
+  emgReset();
+  if (mm.id === 'ambulance') {
+    EMG.patient.mesh.visible = true;
+  } else if (mm.id === 'fire') {
+    EMG.fire.mesh.visible = true;
+  } else if (mm.id === 'police') {
+    EMG.thief.mesh.visible = true;
+  } else if (mm.id === 'justice') {
+    EMG.wronged.mesh.visible = true;
+    EMG.wrongdoer.mesh.visible = true;
+    EMG.wrongdoer.bag.visible = true;
+    EMG.justice.phase = 'go';
+  }
+  emgEnsureVehicle(mm);
+}
+/* بيتنادي من morningStepDone بعد ما الخطوة تخلص */
+function emgStepDone(st) {
+  const mm = emgMission();
+  if (!mm || !st) return;
+  if (mm.id === 'ambulance') {
+    if (!EMG.patient.aboard) {
+      EMG.patient.aboard = true;
+      if (EMG.patient.mesh) EMG.patient.mesh.visible = false;
+      toast('المريض ركب الإسعاف — وصّله المستشفى', 3200);
+    } else {
+      EMG.patient.deliverT = 0;
+      if (EMG.patient.mesh) {
+        EMG.patient.mesh.position.set(EMG.hospital.x, 0, EMG.hospital.z + 2);
+        EMG.patient.mesh.rotation.y = Math.PI;
+      }
+      toast('وصلت المريض للمستشفى — الحمد لله', 3000);
+    }
+  } else if (mm.id === 'fire') {
+    EMG.fire.out = true; EMG.fire.outT = 0; EMG.fire.outDone = false;
+    toast('المية على الحريقة — تمام', 2400);
+  } else if (mm.id === 'police') {
+    EMG.thief.caught = true;
+    toast('قبضت على الحرامي — تمام', 2400);
+  } else if (mm.id === 'justice') {
+    if (EMG.justice.phase === 'go') {
+      EMG.justice.phase = 'confront';
+      toast('المظلوم قال لك مين خد حقه — روح له', 3400);
+    } else {
+      EMG.justice.phase = 'handback';
+      EMG.justice.t = 0;
+      /* v17.48: بنجيب اللي ظلم قريب من المظلوم عشان التسليم يبان */
+      EMG.justice.handX = EMG.wronged.at.x + 0.4;
+      EMG.justice.handZ = EMG.wronged.at.z - 5.4;
+      if (EMG.wrongdoer.mesh) {
+        EMG.wrongdoer.mesh.position.set(EMG.justice.handX, 0, EMG.justice.handZ);
+        EMG.wrongdoer.mesh.rotation.y = 0;
+      }
+      if (EMG.wrongdoer.bag) EMG.wrongdoer.bag.position.set(EMG.justice.handX + 0.34, 0.85, EMG.justice.handZ);
+      toast('رجّعت الحق لصاحبه — تمام', 2600);
+    }
+  }
+}
+function emgTick(dt) {
+  if (!EMG.built) return;
+  const mm = emgMission();
+  const playing = !!mm && !!morningState().on;
+  const now = performance.now() / 1000;
+  const pm = EMG.patient.mesh;
+  if (pm) {
+    if (EMG.patient.deliverT !== null && EMG.patient.deliverT !== undefined) {
+      EMG.patient.deliverT += dt;
+      const k = Math.min(1, EMG.patient.deliverT / 2.4);
+      pm.visible = true;
+      pm.position.set(EMG.hospital.x, 0, EMG.hospital.z + 2 - k * 3.2);
+      if (k >= 1) { EMG.patient.deliverT = null; pm.visible = false; }
+    } else if (playing && mm.id === 'ambulance' && !EMG.patient.aboard) {
+      pm.visible = true;
+      const a = pm.userData.arms && pm.userData.arms[0];
+      if (a) a.rotation.z = -2.0 + Math.sin(now * 5) * 0.3;
+    } else if (!playing || EMG.patient.aboard) {
+      if (!(EMG.patient.deliverT !== null && EMG.patient.deliverT !== undefined)) pm.visible = false;
+    }
+  }
+  const fm = EMG.fire.mesh;
+  if (fm) {
+    if (EMG.fire.out) {
+      EMG.fire.outT = Math.min(1, (EMG.fire.outT || 0) + dt / 1.3);
+      const k = 1 - EMG.fire.outT;
+      fm.visible = true;
+      fm.userData.flames.forEach((f) => f.scale.set(Math.max(0.01, k), Math.max(0.01, k), Math.max(0.01, k)));
+      if (fm.userData.light) fm.userData.light.intensity = 2.4 * k;
+      fm.userData.smoke.forEach((s) => { s.material.opacity = 0.06 + 0.18 * EMG.fire.outT; s.position.y = 2.1 + EMG.fire.outT * 3.2; });
+      emgJet(EMG.fire.outT < 0.8);
+      if (EMG.fire.outT >= 1) { fm.visible = false; emgJet(false); }
+    } else if (playing && mm.id === 'fire') {
+      fm.visible = true;
+      fm.userData.flames.forEach((f, i) => {
+        const s = 0.85 + Math.sin(now * (5 + i) + i) * 0.18;
+        f.scale.set(1, s, 1);
+        f.rotation.y = now * 1.1 + i;
+      });
+      if (fm.userData.light) fm.userData.light.intensity = 2.0 + Math.sin(now * 9) * 0.5;
+      fm.userData.smoke.forEach((s, i) => {
+        const ph = (now * 0.6 + i * 0.9) % 4;
+        s.position.y = 2.0 + ph;
+        s.material.opacity = 0.2 * (1 - ph / 4);
+      });
+    } else {
+      fm.visible = false; emgJet(false);
+    }
+  }
+  const tm = EMG.thief.mesh;
+  if (tm) {
+    if (playing && mm.id === 'police' && !EMG.thief.caught) {
+      tm.visible = true;
+      const near = Math.hypot(carState.pos.x - EMG.thief.at.x, carState.pos.z - EMG.thief.at.z) < 38;
+      const sp = near ? 5.6 : 3.6;
+      EMG.thief.at.z += EMG.thief.dir * sp * dt;
+      if (EMG.thief.at.z > EMG.thief.to.z) { EMG.thief.at.z = EMG.thief.to.z; EMG.thief.dir = -1; }
+      else if (EMG.thief.at.z < EMG.thief.from.z) { EMG.thief.at.z = EMG.thief.from.z; EMG.thief.dir = 1; }
+      tm.position.set(EMG.thief.at.x, Math.abs(Math.sin(now * 7)) * 0.08, EMG.thief.at.z);
+      tm.rotation.y = EMG.thief.dir > 0 ? 0 : Math.PI;
+      const arms = tm.userData.arms || [];
+      if (arms[0]) arms[0].rotation.x = Math.sin(now * 7) * 0.9;
+      if (arms[1]) arms[1].rotation.x = -Math.sin(now * 7) * 0.9;
+      navPoint = { x: EMG.thief.at.x, z: EMG.thief.at.z, label: 'الحرامي' };
+      MM.key = '';
+    } else if (EMG.thief.caught) {
+      tm.visible = true;
+      const arms = tm.userData.arms || [];
+      if (arms[0]) arms[0].rotation.z = 2.1;
+      if (arms[1]) arms[1].rotation.z = -2.1;
+    } else {
+      tm.visible = false;
+    }
+  }
+  const wm = EMG.wronged.mesh, dm = EMG.wrongdoer.mesh;
+  if (wm && dm) {
+    if (EMG.justice.phase === 'handback' && EMG.justice.t < 4.2) {
+      /* التسليم بيكمّل حتى بعد ما المهمة تخلص (المهمة بتخلص في نفس اللحظة) */
+      wm.visible = true; dm.visible = true;
+      if (EMG.wrongdoer.bag) EMG.wrongdoer.bag.visible = true;
+      const wa = wm.userData.arms || [];
+      if (wa[0]) wa[0].rotation.z = -0.3;
+      EMG.justice.t = (EMG.justice.t || 0) + dt;
+      const k = Math.min(1, EMG.justice.t / 1.6);
+      const bag = EMG.wrongdoer.bag;
+      const hx = (EMG.justice.handX !== undefined) ? EMG.justice.handX : EMG.wrongdoer.at.x;
+      const hz = (EMG.justice.handZ !== undefined) ? EMG.justice.handZ : EMG.wrongdoer.at.z;
+      if (bag) {
+        bag.position.set(
+          hx + (EMG.wronged.at.x - hx) * k + 0.34 * (1 - k),
+          0.85 + Math.sin(k * Math.PI) * 0.35,
+          hz + (EMG.wronged.at.z - hz) * k
+        );
+      }
+      if (EMG.justice.t > 2.2) {
+        const away = Math.min(1, (EMG.justice.t - 2.2) / 1.6);
+        dm.position.set(hx, 0, hz - away * 7);
+        const da = dm.userData.arms || [];
+        if (da[0]) da[0].rotation.z = 1.5; if (da[1]) da[1].rotation.z = -1.5;
+      }
+      if (EMG.justice.t > 3.4) { dm.visible = false; if (bag) bag.visible = false; }
+    } else if (playing && mm.id === 'justice') {
+      wm.visible = true; dm.visible = true;
+      if (EMG.wrongdoer.bag) EMG.wrongdoer.bag.visible = true;
+      const wa = wm.userData.arms || [];
+      if (wa[0]) wa[0].rotation.z = EMG.justice.phase === 'go' ? -0.9 + Math.sin(now * 4) * 0.2 : -0.3;
+      if (EMG.justice.phase === 'handback') {
+        EMG.justice.t = (EMG.justice.t || 0) + dt;
+        const k = Math.min(1, EMG.justice.t / 1.6);
+        const bag = EMG.wrongdoer.bag;
+        if (bag) {
+          bag.position.set(
+            EMG.wrongdoer.at.x + (EMG.wronged.at.x - EMG.wrongdoer.at.x) * k + 0.34 * (1 - k),
+            0.85 + Math.sin(k * Math.PI) * 0.35,
+            EMG.wrongdoer.at.z + (EMG.wronged.at.z - EMG.wrongdoer.at.z) * k
+          );
+        }
+        if (EMG.justice.t > 2.2) {
+          const away = Math.min(1, (EMG.justice.t - 2.2) / 1.6);
+          dm.position.set(EMG.wrongdoer.at.x, 0, EMG.wrongdoer.at.z - away * 7);
+          const da = dm.userData.arms || [];
+          if (da[0]) da[0].rotation.z = 1.5; if (da[1]) da[1].rotation.z = -1.5;
+        }
+        if (EMG.justice.t > 3.4) { dm.visible = false; if (bag) bag.visible = false; }
+      }
+    } else if (!playing) {
+      wm.visible = false; dm.visible = false;
+      if (EMG.wrongdoer.bag) EMG.wrongdoer.bag.visible = false;
+    }
+  }
+}
+/* نقاط الأماكن بتاعة المهام دي (العلامة والسهم بيستخدموها) */
+PLACE_PTS['emg:patient'] = { where: 'المريض', room: false, get x() { return EMG.patient.at.x; }, get z() { return EMG.patient.at.z; } };
+PLACE_PTS['emg:hospital'] = { where: 'المستشفى', room: false, get x() { return EMG.hospital.x; }, get z() { return EMG.hospital.z; } };
+PLACE_PTS['emg:fire'] = { where: 'الحريقة', room: false, get x() { return EMG.fire.at.x; }, get z() { return EMG.fire.at.z; } };
+PLACE_PTS['emg:thief'] = { where: 'الحرامي', room: false, get x() { return EMG.thief.at.x; }, get z() { return EMG.thief.at.z; } };
+PLACE_PTS['emg:wronged'] = { where: 'المظلوم', room: false, get x() { return EMG.wronged.at.x; }, get z() { return EMG.wronged.at.z; } };
+PLACE_PTS['emg:wrongdoer'] = { where: 'اللي ظلمه', room: false, get x() { return EMG.wrongdoer.at.x; }, get z() { return EMG.wrongdoer.at.z; } };
+
 
 /* ---------- القطة ---------- */
 function buildCat() {
@@ -11299,12 +12025,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.47', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.48', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.47', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.48', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -11423,7 +12149,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.47');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.48');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
