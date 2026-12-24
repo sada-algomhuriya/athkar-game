@@ -6,7 +6,7 @@
 <title>سلام سيتي</title>
 <meta name="description" content="سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح: سوّق في المدينة، اجمع النجوم، واتعلم دعاء الركوب ودعاء لبس الجديد ودعاء الخروج من البيت بالكتابة والصوت، مع مواقيت الصلاة وطور تحدّي الأذكار.">
 <meta name="theme-color" content="#0d1f38">
-<link rel="manifest" href="manifest.json?v=17.59">
+<link rel="manifest" href="manifest.json?v=17.60">
 <link rel="apple-touch-icon" href="icon-192.png?v=17.17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سلام سيتي">
@@ -255,6 +255,9 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
 /* ---------- toast ---------- */
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 152px);transform:translate(-50%,0);
 #toast.underCard{z-index:88 !important;top:calc(env(safe-area-inset-top,0px) + 8px) !important}
+/* v17.60: على أي شاشة كاملة (تحدي/نتيجة/سفر/بداية) التوست ينزل تحت بدل ما يغطي النص */
+#toast.underScreen{top:auto !important;bottom:calc(env(safe-area-inset-bottom,0px) + 104px) !important;z-index:70 !important}
+@media (max-width:400px){ #missionPill .lbl{display:none} }
   transition:opacity .25s;
   background:rgba(10,14,24,.92);border:1px solid rgba(201,162,39,.6);color:#f7e9b8;
   padding:10px 18px;border-radius:14px;font-size:16px;font-weight:700;opacity:0;
@@ -697,6 +700,20 @@ body.zoneOn #litterBtn,body.zoneOn #placeBar,body.zoneOn #goalBar,body.zoneOn #g
 #lmCard .lmClose{margin-top:8px;pointer-events:auto;background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02;
   border:none;border-radius:999px;padding:8px 18px;font-family:inherit;font-size:14px;font-weight:900}
 
+/* v17.60: مشهد الطريق — عربية ماشية وطريق بعلامات */
+.rRoad,.rCar{display:none}
+.rTravel.road .rRoad{display:block;position:absolute;left:0;right:0;bottom:0;height:44px;background:linear-gradient(180deg,#565c65,#2b2f35)}
+.rTravel.road .rRoad:before{content:'';position:absolute;left:0;right:0;top:20px;height:4px;
+  background:repeating-linear-gradient(90deg,#ffd75e 0 26px,transparent 26px 54px);animation:rRoadLine .45s linear infinite}
+@keyframes rRoadLine{from{background-position:0 0}to{background-position:-54px 0}}
+.rTravel.road .rCar{display:block;position:absolute;bottom:24px;right:-80px;width:66px;height:26px;border-radius:9px 13px 4px 4px;
+  background:linear-gradient(180deg,#ef6a52,#b03526);box-shadow:0 5px 10px rgba(0,0,0,.4);animation:rCar 3.6s linear infinite}
+.rTravel.road .rCar:before{content:'';position:absolute;left:8px;right:8px;top:5px;height:11px;border-radius:3px;background:#cfe6ff;opacity:.9}
+.rTravel.road .rCar:after{content:'';position:absolute;left:10px;right:10px;bottom:-5px;height:6px;border-radius:50%;
+  background:radial-gradient(circle at 8px 50%,#171c22 0 3px,transparent 4px),radial-gradient(circle at calc(100% - 8px) 50%,#171c22 0 3px,transparent 4px)}
+@keyframes rCar{0%{right:-80px}100%{right:calc(100% + 10px)}}
+.rTravel.road .rTrack,.rTravel.road .rTrain{display:none !important}
+.rTravel.road .rScenery{background:none;animation:none}
 </style>
 <script>
 /* v17.17: تسجيل الـservice worker عشان اللعبة تشتغل أوفلاين وتتثبت على الشاشة */
@@ -1126,6 +1143,6 @@ if ('serviceWorker' in navigator) {
 <div id="fade" data-hud="ignore"></div>
 <div id="rotate" data-hud="ignore">لفّ الموبايل بالعرض عشان تلعب أحسن</div>
 
-<script type="module" src="game.js?v=17.59"></script>
+<script type="module" src="game.js?v=17.60"></script>
 </body>
 </html>

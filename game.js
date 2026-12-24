@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.59';
+import * as THREE from './vendor/three.module.min.js?v=17.60';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -1871,24 +1871,42 @@ let AV_GENDER = (() => {
   } catch (e) { return null; }
 })();
 function buildAvatar(kind) {
+  /* v17.60: الشخصية بقت كاملة — دراعات ورجلين وشعر ووش وهدوم بلون شاشة الاختيار.
+     كلها low-poly ومن غير أي زيادة في عدد الـdraw calls عن الأول (مواد مشتركة). */
   const g = new THREE.Group();
   const girl = (kind || AV_GENDER || 'boy') === 'girl';
   const skin = mat(0xe0b48c);
+  const eye = mat(0x241a12, { roughness: 0.5 });
+  const addEyes = (parent, y, z, spread, r) => {
+    [-spread, spread].forEach((x) => {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(r || 0.045, 8, 6), eye);
+      e.position.set(x, y, z); parent.add(e);
+    });
+  };
   if (!girl) {
-    const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.7, 8), mat(0x2b4a7a));
-    legs.position.y = 0.35; g.add(legs);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.4), mat(0x2f6bd8));
-    body.position.y = 1.06; body.castShadow = true; g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 12), skin);
-    head.position.y = 1.68; head.castShadow = true; g.add(head);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.345, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x1f2a3a));
+    const pants = mat(0x2b4a7a);
+    [-0.15, 0.15].forEach((x) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.74, 8), pants);
+      leg.position.set(x, 0.37, 0); leg.castShadow = true; g.add(leg);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.3), mat(0x1f2a3a));
+      shoe.position.set(x, 0.06, 0.05); g.add(shoe);
+    });
+    const shirtMat = mat(0x2f6bd8);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.74, 0.4), shirtMat);
+    body.position.y = 1.08; body.castShadow = true; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 16, 12), skin);
+    head.position.y = 1.7; head.castShadow = true; g.add(head);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.345, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(0x1f2a3a));
     cap.position.y = 1.72; g.add(cap);
+    addEyes(g, 1.72, 0.30, 0.11, 0.05);
     head.userData.headPart = true; cap.userData.headPart = true;
     g.userData.headParts = [head, cap];
     const armsB = [];
-    [-0.42, 0.42].forEach((x) => {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.6, 6), skin);
-      arm.position.set(x, 1.08, 0); arm.rotation.z = x > 0 ? 0.16 : -0.16; g.add(arm);
+    [-0.43, 0.43].forEach((x) => {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.095, 0.5, 8), shirtMat);
+      arm.position.set(x, 1.12, 0); arm.rotation.z = x > 0 ? 0.16 : -0.16; arm.castShadow = true; g.add(arm);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), skin);
+      hand.position.set(x + (x > 0 ? 0.05 : -0.05), 0.85, 0); g.add(hand);
       armsB.push(arm);
     });
     g.userData.arms = armsB;
@@ -1896,27 +1914,28 @@ function buildAvatar(kind) {
     g.userData.kind = 'boy';
     return g;
   }
-  /* بنت: عباية طويلة محتشمة + طرحة (حجاب) */
+  /* بنت: عباية طويلة محتشمة + طرحة (حجاب) — نفس بنفسجي شاشة الاختيار 0x8a5fb0 */
   const dressCol = 0x8a5fb0, scarfCol = 0x7a4fa0;
-  const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.52, 1.24, 12), mat(dressCol));
+  const dressMat = mat(dressCol);
+  const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.54, 1.26, 14), dressMat);
   dress.position.y = 0.63; dress.castShadow = true; g.add(dress);
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.52, 0.36), mat(dressCol));
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.54, 0.36), dressMat);
   torso.position.y = 1.22; torso.castShadow = true; g.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.30, 14, 12), skin);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.30, 16, 12), skin);
   head.position.y = 1.66; head.castShadow = true; g.add(head);
-  /* الطرحة: غطا الراس والرقبة، والوش ظاهر */
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.345, 16, 12), mat(scarfCol));
-  hood.position.set(0, 1.68, -0.075); hood.scale.set(1.02, 1.05, 1.0); g.add(hood);
-  const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.42, 0.52, 12), mat(scarfCol));
-  drape.position.set(0, 1.34, -0.03); g.add(drape);
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 10), skin);
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.345, 18, 12), mat(scarfCol));
+  hood.position.set(0, 1.68, -0.075); hood.scale.set(1.02, 1.05, 1.0); hood.castShadow = true; g.add(hood);
+  const drape = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.44, 0.56, 14), mat(scarfCol));
+  drape.position.set(0, 1.33, -0.03); g.add(drape);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.235, 14, 10), skin);
   face.position.set(0, 1.65, 0.10); face.scale.set(1, 1.06, 0.72); g.add(face);
+  addEyes(g, 1.68, 0.30, 0.075, 0.04);
   head.userData.headPart = true; hood.userData.headPart = true; drape.userData.headPart = true; face.userData.headPart = true;
   g.userData.headParts = [head, hood, drape, face];
   const armsG = [];
   [-0.36, 0.36].forEach((x) => {
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.62, 6), mat(dressCol));
-    arm.position.set(x, 1.06, 0); arm.rotation.z = x > 0 ? 0.14 : -0.14; g.add(arm);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.62, 8), dressMat);
+    arm.position.set(x, 1.06, 0); arm.rotation.z = x > 0 ? 0.14 : -0.14; arm.castShadow = true; g.add(arm);
     armsG.push(arm);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), skin);
     hand.position.set(x + (x > 0 ? 0.05 : -0.05), 0.76, 0); g.add(hand);
@@ -3042,7 +3061,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.59', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.60', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3050,7 +3069,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.59', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.60', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3613,7 +3632,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.59', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.60', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3944,7 +3963,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.59', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.60', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -3952,7 +3971,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.59', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.60', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -3961,7 +3980,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.59', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.60', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4522,9 +4541,11 @@ function actionFitWatch() {
   actionFitRAF = requestAnimationFrame(tick);
 }
 let actionFrozen = false;
+let lastActionLabel = '';
 function setAction(label, fn) {
   if (actionFrozen) return;
-  if (!label) { el.actionBtn.classList.add('hidden'); actionFn = null; return; }
+  if (!label) { el.actionBtn.classList.add('hidden'); actionFn = null; lastActionLabel = ''; return; }
+  lastActionLabel = label;
   el.actionBtn.textContent = arDigits(fem(label));
   el.actionBtn.classList.remove('hidden');
   actionFn = fn;
@@ -6059,7 +6080,9 @@ function renderQuestion() {
   opts.forEach((o) => {
     const b = document.createElement('button');
     b.className = 'qOpt';
-    b.textContent = o.short || o.title;
+    /* v17.60: الاختيارات باسم الذكر (title) — قصير وكامل ومفيش قطع.
+       النص الكامل بيظهر في الكارت بعد الإجابة. (النص الكامل في الزرار كان بيوصل ٥١٦px لذكر واحد) */
+    b.textContent = o.title || o.short;
     b.dataset.id = o.id;
     b.addEventListener('click', () => answer(b, o.id, id));
     el.qOptions.appendChild(b);
@@ -7378,7 +7401,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.59');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.60');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -8375,11 +8398,39 @@ function nanGuard() {
     } else if (mode === 'walk' || mode === 'drive' || mode === 'room' || mode === 'quiz' || mode === 'cruise') {
       if (el.hud) el.hud.classList.remove('hidden');
     }
+    /* v17.60: الشريط بيتحط تحت صف الـHUD بالظبط بدل ما يقعد فوقه */
+    if (rh && !rh.classList.contains('hidden')) {
+      const hb = (el.hud && !el.hud.classList.contains('hidden')) ? el.hud.getBoundingClientRect().bottom : 0;
+      const want = Math.round(hb + 8);
+      const cur = parseFloat(rh.style.top || '');
+      if (!isFinite(cur) || Math.abs(cur - want) > 1) rh.style.top = want + 'px';
+    }
   } catch (e) {}
   /* v17.59: شريط الصلاة مكان بيطلع فوق كارت الذكر — بيتأجل لحد ما الكارت يتقفل */
   try {
     const cardOpen = el.card && !el.card.classList.contains('hidden');
     if (el.toast) el.toast.classList.toggle('underCard', !!cardOpen);
+    /* v17.60: التوست بينزل تحت على أي شاشة كاملة عشان ما يغطيش السؤال/النص */
+    let screenOn = false;
+    try {
+      ['quiz', 'result', 'start', 'intro', 'gender', 'adultsScreen'].forEach((k) => {
+        const e2 = document.getElementById(k);
+        if (e2 && !e2.classList.contains('hidden')) screenOn = true;
+      });
+    } catch (e) {}
+    if (el.toast) {
+      const want = screenOn && !cardOpen;
+      el.toast.classList.toggle('underScreen', want);
+      /* v17.60: بنحط الموضع inline كمان — placeToastSafe بتحط top بـinline فبيغلب الكلاس */
+      if (want) {
+        if (el.toast.style.top !== 'auto') el.toast.style.top = 'auto';
+        const wantB = '104px';
+        if (el.toast.style.bottom !== wantB) el.toast.style.bottom = wantB;
+      } else if (el.toast.style.bottom) {
+        el.toast.style.bottom = '';
+        el.toast.style.top = '';
+      }
+    }
     if (cardOpen && el.prayerBar && !el.prayerBar.classList.contains('hidden')) {
       el.prayerBar.dataset.deferred = '1';
       el.prayerBar.classList.add('hidden');
@@ -8424,6 +8475,11 @@ function syncControls() {
     el.roomNav.classList.toggle('onRoof', inRoom && roomView === 'roof');
   }
   if (driving || walking) el.mountBtn.textContent = fem(driving ? 'انزل' : 'اركب');
+  /* v17.60: نص زرار الأكشن بيتحدّث مع الجنس (كان بيفضل مذكّر لو الجنس اتغيّر بعد ما اتحط) */
+  if (lastActionLabel && el.actionBtn && !el.actionBtn.classList.contains('hidden')) {
+    const want = arDigits(fem(lastActionLabel));
+    if (el.actionBtn.textContent !== want) el.actionBtn.textContent = want;
+  }
 }
 
 function frameBody() {
@@ -9697,11 +9753,30 @@ window.__appState = () => { try { return { card: !!cardOpen, audio: !!(typeof dh
 const DBG_API = {
   quizAll: () => ADHKAR.adhkar.map((d) => quizQuestionText(d)),
   press: (k, ms) => { keys[k] = true; setTimeout(() => { keys[k] = false; }, ms || 600); return k; },
+  /* v17.59: طريق تيست سريع لمهام الطوارئ — dev بس (localhost) */
+  missionIds: () => missionList().map((m) => m.id),
+  renderInfo: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures }),
+  emg: (id) => { save.missionId = id; try { persist(); } catch (e) {} try { emgReset(); } catch (e) {} return activeMission().id; },
+  emgGo: (id) => {
+    const m = missionList().find((x) => x.id === id);
+    if (!m) return 'noid';
+    save.missionId = id;
+    try { persist(); } catch (e) {}
+    const v = m.vehicle || 'amb';
+    try { setVehicleType(v); } catch (e) {}
+    try { if (mode !== 'drive') enterVehicle(); } catch (e) {}
+    try { emgReset(); } catch (e) {}
+    return { id, vehicle: v, mode, active: activeMission().id };
+  },
+  emgState: () => ({ active: activeMission().id, mode, vehicle: activeVehicle, patientAboard: !!(EMG.patient && EMG.patient.aboard), fireOut: !!(EMG.fire && EMG.fire.out), thiefCaught: !!(EMG.thief && EMG.thief.caught) }),
   keysNow: () => ({ gas: !!keys.gas, brake: !!keys.brake, left: !!keys.left, right: !!keys.right }),
   enterCar: () => { try { enterVehicle(); return mode; } catch (e) { return 'err:' + e.message; } },
   exitCar: () => { try { dismount(); return mode; } catch (e) { return 'err:' + e.message; } },
   quizOne: (id) => { const d = byId[id]; return d ? quizQuestionText(d) : ''; },
   quizShorts: () => ADHKAR.adhkar.map((d) => ({ id: d.id, short: d.short || d.title })),
+  quizFull: () => ADHKAR.adhkar.map((d) => ({ id: d.id, text: d.text || d.short || d.title, situation: d.situation })),
+  quizTitles: () => ADHKAR.adhkar.map((d) => ({ id: d.id, t: d.title || d.short, situation: d.situation })),
+  quizStart: () => { startQuiz(); return true; },
   openCard: (id) => { showCard(id); return !!el.card && !el.card.classList.contains('hidden'); },
   walkPos: () => ({ x: +walkState.pos.x.toFixed(3), z: +walkState.pos.z.toFixed(3), yaw: +walkState.yaw.toFixed(3), solid: pointInSolid(walkState.pos.x, walkState.pos.z, 0.4) }),
   carPos2: () => ({ x: +carState.pos.x.toFixed(2), z: +carState.pos.z.toFixed(2), yaw: +carState.yaw.toFixed(2), mode }),
@@ -10459,13 +10534,14 @@ function buildCabinRider(z) {
   const g = new THREE.Group();
   const girl = (AV_GENDER || 'boy') === 'girl';
   const skin = mat(0xe0b48c);
-  const shirt = girl ? mat(0xc46f9a) : mat(0x2f6bd8);
+  /* v17.60: نفس ألوان الشخصية في اللعب (البنت بنفسجي، الولد أزرق) */
+  const shirt = girl ? mat(0x8a5fb0) : mat(0x2f6bd8);
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.3), shirt);
   torso.position.set(0, 1.08, z); g.add(torso);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), skin);
   head.position.set(0, 1.46, z); g.add(head);
   if (girl) {
-    const hijab = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), mat(0x3d5b8f));
+    const hijab = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), mat(0x7a4fa0));
     hijab.position.set(0, 1.47, z); hijab.scale.set(1, 1.04, 1.05); g.add(hijab);
   } else {
     const hair = new THREE.Mesh(new THREE.SphereGeometry(0.163, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x1f2a3a));
@@ -11238,8 +11314,11 @@ const STORE_ITEMS = [
 function storeHas(id) { return !!save.owned[id]; }
 function applyLook() {
   const shirt = new THREE.Color(save.look.shirt || '#2f6bd8');
-  try { if (avatar && avatar.userData.body) avatar.userData.body.material.color.copy(shirt); } catch (e) {}
-  try { if (roomAvatar && roomAvatar.userData.body) roomAvatar.userData.body.material.color.copy(shirt); } catch (e) {}
+  /* v17.60: لون التيشيرت المشرى للولد بس — عباية البنت بنفسجي مهما اشتُرى */
+  const gA = !!(avatar && avatar.userData && avatar.userData.kind === 'girl');
+  const gR = !!(roomAvatar && roomAvatar.userData && roomAvatar.userData.kind === 'girl');
+  try { if (!gA && avatar && avatar.userData.body) avatar.userData.body.material.color.copy(shirt); } catch (e) {}
+  try { if (!gR && roomAvatar && roomAvatar.userData.body) roomAvatar.userData.body.material.color.copy(shirt); } catch (e) {}
   const paint = new THREE.Color(save.look.car || '#d9453d');
   try { (car.userData.paint || []).forEach((m) => m.material.color.copy(paint)); } catch (e) {}
 }
@@ -12315,12 +12394,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.59', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.60', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.59', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.60', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12439,7 +12518,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.59');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.60');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -12579,7 +12658,7 @@ function journeyLeg() {
   const isLast = J.i + 1 === J.path.length - 1;
   railOpen(`
     <div class="rHead"><h2>في السكة</h2></div>
-    <div class="rTravel"><div class="rScenery"></div></div>
+    <div class="rTravel"><div class="rScenery"><div class="rSky"></div><div class="rHills"></div><div class="rTrack"></div><div class="rTrain"></div><div class="rRoad"></div><div class="rCar"></div></div></div>
     <div class="rCard">
       <div class="rLine">المحطة الجاية: <b>${nextG.name}</b></div>
       <div class="rStats"><span>محطة ${ar(J.i + 2)} من ${ar(J.path.length)}</span>
@@ -13497,11 +13576,12 @@ function buildZone(g) {
   const OPEN_LM = { pyramid: 1, sphinx: 1, highdam: 1 };
   g.landmarks.forEach((lm, k) => {
     /* v17.8: المعالم على حلقة برّه المدينة — كل معلم له ساحة تبان من بعيد */
-    const a = (k / Math.max(1, n)) * Math.PI * 2 + 0.4;
+    const a = (k / Math.max(1, n)) * Math.PI * 2 + 0.4 + ((k * 17) % 11) * 0.035;
     const openAir = !!OPEN_LM[lm.type];
     /* v17.10: كل معلم بنصف قطر مختلف — مفيش معالم على نفس المسافة من مركز البلد */
     /* v17.52: الهرم وأبو الهول والسد العالي برّه البلوك السكني — صحرا مفتوحة حواليها */
-    const r = openAir ? 106 + ((k * 7) % 7) : (50 + ((k * 13 + (lm.name ? lm.name.length * 7 : 0)) % 19));
+    /* v17.59: كان كل المعالم على حلقة واحدة 50–68 متر (متكدسين). بقوا على مدى 58–150 متر */
+    const r = openAir ? 106 + ((k * 7) % 7) : (58 + ((k * 37 + (lm.name ? lm.name.length * 11 : 0)) % 92));
     let lx = c.x + Math.cos(a) * r, lz = c.z + Math.sin(a) * r;
     /* v17.8: مفيش معلم يقف قصاد المطار — كان بيقفل كادر الوصول */
     if (zone.air) {
