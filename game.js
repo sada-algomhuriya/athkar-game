@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.71';
+import * as THREE from './vendor/three.module.min.js?v=17.72';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -1189,6 +1189,28 @@ function openStation() {
   box(solidParts, 0x2f6bd8, STATION.x + 6.6, 2.4, STATION.z - 4.6, 0.35, 4.8, 0.35);
   box(solidParts, 0xf2d472, STATION.x, 5, STATION.z - 4.6, 13.6, 1.6, 0.4);
   box(glowParts, 0x0a1a33, STATION.x, 5, STATION.z - 4.35, 12.4, 1.1, 0.1);
+  /* v17.72: لافتة المحطة كانت لوح دهبي ١٣٫٦×١٫٦ من غير أي كتابة، واللوح الغامق
+     اللي وراها مش باين من ناحية الشارع — فمن ناحية البيت كانت بتبان مستطيل
+     زيتوني/رملي مسطّح بعرض الشارع كله (ده اللي الناشر شافه). بقت مكتوب عليها
+     «محطة البنزين» من الناحيتين. */
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 96;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const paint = () => {
+    const q = cv.getContext('2d');
+    q.fillStyle = '#f2d472'; q.fillRect(0, 0, 1024, 96);
+    q.fillStyle = '#0a1a33'; q.fillRect(0, 0, 1024, 7); q.fillRect(0, 89, 1024, 7);
+    q.fillStyle = '#0a1a33'; q.textAlign = 'center'; q.textBaseline = 'middle';
+    q.font = 'bold 50px CairoLocal, Cairo, sans-serif';
+    q.fillText('محطة البنزين', 512, 50);
+    tex.needsUpdate = true;
+  };
+  paint();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+  const sMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+  const sFront = new THREE.Mesh(new THREE.PlaneGeometry(12.4, 1.1), sMat);
+  sFront.position.set(STATION.x, 5, STATION.z - 4.83); sFront.rotation.y = Math.PI; world.add(sFront);
+  const sBack = new THREE.Mesh(new THREE.PlaneGeometry(12.4, 1.1), sMat);
+  sBack.position.set(STATION.x, 5, STATION.z - 4.29); world.add(sBack);
 })();
 const homeRing = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.14, 8, 26),
   new THREE.MeshStandardMaterial({ color: 0xf2d472, emissive: 0xc9a227, emissiveIntensity: 0.9 }));
@@ -1886,7 +1908,7 @@ function buildAvatar(kind) {
     });
   };
   if (!girl) {
-    /* v17.71: الراجل — جلابية بيضا وطاقية وشنب، أكبر شوية من الولد */
+    /* v17.72: الراجل — جلابية بيضا وطاقية وشنب، أكبر شوية من الولد */
     const pants = mat(adult ? 0x2a3550 : 0x2b4a7a);
     [-0.15, 0.15].forEach((x) => {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.74, 8), pants);
@@ -1927,7 +1949,7 @@ function buildAvatar(kind) {
     return g;
   }
   /* بنت: عباية طويلة محتشمة + طرحة (حجاب) — نفس بنفسجي شاشة الاختيار 0x8a5fb0 */
-  /* v17.71: الست — نفس العباية المحتشمة لكن بلون أغمق وأطول شوية */
+  /* v17.72: الست — نفس العباية المحتشمة لكن بلون أغمق وأطول شوية */
   const dressCol = adult ? 0x5b3f7d : 0x8a5fb0, scarfCol = adult ? 0x4a3266 : 0x7a4fa0;
   const dressMat = mat(dressCol);
   const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.54, 1.26, 14), dressMat);
@@ -1960,7 +1982,7 @@ function buildAvatar(kind) {
   if (adult) return adultWrap(g, kind0);
   return g;
 }
-/* v17.71: الكبار أطول شوية من الأولاد — بنلفّ الجسم في جروب مقياسه ١٫١٦
+/* v17.72: الكبار أطول شوية من الأولاد — بنلفّ الجسم في جروب مقياسه ١٫١٦
    وبنشارك نفس الـuserData عشان كل الكود اللي بيقرأ body/arms يفضل شغال */
 function adultWrap(inner, kind0) {
   const wrap = new THREE.Group();
@@ -2635,7 +2657,7 @@ function makeMission(kind, stage, r) {
     const n = 1 + Math.floor(r() * 3);
     return { type: 'quiz', need: n, title: missionTitle.quiz(n) };
   }
-  /* v17.71: مهمة طوارئ واحدة على الأقل في كل مرحلة — الإسعاف/المطافي/الشرطة */
+  /* v17.72: مهمة طوارئ واحدة على الأقل في كل مرحلة — الإسعاف/المطافي/الشرطة */
   if (kind === 'emg') return { type: 'emg', need: 1, title: 'خلّص مهمة طوارئ — إسعاف أو مطافي أو شرطة' };
   if (kind === 'roof') return { type: 'roof', title: 'اطلع السطح واتفرج على المدينة' };
   if (kind === 'kitchen') return { type: 'kitchen', title: 'اتعشى مع العيلة في المطبخ' };
@@ -3088,7 +3110,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.71', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.72', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3096,7 +3118,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.71', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.72', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3407,7 +3429,7 @@ function morningFinish() {
   m.flashTotal = missionSteps().length;
   m.flashUntil = performance.now() + 3000;
   m.on = false;
-  /* v17.71: نجمة «مهمة الصبح» للمهمة العادية بس — مهمة الطوارئ بتحسب في تقدم
+  /* v17.72: نجمة «مهمة الصبح» للمهمة العادية بس — مهمة الطوارئ بتحسب في تقدم
      المرحلة بدل ما تدي نجمة صبح تانية لنفس السبب */
   if (!emgDone) m.stars = (m.stars || 0) + 1;
   m.step = 0;
@@ -3567,7 +3589,7 @@ let dayNum = (save && typeof save.dayNum === 'number') ? save.dayNum : 0;
 const GENDERS = ['boy', 'girl', 'man', 'woman'];
 const GENDER_AR = { boy: 'ولد', girl: 'بنت', man: 'راجل', woman: 'ست' };
 let gender = (save && GENDERS.indexOf(save.gender) >= 0) ? save.gender : null;
-/* v17.71: الست بتحسب بنت في كل النصوص المؤنثة والحركة والتحدي */
+/* v17.72: الست بتحسب بنت في كل النصوص المؤنثة والحركة والتحدي */
 const isGirl = () => gender === 'girl' || gender === 'woman';
 const isAdult = () => gender === 'man' || gender === 'woman';
 const t = (m, f) => (isGirl() ? f : m);
@@ -3669,7 +3691,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.71', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.72', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -4006,7 +4028,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.71', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.72', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -4014,7 +4036,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.71', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.72', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -4023,7 +4045,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.71', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.72', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4519,7 +4541,7 @@ function toastWatchStart() {
 window.addEventListener('resize', () => { try { placeToastSafe(); } catch (e) {} });
 window.addEventListener('orientationchange', () => { try { placeToastSafe(); } catch (e) {} });
 let lastToastAt = 0;
-/* v17.71: على الشاشات الكاملة التوست بيتحط في أكبر فراغ فاضي —
+/* v17.72: على الشاشات الكاملة التوست بيتحط في أكبر فراغ فاضي —
    مش فوق نص ومش فوق زرار (الناشر قاس تداخل ١٩٨٨px² مع «تحدّي الوقت»). */
 function placeToastSmart() {
   const t = el.toast;
@@ -4780,7 +4802,7 @@ el.prayerLater.addEventListener('click', () => {
   document.body.classList.remove('prayerOn');
   if (prayerDue) {
     toast('تمام — هفكّرك تاني قبل ما الوقت يخلص', 2000);
-    /* v17.71: النداء كان من غير عدد التذكيرات فالدالة كانت ترجع فورًا —
+    /* v17.72: النداء كان من غير عدد التذكيرات فالدالة كانت ترجع فورًا —
        يعني «بعدين» مكانش بيفكّر خالص رغم كلام التوست */
     schedulePrayerRemind(35000, 1);
   }
@@ -4864,7 +4886,7 @@ el.introStart.addEventListener('click', () => {
 el.introBack.addEventListener('click', () => goMenu());
 if (el.playNow) el.playNow.addEventListener('click', () => {
   initAudio(); beep(700, 0.1, 'triangle', 0.11);
-  /* v17.71: حدث «يلا نلعب» في عدّاد الزوار — الجارد إلزامي لأن السكربت async
+  /* v17.72: حدث «يلا نلعب» في عدّاد الزوار — الجارد إلزامي لأن السكربت async
      وممكن يكون لسه ما اتحمّلش أو محجوب بمانع إعلانات */
   try {
     if (window.goatcounter && window.goatcounter.count) {
@@ -5193,7 +5215,7 @@ function startFree() {
     setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle);
     toast('دوس «اركب» واقرأ دعاء الركوب', 2400);
   }
-  /* v17.71: مهمة الطوارئ كانت بتتحفظ وهي شغالة، وبعد الـreload الشريط يفضل
+  /* v17.72: مهمة الطوارئ كانت بتتحفظ وهي شغالة، وبعد الـreload الشريط يفضل
      يقول «اركب عربية الإسعاف» ومفيش عربية تظهر. بنستأنفها هنا. */
   try { if (morningOn()) { emgStart(); morningHud(); } } catch (e) { console.warn('emg resume', e && e.message); }
 }
@@ -5549,7 +5571,7 @@ function updateAccident(dt) {
   } else if (accident.phase === 'hospital') {
     if (accident.t > 2.6) {
       const sp = nearestSafeSpot(carState.pos.x, carState.pos.z);
-      /* v17.71: العربية كانت بترجع على نقطة مش فاضية فتفضل واقفة مكان الحادثة.
+      /* v17.72: العربية كانت بترجع على نقطة مش فاضية فتفضل واقفة مكان الحادثة.
          بنتأكد إن النقطة فاضية، ولو مش فاضية بندور حوالينها. */
       let px = sp.x, pz = sp.z;
       const freeAt = (x, zz) => { try { return !collidersAt(x, zz, 2.0).length; } catch (e) { return true; } };
@@ -5632,7 +5654,7 @@ function enterVehicle() {
   else if (activeVehicle === 'heli') toast('الهليكوبتر — دوس طلع فوق عشان تطير', 2400);
   else toast('خد بالك في السواقة', 1800);
   try { quranFirstRideTip(); } catch (e) {}
-  /* v17.71: نص المهمة بيتحدّث بعد الركوب (كان بيفضل «اركب عربية الإسعاف الأول») */
+  /* v17.72: نص المهمة بيتحدّث بعد الركوب (كان بيفضل «اركب عربية الإسعاف الأول») */
   try { morningHud(); } catch (e) {}
 }
 
@@ -5707,7 +5729,7 @@ function showPrayerBar() {
   requestAnimationFrame(placeBar);
   setTimeout(placeBar, 120);
   layoutToastTop();
-  /* v17.71: أي ظهور للشريط بيختفي لوحده بعد ١٨ ثانية — الظهور اللي بعد
+  /* v17.72: أي ظهور للشريط بيختفي لوحده بعد ١٨ ثانية — الظهور اللي بعد
      «بعدين» كان بيفضل مفتوح على الشاشة لحد ما اللاعب يدوس */
   if (window.__prayerFadeT) clearTimeout(window.__prayerFadeT);
   window.__prayerFadeT = setTimeout(() => {
@@ -5715,7 +5737,7 @@ function showPrayerBar() {
   }, 18000);
 }
 /* التذكير فضل شغّال لحد ما يصلي — البار يختفي ويرجع لوحده، من غير أي قفل */
-/* v17.71: الشريط كان يفضل يظهر ويرجع كل ٤٥ ثانية (١٨ ظاهر / ٤٠ مخفي) طول ما
+/* v17.72: الشريط كان يفضل يظهر ويرجع كل ٤٥ ثانية (١٨ ظاهر / ٤٠ مخفي) طول ما
    اللاعب ما صلّاش — يعني بلوك بيفضل يغطّي أعلى الشاشة دقايق. بقى مرة تذكير
    واحدة بس، وبعدها المؤشّر الصغير في الهود هو اللي بيفضّل يعدّ. */
 function schedulePrayerRemind(ms, left) {
@@ -6843,7 +6865,7 @@ function showValueCard(m) {
   beep(760, 0.12, 'sine', 0.1);
 }
 
-/* v17.71: مهمة كل محافظة — سلام على أهل البلد، مرة واحدة لكل محافظة */
+/* v17.72: مهمة كل محافظة — سلام على أهل البلد، مرة واحدة لكل محافظة */
 function doZoneTask() {
   const g = GOV_BY_ID[RAIL.cur];
   if (!g) return;
@@ -6876,7 +6898,16 @@ function updatePrompts(p, slow) {
   const dMosque = Math.hypot(p.x - MOSQUE.x, p.z - (MOSQUE.doorZ - 1.4));
   const dStation = Math.hypot(p.x - STATION.x, p.z - (STATION.z + 2));
   const dVehicle = Math.hypot(p.x - carState.pos.x, p.z - carState.pos.z);
-  /* v17.71: زرار الركوب (عجلة دريم بارك / مركب / جمل) بيسبق زرار مهمة القيمة.
+  /* v17.72: مهمة طوارئ شغالة وعربية الطوارئ جانب اللاعب — الزرار بيقول اسمها
+     ويسبق أي زرار تاني. قبل كده كان ممكن يبان «اركب العربية» أو «ادخل البيت»
+     وعربية الإسعاف واقفة جنبه، فاللاعب يحسب المهمة بايظة. */
+  const emgNow = emgMission();
+  if (slow && emgNow && emgNow.vehicle && activeVehicle === emgNow.vehicle && morningOn() && dVehicle < 7.2) {
+    const eLbl = 'اركب ' + (VEH_NAME[emgNow.vehicle] || 'عربية الطوارئ');
+    if (actionFn !== enterVehicle || lastActionLabel !== eLbl) setAction(eLbl, enterVehicle);
+    return;
+  }
+  /* v17.72: زرار الركوب (عجلة دريم بارك / مركب / جمل) بيسبق زرار مهمة القيمة.
      كان زرار المهمة بياخد المكان في دريم بارك والميناء فاللاعب يحسب مفيش ركوب. */
   const rideNear = (typeof PARK !== 'undefined' && PARK.built && Math.hypot(p.x - PARK.x, p.z - PARK.z) < 14)
     || (typeof BOAT !== 'undefined' && Math.hypot(p.x - BOAT.x, p.z - BOAT.z) < 8)
@@ -6901,7 +6932,7 @@ function updatePrompts(p, slow) {
       }
     }
   }
-  /* v17.71: نقطة المحافظة — زرار «سلّم على أهل …» */
+  /* v17.72: نقطة المحافظة — زرار «سلّم على أهل …» */
   if (slow && RAIL.cur && RAIL.zones[RAIL.cur] && RAIL.zones[RAIL.cur].task) {
     const zt = RAIL.zones[RAIL.cur].task;
     if (!valuesDone.has(zt.id) && Math.hypot(p.x - zt.x, p.z - zt.z) < 4.8) {
@@ -7547,7 +7578,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.71');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.72');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -8136,7 +8167,7 @@ function mmSetCollapsed(v) {
   el.miniToggle.setAttribute('aria-label', v ? 'اظهار الخريطة' : 'اخفاء الخريطة');
   try { LSS('salamsity.mini', v ? '0' : '1'); } catch (e) {}
 }
-/* v17.71: على الموبايل الضيق الخريطة بتفتح مقفولة — كانت بتاخد ربع الشاشة */
+/* v17.72: على الموبايل الضيق الخريطة بتفتح مقفولة — كانت بتاخد ربع الشاشة */
 try {
   const saved = LSG('salamsity.mini');
   if (saved === '0') mmSetCollapsed(true);
@@ -8411,7 +8442,7 @@ function lifeSign(text, x, y, z, ry, w, h) {
     new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
   m.position.set(x, y, z); m.rotation.y = ry;
   world.add(m);
-  /* v17.71: ضهر اللافتة كان بلوك لون سادة من غير أي تفاصيل — كان بيبان
+  /* v17.72: ضهر اللافتة كان بلوك لون سادة من غير أي تفاصيل — كان بيبان
      مستطيل أخضر مسطّح طاير فوق الشارع. بقى بياخد نفس النص بمرايا عشان يتقرا
      من الناحيتين، وبإطار غامق حواليه. */
   const texBack = tex.clone();
@@ -8637,7 +8668,7 @@ function syncControls() {
     el.roomNav.classList.toggle('hidden', !inRoom);
     el.roomNav.classList.toggle('onRoof', inRoom && roomView === 'roof');
   }
-  /* v17.71: أزرار البيت (ريموت التلفزيون / اخرج من البيت) كانت تفضل معلّقة
+  /* v17.72: أزرار البيت (ريموت التلفزيون / اخرج من البيت) كانت تفضل معلّقة
      فوق المدينة بعد السفر — بتختفي أول ما الـmode يخرج من room */
   if (el.homeActs) el.homeActs.classList.toggle('hidden', !inRoom || el.homeActs.children.length === 0);
   if (driving || walking) el.mountBtn.textContent = fem(driving ? 'انزل' : 'اركب');
@@ -8663,6 +8694,12 @@ function frameBody() {
   updatePrayerClock(dt);
   updateDayNight();
   updateMissionMarker(dt);
+  /* v17.72: حلقة عربية الطوارئ — الفحص كل ٢٢٠ مللي بدل كل فريم (buildAutoMissions) */
+  if (!frameBody._emgT || performance.now() - frameBody._emgT > 220) {
+    frameBody._emgT = performance.now();
+    try { frameBody._emgOn = !!(morningOn() && emgMission() && mode !== 'drive'); } catch (e) { frameBody._emgOn = false; }
+  }
+  emgMark(frameBody._emgOn);
   if (mode === 'drive') {
     if (nightNow && !nightFired) { nightFired = true; missionEvent('night'); }
     if (!nightNow) nightFired = false;
@@ -10029,6 +10066,79 @@ const DBG_API = {
     });
     return out.sort((a, b) => a.dist - b.dist).slice(0, 25);
   },
+  /* v17.72: أي ميش تحت نقطة على الشاشة — للبحث عن البلوك الزيتوني */
+  pick: (nx, ny) => {
+    try {
+      const rc = new THREE.Raycaster();
+      rc.setFromCamera(new THREE.Vector2(nx, ny), cam);
+      const hits = rc.intersectObjects(world.children, true);
+      return hits.slice(0, 6).map((h) => {
+        const o = h.object, g = o.geometry;
+        if (g && !g.boundingBox) { try { g.computeBoundingBox(); } catch (e) {} }
+        const bb = g && g.boundingBox;
+        const m = o.material;
+        let vc = null;
+        try {
+          const ca = g && g.attributes && g.attributes.color;
+          if (ca && h.face) vc = [ca.getX(h.face.a), ca.getY(h.face.a), ca.getZ(h.face.a)]
+            .map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+        } catch (e) {}
+        let tri = null;
+        try {
+          const pa = g && g.attributes && g.attributes.position;
+          if (pa && h.face) {
+            const e2 = o.matrixWorld.elements;
+            tri = [h.face.a, h.face.b, h.face.c].map((i) => {
+              const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+              return [+(e2[0] * x + e2[4] * y + e2[8] * z + e2[12]).toFixed(2),
+                +(e2[1] * x + e2[5] * y + e2[9] * z + e2[13]).toFixed(2),
+                +(e2[2] * x + e2[6] * y + e2[10] * z + e2[14]).toFixed(2)];
+            });
+          }
+        } catch (e) {}
+        return { d: +h.distance.toFixed(2), t: g ? g.type : '', col: m && m.color ? m.color.getHexString() : '', vc, tri,
+          basic: !!(m && m.type === 'MeshBasicMaterial'),
+          pt: [+h.point.x.toFixed(2), +h.point.y.toFixed(2), +h.point.z.toFixed(2)],
+          p: [+o.position.x.toFixed(1), +o.position.y.toFixed(1), +o.position.z.toFixed(1)],
+          sz: bb ? [+(bb.max.x - bb.min.x).toFixed(1), +(bb.max.y - bb.min.y).toFixed(1), +(bb.max.z - bb.min.z).toFixed(1)] : null };
+      });
+    } catch (e) { return [{ err: e.message }]; }
+  },
+  hideHud: (on) => {
+    [...document.body.children].forEach((e) => {
+      if (e.tagName === 'CANVAS') return;
+      e.style.visibility = on === false ? '' : 'hidden';
+    });
+    return true;
+  },
+  /* v17.72: مسح أي سطح عريض ورفيع عالي — للبحث عن البلوك الزيتوني اللي الناشر شافه */
+  slabs: (minWide, maxThin) => {
+    const MW = minWide || 10, MT = maxThin || 1.6, out = [];
+    world.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      const g = o.geometry;
+      if (!g.boundingBox) { try { g.computeBoundingBox(); } catch (e) { return; } }
+      const bb = g.boundingBox; if (!bb) return;
+      const e = o.matrixWorld.elements;
+      let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9, mnz = 1e9, mxz = -1e9;
+      const cs = [[bb.min.x, bb.min.y, bb.min.z], [bb.max.x, bb.min.y, bb.min.z], [bb.min.x, bb.max.y, bb.min.z], [bb.max.x, bb.max.y, bb.min.z], [bb.min.x, bb.min.y, bb.max.z], [bb.max.x, bb.min.y, bb.max.z], [bb.min.x, bb.max.y, bb.max.z], [bb.max.x, bb.max.y, bb.max.z]];
+      for (const c of cs) {
+        const wx = e[0] * c[0] + e[4] * c[1] + e[8] * c[2] + e[12];
+        const wy = e[1] * c[0] + e[5] * c[1] + e[9] * c[2] + e[13];
+        const wz = e[2] * c[0] + e[6] * c[1] + e[10] * c[2] + e[14];
+        if (wx < mnx) mnx = wx; if (wx > mxx) mxx = wx;
+        if (wy < mny) mny = wy; if (wy > mxy) mxy = wy;
+        if (wz < mnz) mnz = wz; if (wz > mxz) mxz = wz;
+      }
+      const sx = mxx - mnx, sy = mxy - mny, sz = mxz - mnz;
+      if (Math.max(sx, sz) < MW || sy > MT || mxy < 1.2) return;
+      const m = o.material;
+      out.push({ t: g.type, col: m && m.color ? m.color.getHexString() : '', vis: o.visible !== false,
+        top: +mxy.toFixed(2), bot: +mny.toFixed(2), x: +((mxx + mnx) / 2).toFixed(1), z: +((mxz + mnz) / 2).toFixed(1),
+        sx: +sx.toFixed(1), sy: +sy.toFixed(2), sz: +sz.toFixed(1) });
+    });
+    return out.sort((a, b) => b.top - a.top).slice(0, 60);
+  },
   zoneTask: (gid) => { const z = RAIL.zones[gid]; return z && z.task ? { x: z.task.x, z: z.task.z, id: z.task.id, done: valuesDone.has(z.task.id) } : null; },
   zoneHome: (gid) => { const z = RAIL.zones[gid]; return z && z.home ? { x: z.home.x, z: z.home.z } : null; },
   crowdAt: (x, z) => {
@@ -11097,6 +11207,7 @@ const EMG = {
   justice: { phase: '', t: 0 },
   hospital: { x: 45, z: 24 },
   jet: null,
+  mark: null,   /* v17.72: حلقة ذهبية تحت عربية الطوارئ */
 };
 function emgBuild() {
   if (EMG.built) return;
@@ -11144,6 +11255,30 @@ function emgJet(show) {
   EMG.jet.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
   if (EMG.splash) { EMG.splash.visible = true; EMG.splash.position.set(to.x, 1.0, to.z); EMG.splash.scale.setScalar(0.85 + Math.sin(performance.now() / 90) * 0.15); }
 }
+/* v17.72: حلقة ذهبية نابضة تحت عربية الطوارئ — تفرّقها عن أي عربية عادية
+   واقفة جانبها، من غير ما نشيل حاجة من المدينة. */
+function emgMark(show) {
+  try {
+    if (!show) { if (EMG.mark) EMG.mark.visible = false; return; }
+    if (!EMG.mark) {
+      const g = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(2.7, 0.16, 8, 28),
+        new THREE.MeshBasicMaterial({ color: 0xffd75e, transparent: true, opacity: 0.85, depthWrite: false }));
+      ring.rotation.x = Math.PI / 2; ring.position.y = 0.1; g.add(ring);
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.15, 0.07, 6, 30),
+        new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.5, depthWrite: false }));
+      ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.08; g.add(ring2);
+      g.userData.ring = ring; g.userData.ring2 = ring2;
+      g.visible = false; world.add(g);
+      EMG.mark = g;
+    }
+    EMG.mark.visible = true;
+    EMG.mark.position.set(carState.pos.x, 0, carState.pos.z);
+    const t = performance.now() / 1000;
+    EMG.mark.userData.ring.scale.setScalar(1 + Math.sin(t * 2.2) * 0.06);
+    EMG.mark.userData.ring2.scale.setScalar(1 + Math.sin(t * 2.2 + 1) * 0.05);
+  } catch (e) {}
+}
 function emgMission() {
   const mm = activeMission();
   if (!mm) return null;
@@ -11177,8 +11312,12 @@ function setVehicleType(v) {
   carState.alt = 0;
   stopSiren();
   try { syncControls(); } catch (e) {}
-  /* v17.71: نص المهمة («اركب عربية الإسعاف الأول») كان بيفضل زي ما هو بعد الركوب */
+  /* v17.72: نص المهمة («اركب عربية الإسعاف الأول») كان بيفضل زي ما هو بعد الركوب */
   try { morningHud(); } catch (e) {}
+  /* v17.72: زرار الأكشن كان بيفضل «اركب العربية» بعد ما المركبة تتبدّل لعربية
+     الطوارئ: startFree() بتحط النص قبل emgStart()، وupdatePrompts بتقارن الدالة
+     بس (actionFn === enterVehicle) فمابتحدّثش النص. بنحدّثه هنا مع التبديل. */
+  try { if (actionFn === enterVehicle) setAction('اركب ' + (VEH_NAME[activeVehicle] || 'مركبة'), enterVehicle); } catch (e) {}
   return true;
 }
 function emgEnsureVehicle(mm) {
@@ -11187,7 +11326,7 @@ function emgEnsureVehicle(mm) {
   if (mode === 'drive') {
     if (activeVehicle !== v) { setVehicleType(v); toast('ركبت ' + (VEH_NAME[v] || 'مركبة'), 2000); }
   } else if (mode === 'walk') {
-    /* v17.71: من مسار «مهام → ابدأ» اللاعب كان بيفضل ماشي بعربية عادية، ومفيش
+    /* v17.72: من مسار «مهام → ابدأ» اللاعب كان بيفضل ماشي بعربية عادية، ومفيش
        عربية إسعاف في المدينة خالص — فالمهمة كانت بتقف عند «اركب عربية الإسعاف».
        بقت عربية الطوارئ تتحط جانبه على طول ويركبها بزرار «اركب». */
     try {
@@ -12608,12 +12747,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.71', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.72', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.71', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.72', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12732,7 +12871,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.71');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.72');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -12914,7 +13053,7 @@ function railNext() {
   J.i += 1;
   journeyLeg();
 }
-/* v17.71: أي سفر لازم يخرّج اللاعب من البيت الأول.
+/* v17.72: أي سفر لازم يخرّج اللاعب من البيت الأول.
    السفر من السطح أو من الأوضة كان بيخصم الفلوس ويغيّر اسم المحافظة،
    واللاعب لسه في mode='room' — فالشاشة ما بتتغيّرش وأزرار البيت بتفضل
    ظاهرة فوق المدينة الجديدة. */
@@ -13798,7 +13937,7 @@ function buildZone(g) {
     box(zSolid, awnings[k % awnings.length], sx, 2.35, sz, 2.8, 0.16, 2.4);
     addCollider(sx, sz, 2.4, 2.0);
   }
-  /* v17.71: كل محافظة فيها حاجة تتعمل مش ديكور بس — نقطة «سلّم على أهل البلد» */
+  /* v17.72: كل محافظة فيها حاجة تتعمل مش ديكور بس — نقطة «سلّم على أهل البلد» */
   zone.task = { x: c.x - 9, z: c.z + 9, id: 'zone:' + g.id };
   cyl(zGlow, 0xffd75e, zone.task.x, 0.14, zone.task.z, 2.7, 0.09);
   cyl(zSolid, 0xf7f2e0, zone.task.x, 1.0, zone.task.z + 3.4, 2.4, 1.0, 0.14);
@@ -13964,7 +14103,7 @@ function updateRailHud() {
   const on = !!RAIL.cur;
   document.body.classList.toggle('zoneOn', on);
   if (!bar) return;
-  /* v17.71: شريط «المحافظة / أماكن / خروج» كان بيرجع يظهر فوق شاشة البداية
+  /* v17.72: شريط «المحافظة / أماكن / خروج» كان بيرجع يظهر فوق شاشة البداية
      لأن checkDiscovery بينده updateRailHud كل ٣٠٠ms */
   const screenOn = ['start', 'intro', 'gender', 'quiz', 'result'].some((k) => {
     const e = el[k]; return e && !e.classList.contains('hidden');
@@ -13980,7 +14119,7 @@ function updateRailHud() {
 }
 
 /* ---------- الاكتشاف ---------- */
-/* v17.71: تسجيل المعلم في مكان واحد. قبل كده كان مسار المشي بيسجّل،
+/* v17.72: تسجيل المعلم في مكان واحد. قبل كده كان مسار المشي بيسجّل،
    ومسار «أماكن → وديني للمكان» بيفتح الكارت من غير ما يسجّل، فالعدّاد
    كان بيفضل «ولا معلم» والكارت بيقول +٣ من غير ما يدي حاجة. */
 function markFound(g, lm) {
@@ -14290,7 +14429,7 @@ function airArrive(id, heli) {
     } catch (e) {}
   }
   else if (heli) {
-    /* v17.71: الهليكوبتر كانت بتنزل على (المركز −١٢/+١٤) — أرض فاضية من غير شوارع
+    /* v17.72: الهليكوبتر كانت بتنزل على (المركز −١٢/+١٤) — أرض فاضية من غير شوارع
        ولا بيوت في الكادر. بقت تنزل على نقطة الوصول (تقاطع شوارع المحافظة). */
     const hx = (zone.home ? zone.home.x : zone.cx) + 4, hz = (zone.home ? zone.home.z : zone.cz) + 4;
     setPlayerPos(hx, hz, 0);
