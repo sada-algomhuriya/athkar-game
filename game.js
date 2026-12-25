@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.65';
+import * as THREE from './vendor/three.module.min.js?v=17.66';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -1886,7 +1886,7 @@ function buildAvatar(kind) {
     });
   };
   if (!girl) {
-    /* v17.65: الراجل — جلابية بيضا وطاقية وشنب، أكبر شوية من الولد */
+    /* v17.66: الراجل — جلابية بيضا وطاقية وشنب، أكبر شوية من الولد */
     const pants = mat(adult ? 0x2a3550 : 0x2b4a7a);
     [-0.15, 0.15].forEach((x) => {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.74, 8), pants);
@@ -1927,7 +1927,7 @@ function buildAvatar(kind) {
     return g;
   }
   /* بنت: عباية طويلة محتشمة + طرحة (حجاب) — نفس بنفسجي شاشة الاختيار 0x8a5fb0 */
-  /* v17.65: الست — نفس العباية المحتشمة لكن بلون أغمق وأطول شوية */
+  /* v17.66: الست — نفس العباية المحتشمة لكن بلون أغمق وأطول شوية */
   const dressCol = adult ? 0x5b3f7d : 0x8a5fb0, scarfCol = adult ? 0x4a3266 : 0x7a4fa0;
   const dressMat = mat(dressCol);
   const dress = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.54, 1.26, 14), dressMat);
@@ -1960,7 +1960,7 @@ function buildAvatar(kind) {
   if (adult) return adultWrap(g, kind0);
   return g;
 }
-/* v17.65: الكبار أطول شوية من الأولاد — بنلفّ الجسم في جروب مقياسه ١٫١٦
+/* v17.66: الكبار أطول شوية من الأولاد — بنلفّ الجسم في جروب مقياسه ١٫١٦
    وبنشارك نفس الـuserData عشان كل الكود اللي بيقرأ body/arms يفضل شغال */
 function adultWrap(inner, kind0) {
   const wrap = new THREE.Group();
@@ -3086,7 +3086,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.65', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.66', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3094,7 +3094,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.65', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.66', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3559,7 +3559,7 @@ let dayNum = (save && typeof save.dayNum === 'number') ? save.dayNum : 0;
 const GENDERS = ['boy', 'girl', 'man', 'woman'];
 const GENDER_AR = { boy: 'ولد', girl: 'بنت', man: 'راجل', woman: 'ست' };
 let gender = (save && GENDERS.indexOf(save.gender) >= 0) ? save.gender : null;
-/* v17.65: الست بتحسب بنت في كل النصوص المؤنثة والحركة والتحدي */
+/* v17.66: الست بتحسب بنت في كل النصوص المؤنثة والحركة والتحدي */
 const isGirl = () => gender === 'girl' || gender === 'woman';
 const isAdult = () => gender === 'man' || gender === 'woman';
 const t = (m, f) => (isGirl() ? f : m);
@@ -3661,7 +3661,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.65', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.66', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -3998,7 +3998,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.65', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.66', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -4006,7 +4006,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.65', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.66', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -4015,7 +4015,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.65', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.66', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4510,7 +4510,7 @@ function toastWatchStart() {
 window.addEventListener('resize', () => { try { placeToastSafe(); } catch (e) {} });
 window.addEventListener('orientationchange', () => { try { placeToastSafe(); } catch (e) {} });
 let lastToastAt = 0;
-/* v17.65: على الشاشات الكاملة التوست بيتحط في أكبر فراغ فاضي —
+/* v17.66: على الشاشات الكاملة التوست بيتحط في أكبر فراغ فاضي —
    مش فوق نص ومش فوق زرار (الناشر قاس تداخل ١٩٨٨px² مع «تحدّي الوقت»). */
 function placeToastSmart() {
   const t = el.toast;
@@ -4771,7 +4771,7 @@ el.prayerLater.addEventListener('click', () => {
   document.body.classList.remove('prayerOn');
   if (prayerDue) {
     toast('تمام — هفكّرك تاني قبل ما الوقت يخلص', 2000);
-    /* v17.65: النداء كان من غير عدد التذكيرات فالدالة كانت ترجع فورًا —
+    /* v17.66: النداء كان من غير عدد التذكيرات فالدالة كانت ترجع فورًا —
        يعني «بعدين» مكانش بيفكّر خالص رغم كلام التوست */
     schedulePrayerRemind(35000, 1);
   }
@@ -5665,7 +5665,7 @@ function showPrayerBar() {
   requestAnimationFrame(placeBar);
   setTimeout(placeBar, 120);
   layoutToastTop();
-  /* v17.65: أي ظهور للشريط بيختفي لوحده بعد ١٨ ثانية — الظهور اللي بعد
+  /* v17.66: أي ظهور للشريط بيختفي لوحده بعد ١٨ ثانية — الظهور اللي بعد
      «بعدين» كان بيفضل مفتوح على الشاشة لحد ما اللاعب يدوس */
   if (window.__prayerFadeT) clearTimeout(window.__prayerFadeT);
   window.__prayerFadeT = setTimeout(() => {
@@ -5673,7 +5673,7 @@ function showPrayerBar() {
   }, 18000);
 }
 /* التذكير فضل شغّال لحد ما يصلي — البار يختفي ويرجع لوحده، من غير أي قفل */
-/* v17.65: الشريط كان يفضل يظهر ويرجع كل ٤٥ ثانية (١٨ ظاهر / ٤٠ مخفي) طول ما
+/* v17.66: الشريط كان يفضل يظهر ويرجع كل ٤٥ ثانية (١٨ ظاهر / ٤٠ مخفي) طول ما
    اللاعب ما صلّاش — يعني بلوك بيفضل يغطّي أعلى الشاشة دقايق. بقى مرة تذكير
    واحدة بس، وبعدها المؤشّر الصغير في الهود هو اللي بيفضّل يعدّ. */
 function schedulePrayerRemind(ms, left) {
@@ -6801,6 +6801,18 @@ function showValueCard(m) {
   beep(760, 0.12, 'sine', 0.1);
 }
 
+/* v17.66: مهمة كل محافظة — سلام على أهل البلد، مرة واحدة لكل محافظة */
+function doZoneTask() {
+  const g = GOV_BY_ID[RAIL.cur];
+  if (!g) return;
+  showValueCard({
+    id: 'zone:' + g.id,
+    title: 'السلام على الناس',
+    place: g.name,
+    text: 'لما توصل بلد جديدة، سلّم على أهلها وابتسم في وشهم. السلام بيفتح القلوب وبيخلّي الغريب يبقى صاحب.',
+    points: 3,
+  });
+}
 function updatePrompts(p, slow) {
   /* v17.7: جوه البيت/السطح الزرار بيتحكم فيه setRoomView — البرومبتات بره بس */
   if (mode === 'room') return;
@@ -6822,7 +6834,7 @@ function updatePrompts(p, slow) {
   const dMosque = Math.hypot(p.x - MOSQUE.x, p.z - (MOSQUE.doorZ - 1.4));
   const dStation = Math.hypot(p.x - STATION.x, p.z - (STATION.z + 2));
   const dVehicle = Math.hypot(p.x - carState.pos.x, p.z - carState.pos.z);
-  /* v17.65: زرار الركوب (عجلة دريم بارك / مركب / جمل) بيسبق زرار مهمة القيمة.
+  /* v17.66: زرار الركوب (عجلة دريم بارك / مركب / جمل) بيسبق زرار مهمة القيمة.
      كان زرار المهمة بياخد المكان في دريم بارك والميناء فاللاعب يحسب مفيش ركوب. */
   const rideNear = (typeof PARK !== 'undefined' && PARK.built && Math.hypot(p.x - PARK.x, p.z - PARK.z) < 14)
     || (typeof BOAT !== 'undefined' && Math.hypot(p.x - BOAT.x, p.z - BOAT.z) < 8)
@@ -6845,6 +6857,15 @@ function updatePrompts(p, slow) {
         if (actionFn !== showValueCard) setAction(vm.label, () => showValueCard(vm));
         return;
       }
+    }
+  }
+  /* v17.66: نقطة المحافظة — زرار «سلّم على أهل …» */
+  if (slow && RAIL.cur && RAIL.zones[RAIL.cur] && RAIL.zones[RAIL.cur].task) {
+    const zt = RAIL.zones[RAIL.cur].task;
+    if (!valuesDone.has(zt.id) && Math.hypot(p.x - zt.x, p.z - zt.z) < 4.8) {
+      const zg = GOV_BY_ID[RAIL.cur];
+      if (actionFn !== doZoneTask) setAction('سلّم على أهل ' + (zg ? zg.name : 'البلد'), doZoneTask);
+      return;
     }
   }
   if (slow && Math.hypot(p.x - elder.position.x, p.z - elder.position.z) < 3.6) {
@@ -7484,7 +7505,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.65');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.66');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -8073,7 +8094,12 @@ function mmSetCollapsed(v) {
   el.miniToggle.setAttribute('aria-label', v ? 'اظهار الخريطة' : 'اخفاء الخريطة');
   try { LSS('salamsity.mini', v ? '0' : '1'); } catch (e) {}
 }
-try { if (LSG('salamsity.mini') === '0') mmSetCollapsed(true); } catch (e) {}
+/* v17.66: على الموبايل الضيق الخريطة بتفتح مقفولة — كانت بتاخد ربع الشاشة */
+try {
+  const saved = LSG('salamsity.mini');
+  if (saved === '0') mmSetCollapsed(true);
+  else if (saved !== '1' && Math.min(window.innerWidth || 999, window.screen ? (window.screen.width || 999) : 999) < 430) mmSetCollapsed(true);
+} catch (e) {}
 if (el.miniToggle) el.miniToggle.addEventListener('click', () => { mmSetCollapsed(!MM.collapsed); });
 
 /* ===== v17.19 — حياة الشارع: ناس ماشية على الرصيف وعربيات واقفة ===== */
@@ -8555,7 +8581,7 @@ function syncControls() {
     el.roomNav.classList.toggle('hidden', !inRoom);
     el.roomNav.classList.toggle('onRoof', inRoom && roomView === 'roof');
   }
-  /* v17.65: أزرار البيت (ريموت التلفزيون / اخرج من البيت) كانت تفضل معلّقة
+  /* v17.66: أزرار البيت (ريموت التلفزيون / اخرج من البيت) كانت تفضل معلّقة
      فوق المدينة بعد السفر — بتختفي أول ما الـmode يخرج من room */
   if (el.homeActs) el.homeActs.classList.toggle('hidden', !inRoom || el.homeActs.children.length === 0);
   if (driving || walking) el.mountBtn.textContent = fem(driving ? 'انزل' : 'اركب');
@@ -9920,6 +9946,8 @@ const DBG_API = {
   prayNow: () => { try { goPrayNow(); return true; } catch (e) { return String(e && e.message); } },
   mosque: () => ({ x: +MOSQUE.x.toFixed(1), z: +MOSQUE.doorZ.toFixed(1) }),
   lms: (gid) => (RAIL.zones[gid] ? RAIL.zones[gid].lm.map((l) => ({ name: l.name, type: l.type, x: +l.x.toFixed(1), z: +l.z.toFixed(1) })) : null),
+  zoneTask: (gid) => { const z = RAIL.zones[gid]; return z && z.task ? { x: z.task.x, z: z.task.z, id: z.task.id, done: valuesDone.has(z.task.id) } : null; },
+  zoneHome: (gid) => { const z = RAIL.zones[gid]; return z && z.home ? { x: z.home.x, z: z.home.z } : null; },
   crowdAt: (x, z) => {
     let n15 = 0, n30 = 0; const near = [];
     peds.forEach((p, i) => {
@@ -12483,12 +12511,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.65', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.66', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.65', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.66', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12607,7 +12635,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.65');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.66');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }
@@ -12789,7 +12817,7 @@ function railNext() {
   J.i += 1;
   journeyLeg();
 }
-/* v17.65: أي سفر لازم يخرّج اللاعب من البيت الأول.
+/* v17.66: أي سفر لازم يخرّج اللاعب من البيت الأول.
    السفر من السطح أو من الأوضة كان بيخصم الفلوس ويغيّر اسم المحافظة،
    واللاعب لسه في mode='room' — فالشاشة ما بتتغيّرش وأزرار البيت بتفضل
    ظاهرة فوق المدينة الجديدة. */
@@ -13673,6 +13701,11 @@ function buildZone(g) {
     box(zSolid, awnings[k % awnings.length], sx, 2.35, sz, 2.8, 0.16, 2.4);
     addCollider(sx, sz, 2.4, 2.0);
   }
+  /* v17.66: كل محافظة فيها حاجة تتعمل مش ديكور بس — نقطة «سلّم على أهل البلد» */
+  zone.task = { x: c.x - 9, z: c.z + 9, id: 'zone:' + g.id };
+  cyl(zGlow, 0xffd75e, zone.task.x, 0.14, zone.task.z, 2.7, 0.09);
+  cyl(zSolid, 0xf7f2e0, zone.task.x, 1.0, zone.task.z + 3.4, 2.4, 1.0, 0.14);
+  box(zGlow, 0x7fb0e0, zone.task.x, 1.0, zone.task.z + 3.47, 1.9, 0.6, 0.05);
   /* شريط محطة الرجوع */
   box(zSolid, 0xd9d2c2, c.x, 2, c.z + 40, 12, 4, 6);
   box(zGlow, 0x7fb0e0, c.x, 4.3, c.z + 43.2, 8, 1.1, 0.3);
@@ -13834,7 +13867,12 @@ function updateRailHud() {
   const on = !!RAIL.cur;
   document.body.classList.toggle('zoneOn', on);
   if (!bar) return;
-  if (!on) { bar.classList.add('hidden'); return; }
+  /* v17.66: شريط «المحافظة / أماكن / خروج» كان بيرجع يظهر فوق شاشة البداية
+     لأن checkDiscovery بينده updateRailHud كل ٣٠٠ms */
+  const screenOn = ['start', 'intro', 'gender', 'quiz', 'result'].some((k) => {
+    const e = el[k]; return e && !e.classList.contains('hidden');
+  });
+  if (!on || screenOn) { bar.classList.add('hidden'); return; }
   const g = GOV_BY_ID[RAIL.cur];
   bar.classList.remove('hidden');
   bar.querySelector('.rhName').textContent = g ? g.name : '';
@@ -13845,7 +13883,7 @@ function updateRailHud() {
 }
 
 /* ---------- الاكتشاف ---------- */
-/* v17.65: تسجيل المعلم في مكان واحد. قبل كده كان مسار المشي بيسجّل،
+/* v17.66: تسجيل المعلم في مكان واحد. قبل كده كان مسار المشي بيسجّل،
    ومسار «أماكن → وديني للمكان» بيفتح الكارت من غير ما يسجّل، فالعدّاد
    كان بيفضل «ولا معلم» والكارت بيقول +٣ من غير ما يدي حاجة. */
 function markFound(g, lm) {
@@ -14155,7 +14193,7 @@ function airArrive(id, heli) {
     } catch (e) {}
   }
   else if (heli) {
-    /* v17.65: الهليكوبتر كانت بتنزل على (المركز −١٢/+١٤) — أرض فاضية من غير شوارع
+    /* v17.66: الهليكوبتر كانت بتنزل على (المركز −١٢/+١٤) — أرض فاضية من غير شوارع
        ولا بيوت في الكادر. بقت تنزل على نقطة الوصول (تقاطع شوارع المحافظة). */
     const hx = (zone.home ? zone.home.x : zone.cx) + 4, hz = (zone.home ? zone.home.z : zone.cz) + 4;
     setPlayerPos(hx, hz, 0);
