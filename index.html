@@ -6,7 +6,7 @@
 <title>سلام سيتي</title>
 <meta name="description" content="سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح: سوّق في المدينة، اجمع النجوم، واتعلم دعاء الركوب ودعاء لبس الجديد ودعاء الخروج من البيت بالكتابة والصوت، مع مواقيت الصلاة وطور تحدّي الأذكار.">
 <meta name="theme-color" content="#0d1f38">
-<link rel="manifest" href="manifest.json?v=17.70">
+<link rel="manifest" href="manifest.json?v=17.71">
 <link rel="apple-touch-icon" href="icon-192.png?v=17.17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سلام سيتي">
@@ -120,7 +120,7 @@ body.panelOn #toast{z-index:94}
   z-index:66;width:calc(100% - 24px);max-width:440px;background:linear-gradient(180deg,#1c3d2f,#0e2018);
   border:1.5px solid #c9a227;border-radius:14px;padding:6px 9px;display:flex;flex-wrap:wrap;
   align-items:center;gap:6px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
-/* v17.70: الشريط بقى رفيع (٤٤px بدل ٦٤) عشان ما يبقاش بلوك بيغطّي أعلى الشاشة */
+/* v17.71: الشريط بقى رفيع (٤٤px بدل ٦٤) عشان ما يبقاش بلوك بيغطّي أعلى الشاشة */
 #prayerBar .pt{flex:1;min-width:120px;font-size:14px;font-weight:800;color:#f7e9b8;text-align:center}
 #prayerBar button{border:none;border-radius:999px;padding:6px 11px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
 #prayerGo{background:linear-gradient(180deg,#f2d472,#c9a227);color:#221a02}
@@ -433,7 +433,7 @@ body.walking #actionBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 206px)}
   border-radius:999px;padding:3px 9px}
 .modeBtn.soon{opacity:.55;cursor:default;border-color:rgba(255,255,255,.16)}
 .modeBtn.soon .badge{background:#8d98a8;color:#0d1f38}
-/* v17.70: أربع شخصيات — شبكة ٢×٢ بدل صف واحد */
+/* v17.71: أربع شخصيات — شبكة ٢×٢ بدل صف واحد */
 #genderList{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:520px;margin:6px 0 4px}
 .genderBtn{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:12px 8px 11px;
   border-radius:22px;border:1.6px solid rgba(255,255,255,.22);background:linear-gradient(180deg,rgba(24,34,54,.96),rgba(14,20,34,.96));
@@ -655,7 +655,7 @@ body.panelOn #toast{z-index:96}
 .rAir .rCraft{position:absolute;left:18px;bottom:26%;font-size:34px;animation:rFly 3.4s ease-in-out infinite}
 @keyframes rFly{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
 .rTo{font-size:15px;margin-top:6px}
-/* v17.70: المشهد بيكمّل لآخر الشاشة (كان بيسيب ٨٧px عربية و١٥٧px قطر فاضيين تحته) */
+/* v17.71: المشهد بيكمّل لآخر الشاشة (كان بيسيب ٨٧px عربية و١٥٧px قطر فاضيين تحته) */
 .rTravel{flex:1 1 auto;min-height:240px;border-radius:16px;overflow:hidden;position:relative;background:linear-gradient(180deg,#0e2b46 0 58%,#0a1a2a 100%)}
 .rTravel.road.farm{background:linear-gradient(180deg,#9ec8e8 0 42%,#6aa84f 42% 100%)}
 .rTravel.road.desert{background:linear-gradient(180deg,#a8d0ea 0 42%,#d9c08a 42% 100%)}
@@ -677,7 +677,7 @@ body.panelOn #toast{z-index:96}
 .rTravel .rTrack:after{content:'';position:absolute;left:0;right:0;top:6px;height:10px;
   background:repeating-linear-gradient(90deg,#242b32 0 8px,transparent 8px 18px);animation:rScroll2 .55s linear infinite}
 @keyframes rScroll2{from{background-position:0 0}to{background-position:-18px 0}}
-/* v17.70: القطر بقى يبان قطر — مقدمة مدببة (الناحية اليمين) + ٤ شبابيك مضيئة
+/* v17.71: القطر بقى يبان قطر — مقدمة مدببة (الناحية اليمين) + ٤ شبابيك مضيئة
    + شريط أحمر على الجنب + ٣ عجل تحت. CSS بس، من غير صور ولا JS زيادة. */
 .rTravel .rTrain{position:absolute;bottom:17%;left:-60%;width:58%;height:24%;min-height:62px;
   border-radius:8px 38px 8px 8px;
@@ -739,7 +739,7 @@ body.zoneOn #litterBtn,body.zoneOn #placeBar,body.zoneOn #goalBar,body.zoneOn #g
   border:none;border-radius:999px;padding:8px 18px;font-family:inherit;font-size:14px;font-weight:900}
 
 /* v17.60: مشهد الطريق — عربية ماشية وطريق بعلامات */
-/* v17.70: الطريق بقى ٢٦٪ من المشهد (كان شريط ٤٤px تحت نجيلة) + خط أفق + رصيف
+/* v17.71: الطريق بقى ٢٦٪ من المشهد (كان شريط ٤٤px تحت نجيلة) + خط أفق + رصيف
    + عمدان على الجنب بتعدّي، والعربية كبرت. */
 .rRoad,.rCar{display:none}
 .rTravel.road{background:linear-gradient(180deg,#a8d6f2 0 30%,#86c3e8 30% 44%,#5f9e46 44% 62%,#3f7a3a 62% 74%,#20242a 74% 100%)}
@@ -754,7 +754,7 @@ body.zoneOn #litterBtn,body.zoneOn #placeBar,body.zoneOn #goalBar,body.zoneOn #g
 .rTravel.road .rRoad:before{content:'';position:absolute;left:0;right:0;top:46%;height:7%;
   background:repeating-linear-gradient(90deg,#ffd75e 0 34px,transparent 34px 74px);animation:rRoadLine .45s linear infinite}
 @keyframes rRoadLine{from{background-position:0 0}to{background-position:-54px 0}}
-/* v17.70: العربية برضه تبان عربية — كابينة قدام، إزاز قدام وورا، وعجلين */
+/* v17.71: العربية برضه تبان عربية — كابينة قدام، إزاز قدام وورا، وعجلين */
 .rTravel.road .rCar{display:block;position:absolute;bottom:18%;right:-110px;width:96px;height:40px;border-radius:12px 26px 8px 8px;
   background:linear-gradient(180deg,#ff9c86 0 16%,#e2513c 16% 58%,#a52f22 58% 100%);
   box-shadow:0 6px 12px rgba(0,0,0,.42);animation:rCar 3.6s linear infinite}
@@ -1206,6 +1206,6 @@ if ('serviceWorker' in navigator) {
 
 <script data-goatcounter="https://sadaalgomhuriya.goatcounter.com/count"
         async src="https://gc.zgo.at/count.js"></script>
-<script type="module" src="game.js?v=17.70"></script>
+<script type="module" src="game.js?v=17.71"></script>
 </body>
 </html>
