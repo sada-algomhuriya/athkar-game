@@ -1,7 +1,7 @@
-/* سلام سيتي — service worker. بيخزن اللعبة كلها أوفلاين. نسخة v17.67 */
-const CACHE = 'salam-city-v17.67';
+/* سلام سيتي — service worker. بيخزن اللعبة كلها أوفلاين. نسخة v17.68 */
+const CACHE = 'salam-city-v17.68';
 const SCOPE = self.registration.scope;
-const VER = '17.67';
+const VER = '17.68';
 /* v17.58: game.js و three رجعوا للـprecache عشان أول فتحة تبقى قابلة للعب أوفلاين.
    كل ملف بيتطلب بنفس الـ?v= اللي الصفحة طلبته بيه، فبيرجع من كاش المتصفح مش تنزيل تاني
    (ده اللي كان بيخلي 17.56 تقيلة: كان فيه cache:'reload' = تنزيل مزدوج).
