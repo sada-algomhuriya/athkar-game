@@ -1,7 +1,7 @@
 /* سلام سيتي — لعبة أطفال ثلاثية الأبعاد في المتصفح
    مشهد ثلاثي الأبعاد خفيف، تحكم باللمس والكيبورد، أذكار من ملف adhkar.json
    الأطوار: حر (شغّال) + تحدّي الأذكار (شغّال) + سباق/مطاردة (جاهزين للإضافة بعدين) */
-import * as THREE from './vendor/three.module.min.js?v=17.72';
+import * as THREE from './vendor/three.module.min.js?v=17.73';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -3110,7 +3110,7 @@ function missionSteps() {
 }
 async function loadAdultMissions() {
   try {
-    const r = await fetchT('missions-adults.json?v=17.72', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions-adults.json?v=17.73', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) ADULT_DATA = d;
   } catch (e) {}
@@ -3118,7 +3118,7 @@ async function loadAdultMissions() {
 }
 async function loadMissions() {
   try {
-    const r = await fetchT('missions.json?v=17.72', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('missions.json?v=17.73', { cache: 'no-cache' }, 6000);
     const d = await r.json();
     if (d && Array.isArray(d.missions) && d.missions.length) MISSION_DATA = d;
   } catch (e) {}
@@ -3451,7 +3451,7 @@ function renderMissions() {
   const c = stageCounts(st.num);
   if (el.stageNum) el.stageNum.textContent = ar(st.num);
   if (el.stageProg) el.stageProg.textContent = `${ar(c.done)}/${ar(c.total)}`;
-  if (el.missionBadge) el.missionBadge.textContent = `${ar(c.done)}/${ar(c.total)}`;
+  if (el.missionBadge) el.missionBadge.textContent = `${ar(c.done)} من ${ar(c.total)}`;
   if (!el.missionList) return;
   el.missionList.innerHTML = '';
   try {
@@ -3578,7 +3578,81 @@ let ADULTS_ADH = [];
 const ADULTS_BY_ID = {};
 const byId = {};
 const learned = new Set((save && Array.isArray(save.learned)) ? save.learned : []);
-function saveLearned() { try { save.learned = [...learned]; persist(); } catch (e) {} }
+function saveLearned() { try { save.learned = [...learned]; persist(); } catch (e) {} try { khatmaCheck(); } catch (e) {} }
+/* ===== v17.73: شاشة الختمة — لما الطفل يتعلم الـ١١١ ذكر ===== */
+function khatmaCheck() {
+  const total = (ADHKAR.adhkar || []).length;
+  if (!total) return false;
+  if (learned.size < total) return false;
+  if (save.khatma) return false;
+  save.khatma = 1;
+  try { persist(); } catch (e) {}
+  setTimeout(() => { try { showKhatma(); } catch (e) { console.warn('khatma', e && e.message); } }, 700);
+  return true;
+}
+function showKhatma() {
+  if (document.getElementById('khatmaScreen')) return;
+  const total = (ADHKAR.adhkar || []).length;
+  const d = document.createElement('div');
+  d.id = 'khatmaScreen';
+  d.style.cssText = 'position:fixed;inset:0;z-index:95;background:linear-gradient(180deg,#0d1f38 0%,#122a46 60%,#0d1f38 100%);' +
+    'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px;text-align:center;' +
+    'font-family:NaskhLocal, "Noto Naskh Arabic", system-ui, sans-serif;color:#fff;overflow-y:auto';
+  d.innerHTML =
+    '<div style="font-size:30px;font-weight:900;color:#ffd75e">ختمت الأذكار!</div>' +
+    '<div style="font-size:20px;font-weight:800">اتعلمت <span style="color:#ffd75e">' + ar(total) + '</span> من ' + ar(total) + ' ذكر</div>' +
+    '<div style="font-size:16px;color:#cfe0f2;line-height:1.8">ده إنجاز كبير — حفظت أذكار سلام سيتي كلها.<br>خد صورة الإنجاز وورّيها لأهلك.</div>' +
+    '<div style="font-size:17px;font-weight:800;color:#ffd75e">نجومك: ' + ar(starsCollected) + ' ⭐ · نقاطك: ' + ar(points) + '</div>' +
+    '<div style="font-size:13.5px;color:#9fb6d8">تصميم وبرمجة: محمد حسن — صدى الجمهورية</div>';
+  const shot = document.createElement('button');
+  shot.textContent = 'نزّل صورة الإنجاز';
+  shot.style.cssText = 'padding:15px 26px;border-radius:18px;border:2px solid #f2d472;background:#3b1d4a;color:#ffe9a8;' +
+    'font:800 17px/1 NaskhLocal, "Noto Naskh Arabic", system-ui, sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.45)';
+  shot.addEventListener('click', () => {
+    initAudio();
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = 1080; cv.height = 1350;
+      const q = cv.getContext('2d');
+      const g = q.createLinearGradient(0, 0, 0, 1350);
+      g.addColorStop(0, '#0d1f38'); g.addColorStop(0.6, '#16324f'); g.addColorStop(1, '#0d1f38');
+      q.fillStyle = g; q.fillRect(0, 0, 1080, 1350);
+      q.strokeStyle = '#f2d472'; q.lineWidth = 10; q.strokeRect(26, 26, 1028, 1298);
+      q.textAlign = 'center'; q.fillStyle = '#ffd75e';
+      q.font = 'bold 96px "Noto Naskh Arabic", system-ui, sans-serif';
+      q.fillText('سلام سيتي', 540, 250);
+      q.fillStyle = '#ffffff';
+      q.font = 'bold 74px "Noto Naskh Arabic", system-ui, sans-serif';
+      q.fillText('ختمت الأذكار', 540, 420);
+      q.fillStyle = '#ffd75e';
+      q.font = 'bold 190px "Noto Naskh Arabic", system-ui, sans-serif';
+      q.fillText(ar(total) + ' / ' + ar(total), 540, 700);
+      q.fillStyle = '#cfe0f2';
+      q.font = 'bold 52px "Noto Naskh Arabic", system-ui, sans-serif';
+      q.fillText('حفظت كل أذكار اللعبة', 540, 830);
+      q.fillStyle = '#ffd75e';
+      q.font = 'bold 56px "Noto Naskh Arabic", system-ui, sans-serif';
+      q.fillText('⭐ ' + ar(starsCollected) + ' نجمة', 540, 960);
+      q.fillStyle = '#9fb6d8';
+      q.font = 'bold 40px "Noto Naskh Arabic", system-ui, sans-serif';
+      q.fillText('تصميم وبرمجة: محمد حسن — صدى الجمهورية', 540, 1140);
+      q.fillText('sada-algomhuriya.github.io/athkar-game', 540, 1210);
+      const a = document.createElement('a');
+      a.download = 'salam-city-khatma.png';
+      a.href = cv.toDataURL('image/png');
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('الصورة اتنزلت — ورّيها لأهلك', 2600);
+    } catch (e) { console.warn('khatma shot', e && e.message); }
+  });
+  const close = document.createElement('button');
+  close.textContent = 'تمام، يلا نلعب';
+  close.style.cssText = 'padding:15px 26px;border-radius:18px;border:2px solid #f2d472;background:#1b3145;color:#fff;' +
+    'font:800 17px/1 NaskhLocal, "Noto Naskh Arabic", system-ui, sans-serif';
+  close.addEventListener('click', () => { initAudio(); d.remove(); });
+  d.appendChild(shot); d.appendChild(close);
+  document.body.appendChild(d);
+  try { beep(660, 0.12, 'sine', 0.08); setTimeout(() => beep(880, 0.16, 'sine', 0.07), 160); } catch (e) {}
+}
 let starsCollected = 0;
 try { if (save && typeof save.stars === 'number') starsCollected = Math.max(0, save.stars | 0); } catch (e) {}
 let points = (save && typeof save.points === 'number') ? Math.max(0, save.points) : 0;
@@ -3691,7 +3765,7 @@ let CUSTOMS = null;
 async function loadCustoms() {
   if (CUSTOMS) return CUSTOMS;
   try {
-    const r = await fetchT('ramadan-customs.json?v=17.72', { cache: 'no-cache' }, 6000);
+    const r = await fetchT('ramadan-customs.json?v=17.73', { cache: 'no-cache' }, 6000);
     CUSTOMS = await r.json();
   } catch (e) { CUSTOMS = { items: [] }; }
   return CUSTOMS;
@@ -4028,7 +4102,7 @@ function giveValue(cost, gain, msg) {
 
 async function loadAdhkar() {
   try {
-    const res = await fetchT('adhkar.json?v=17.72', { cache: 'no-cache' }, 6000);
+    const res = await fetchT('adhkar.json?v=17.73', { cache: 'no-cache' }, 6000);
     ADHKAR = await res.json();
   } catch (e) {
     console.warn('adhkar.json load failed', e);
@@ -4036,7 +4110,7 @@ async function loadAdhkar() {
   }
   ADHKAR.adhkar.forEach((d) => { byId[d.id] = d; });
   try {
-    const ar2 = await (await fetchT('adhkar-adults.json?v=17.72', { cache: 'no-cache' }, 6000)).json();
+    const ar2 = await (await fetchT('adhkar-adults.json?v=17.73', { cache: 'no-cache' }, 6000)).json();
     ADULTS_ADH = (ar2 && ar2.adhkar) || [];
   } catch (e) { ADULTS_ADH = []; }
   ADULTS_ADH.forEach((d) => { ADULTS_BY_ID[d.id] = d; if (!byId[d.id]) byId[d.id] = d; });
@@ -4045,7 +4119,7 @@ async function loadAdhkar() {
      ولو ملف ناقص التشغيل بيفشل بهدوء من غير إيرور في الكونسول */
   ADHKAR.adhkar.concat(ADULTS_ADH || []).forEach((d) => { audioReady[d.id] = !!d.audio; });
   try {
-    const cfg = await (await fetchT('config.json?v=17.72', { cache: 'no-cache' }, 6000)).json();
+    const cfg = await (await fetchT('config.json?v=17.73', { cache: 'no-cache' }, 6000)).json();
     if (cfg && cfg.hasAdhan) {
       audioReady['adhan'] = true;
     } else audioReady['adhan'] = false;
@@ -4930,7 +5004,7 @@ function refreshMenuLocks() {
   });
   if (el.missionBadge) {
     const c = stageCounts(save.stage);
-    el.missionBadge.textContent = `${ar(c.done)}/${ar(c.total)}`;
+    el.missionBadge.textContent = `${ar(c.done)} من ${ar(c.total)}`;
   }
 }
 
@@ -7578,7 +7652,7 @@ function ambKids(vol, pan) {
 }
 /* ===== v17.42: موسيقى خلفية هادية (تحت الأذكار والبيئة بكتير) ===== */
 const MUSIC_VOL = 0.085;
-const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.72');
+const musicAudio = new Audio('audio/music/city-calm.mp3?v=17.73');
 musicAudio.loop = true;
 musicAudio.preload = 'auto';
 musicAudio.volume = 0;
@@ -9524,7 +9598,7 @@ function portTick() { if (!PORT.built && Math.hypot(walkState.pos.x - 122, walkS
 
 /* ===== v17.45: دريم بارك — عجلة دوارة + كاروسيل + قطر صغير (lazy + بتركب) ===== */
 const PARK = { built: false, x: 98, z: -58, wheel: null, carousel: null, train: null,
-  wheelA: 0, carA: 0, trainA: 0, ride: 0, cabins: [] };
+  wheelA: 0, carA: 0, trainA: 0, ride: 0, carRide: 0, trainRide: 0, cabins: [], cars: [] };
 function buildPark() {
   if (PARK.built) return;
   PARK.built = true;
@@ -9585,13 +9659,45 @@ function buildPark() {
   const rail = new THREE.Mesh(new THREE.TorusGeometry(7.5, 0.12, 5, 26), mat(0x6b6b6b));
   rail.rotation.x = Math.PI / 2; rail.position.set(X + 14, 0.12, Z); world.add(rail);
   const train = new THREE.Group();
-  const loco = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 2.6), mat(0xc0392b));
-  loco.position.y = 0.9; train.add(loco);
-  const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.9, 8), mat(0x2b2b2b));
-  chim.position.set(0, 1.9, -0.8); train.add(chim);
+  /* v17.73: القطر بقى قطر — قاطرة بغلاية ومدخنة وعجل، وعربيات مفتوحة بقاعدة وعجل وجوانب */
+  const wheelG = new THREE.CylinderGeometry(0.26, 0.26, 0.16, 10);
+  const dark = mat(0x2b2b2b);
+  const addWheels = (g, halfW, zs) => {
+    zs.forEach((zz) => {
+      [-1, 1].forEach((sx) => {
+        const wl = new THREE.Mesh(wheelG, dark);
+        wl.rotation.z = Math.PI / 2;
+        wl.position.set(sx * halfW, 0.26, zz);
+        g.add(wl);
+      });
+    });
+  };
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.24, 2.4), mat(0x3a3a3a));
+  chassis.position.y = 0.52; train.add(chassis);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.3, 1.15), mat(0xc0392b));
+  cab.position.set(0, 1.2, -0.6); train.add(cab);
+  const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 1.5, 12), mat(0xd9534f));
+  boiler.rotation.x = Math.PI / 2; boiler.position.set(0, 1.05, 0.55); train.add(boiler);
+  const chim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.8, 8), dark);
+  chim.position.set(0, 1.75, 0.95); train.add(chim);
+  addWheels(train, 0.78, [-0.9, 0.2, 1.0]);
   for (let k = 1; k <= 2; k++) {
-    const w = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.0, 2.0), mat(bright[(k + 3) % bright.length]));
-    w.position.set(0, 0.8, -2.9 * k); train.add(w);
+    const col = bright[(k + 3) % bright.length];
+    const carG = new THREE.Group();
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 1.9), mat(0x8a5a3b));
+    floor.position.y = 0.62; carG.add(floor);
+    const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 1.9), mat(col));
+    sideL.position.set(-0.69, 1.0, 0); carG.add(sideL);
+    const sideR = sideL.clone(); sideR.position.x = 0.69; carG.add(sideR);
+    const endF = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.62, 0.12), mat(col));
+    endF.position.set(0, 1.0, 0.89); carG.add(endF);
+    const endB = endF.clone(); endB.position.z = -0.89; carG.add(endB);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.5), mat(col));
+    seat.position.set(0, 0.78, -0.6); carG.add(seat);
+    addWheels(carG, 0.74, [-0.6, 0.6]);
+    carG.position.set(PARK.x + 14, 0, PARK.z + Math.sin(-2.6 * k / 7.5) * 7.5);
+    world.add(carG);
+    PARK.cars.push(carG);
   }
   train.position.set(X + 14 + 7.5, 0, Z);
   world.add(train);
@@ -9615,6 +9721,12 @@ function parkTick(dt) {
     const a = PARK.trainA;
     PARK.train.position.set(PARK.x + 14 + Math.cos(a) * 7.5, 0, PARK.z + Math.sin(a) * 7.5);
     PARK.train.rotation.y = -a - Math.PI / 2;
+    /* v17.73: كل عربية بتتحرك على القوس نفسه — مش على وتر، عشان تفضل على القضبان */
+    (PARK.cars || []).forEach((cg, k) => {
+      const ca = a - ((k + 1) * 2.6) / 7.5;
+      cg.position.set(PARK.x + 14 + Math.cos(ca) * 7.5, 0, PARK.z + Math.sin(ca) * 7.5);
+      cg.rotation.y = -ca - Math.PI / 2;
+    });
   }
   if (PARK.ride > 0) {
     PARK.ride -= dt;
@@ -9630,6 +9742,31 @@ function parkTick(dt) {
       cam.lookAt(p.x, p.y, p.z);
     }
     if (PARK.ride <= 0) { toast('خلصت اللفة على العجلة', 2200); walkState.pos.x = PARK.x + 6; walkState.pos.z = PARK.z + 8; }
+  }
+  /* v17.73: الكاروسيل — الطفل بيركب حصان وبيلف معاه */
+  if (PARK.carRide > 0) {
+    PARK.carRide -= dt;
+    const cx = PARK.x - 13, cz = PARK.z;
+    const ang = PARK.carA;
+    const px = cx + Math.cos(ang) * 2.9, pz = cz + Math.sin(ang) * 2.9;
+    avatar.position.set(px, 1.35, pz);
+    avatar.rotation.y = -ang;
+    cam.position.set(cx + 7 + (px - cx) * 0.2, 2.6, cz + 11);
+    cam.lookAt(px, 1.55, pz);
+    if (PARK.carRide <= 0) { toast('خلصت اللفة على الكاروسيل', 2200); walkState.pos.x = cx + 6; walkState.pos.z = cz + 6; }
+  }
+  /* v17.73: القطر الصغير — الطفل بيركب في عربية القطر وبيلف معاه */
+  if (PARK.trainRide > 0) {
+    PARK.trainRide -= dt;
+    const c0 = (PARK.cars && PARK.cars[0]) ? PARK.cars[0].position : null;
+    const tw = c0 ? new THREE.Vector3(c0.x, 0.72, c0.z) : null;
+    const a2 = PARK.trainA;
+    const px = tw ? tw.x : PARK.x + 14, pz = tw ? tw.z : PARK.z;
+    avatar.position.set(px, tw ? tw.y : 1.6, pz);
+    avatar.rotation.y = -a2 - Math.PI / 2;
+    cam.position.set(px, 5.0, pz + 11);
+    cam.lookAt(px, (tw ? tw.y : 1.6) + 0.4, pz);
+    if (PARK.trainRide <= 0) { toast('خلصت اللفة بالقطر', 2200); walkState.pos.x = PARK.x + 14; walkState.pos.z = PARK.z + 10; }
   }
 }
 /* ===== v17.45: الرحلة النيلية — مركب كبير بيتحرك والطفل راكب ===== */
@@ -9735,27 +9872,43 @@ function cruiseUiTick() {
 setInterval(cruiseUiTick, 400);
 function parkUiTick() {
   try {
-    let b = document.getElementById('wheelBtn');
-    if (!b) {
-      b = document.createElement('button');
-      b.id = 'wheelBtn';
-      b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:196px;z-index:60;display:none;' +
-        'padding:14px 24px;border-radius:18px;border:2px solid #f2d472;background:#3b1d4a;color:#ffe9a8;' +
-        'font:800 17px/1 NaskhLocal, "Noto Naskh Arabic", system-ui, sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.45)';
-      b.addEventListener('click', () => {
-        initAudio();
-        if (PARK.ride > 0) return;
-        if (Math.hypot(walkState.pos.x - PARK.x, walkState.pos.z - PARK.z) > 14) return;
-        PARK.ride = 16;
-        toast('يلا نلف على العجلة', 2200);
+    /* v17.73: تلات ألعاب بتركب — العجلة والكاروسيل والقطر. أقرب لعبة بس هي اللي بيظهر زرارها */
+    const RIDES = [
+      { id: 'wheelBtn', label: 'اركب العجلة الدوارة', x: PARK.x, z: PARK.z, r: 14,
+        busy: () => PARK.ride > 0, go: () => { PARK.ride = 16; toast('يلا نلف على العجلة', 2200); } },
+      { id: 'carouselBtn', label: 'اركب الكاروسيل', x: PARK.x - 13, z: PARK.z, r: 11,
+        busy: () => PARK.carRide > 0, go: () => { PARK.carRide = 14; toast('يلا نلف على الكاروسيل', 2200); } },
+      { id: 'trainBtn', label: 'اركب القطر الصغير', x: PARK.x + 14, z: PARK.z, r: 12,
+        busy: () => PARK.trainRide > 0, go: () => { PARK.trainRide = 14; toast('يلا نلف بالقطر', 2200); } },
+    ];
+    const anyRide = PARK.ride > 0 || PARK.carRide > 0 || PARK.trainRide > 0;
+    let pick = null, best = 1e9;
+    if (PARK.built && mode === 'walk' && !anyRide) {
+      RIDES.forEach((r) => {
+        const d = Math.hypot(walkState.pos.x - r.x, walkState.pos.z - r.z);
+        if (d < r.r && d < best) { best = d; pick = r; }
       });
-      document.body.appendChild(b);
     }
-    const near = PARK.built && mode === 'walk' && PARK.ride <= 0 &&
-      Math.hypot(walkState.pos.x - PARK.x, walkState.pos.z - PARK.z) < 14;
-    /* v17.46: الزرار كان بيظهر فاضي — مفيش سطر بيحط النص */
-    b.textContent = 'اركب العجلة الدوارة';
-    b.style.display = near ? 'block' : 'none';
+    RIDES.forEach((r) => {
+      let b = document.getElementById(r.id);
+      if (!b) {
+        b = document.createElement('button');
+        b.id = r.id;
+        b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:196px;z-index:60;display:none;' +
+          'padding:14px 24px;border-radius:18px;border:2px solid #f2d472;background:#3b1d4a;color:#ffe9a8;' +
+          'font:800 17px/1 NaskhLocal, "Noto Naskh Arabic", system-ui, sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.45)';
+        b.addEventListener('click', () => {
+          initAudio();
+          const cur = RIDES.find((q) => q.id === r.id);
+          if (!cur || cur.busy()) return;
+          if (Math.hypot(walkState.pos.x - cur.x, walkState.pos.z - cur.z) > cur.r + 1) return;
+          cur.go();
+        });
+        document.body.appendChild(b);
+      }
+      b.textContent = r.label;
+      b.style.display = (pick && pick.id === r.id) ? 'block' : 'none';
+    });
   } catch (e) {}
 }
 setInterval(parkUiTick, 400);
@@ -10447,7 +10600,7 @@ const DBG_API = {
   camels: () => CAMELS.map((c) => ({ x: +c.g.position.x.toFixed(1), z: +c.g.position.z.toFixed(1), ry: +c.g.rotation.y.toFixed(2) })),
   port: () => ({ built: PORT.built, meshes: PORT.meshes, now: world.children.length }),
   cruise: () => ({ built: CRUISE.built, aboard: CRUISE.aboard, x: +CRUISE.x.toFixed(1), z: +CRUISE.z.toFixed(1), mode }),
-  park: () => ({ built: PARK.built, ride: +PARK.ride.toFixed(1), wheelA: +PARK.wheelA.toFixed(1), meshes: world.children.length }),
+  park: () => ({ built: PARK.built, ride: +PARK.ride.toFixed(1), carRide: +PARK.carRide.toFixed(1), trainRide: +PARK.trainRide.toFixed(1), wheelA: +PARK.wheelA.toFixed(1), meshes: world.children.length }),
   key: (k, v) => { keys[k] = !!v; return keys[k]; },
   lowq: () => !!LOW_Q,
   render: () => { try { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, geoms: i.memory.geometries, texs: i.memory.textures }; } catch (e) { return { err: e && e.message }; } },
@@ -12747,12 +12900,12 @@ const RAIL = { x: 0, z: 190, zoneBase: 2000, zones: {}, cur: null, busy: false }
 async function loadGovs() {
   if (GOVS) return GOVS;
   try {
-    const r = await (await fetchT('governorates.json?v=17.72', { cache: 'no-cache' }, 8000)).json();
+    const r = await (await fetchT('governorates.json?v=17.73', { cache: 'no-cache' }, 8000)).json();
     GOVS = (r && r.governorates) || [];
   } catch (e) { GOVS = []; }
   GOVS.forEach((g) => { GOV_BY_ID[g.id] = g; });
   try {
-    const rl = await (await fetchT('rail-lines.json?v=17.72', { cache: 'no-cache' }, 8000)).json();
+    const rl = await (await fetchT('rail-lines.json?v=17.73', { cache: 'no-cache' }, 8000)).json();
     LINES = (rl && rl.lines) || [];
   } catch (e) { LINES = []; }
   buildRailGraph();
@@ -12871,7 +13024,7 @@ function takbirToggle() {
     return 'stopped';
   }
   if (!takbirAudio) {
-    takbirAudio = new Audio('takbir-eid.ogg?v=17.72');
+    takbirAudio = new Audio('takbir-eid.ogg?v=17.73');
     takbirAudio.preload = 'none';
     takbirAudio.loop = true;
   }

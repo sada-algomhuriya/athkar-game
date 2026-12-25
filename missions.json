@@ -1,825 +1,886 @@
 {
- "version": 2,
- "note": "كل مهمة = سلسلة خطوات. كل خطوة بتشاور على ذكر في adhkar.json بالـid، وعلى مكان في المدينة. الإضافة هنا بيانات بس — مفيش كود بيتغير.",
- "complete": true,
- "missions": [
-  {
-   "id": "morning",
-   "title": "مهمة الصبح",
-   "audience": "kids",
-   "start": "الصبح",
-   "steps": [
+  "version": 2,
+  "note": "كل مهمة = سلسلة خطوات. كل خطوة بتشاور على ذكر في adhkar.json بالـid، وعلى مكان في المدينة. الإضافة هنا بيانات بس — مفيش كود بيتغير.",
+  "complete": true,
+  "missions": [
     {
-     "dhikr": "wake",
-     "where": "أوضتك",
-     "place": "room:bed"
+      "id": "morning",
+      "title": "مهمة الصبح",
+      "audience": "kids",
+      "start": "الصبح",
+      "steps": [
+        {
+          "dhikr": "wake",
+          "where": "أوضتك",
+          "place": "room:bed"
+        },
+        {
+          "dhikr": "toilet-in",
+          "where": "الحمام",
+          "place": "room:bath"
+        },
+        {
+          "dhikr": "wudu",
+          "where": "الحمام",
+          "place": "room:bath"
+        },
+        {
+          "dhikr": "mosque-in",
+          "where": "الجامع",
+          "place": "city:mosque"
+        },
+        {
+          "dhikr": "home-salam",
+          "where": "البيت",
+          "place": "city:home"
+        }
+      ]
     },
     {
-     "dhikr": "toilet-in",
-     "where": "الحمام",
-     "place": "room:bath"
+      "id": "night",
+      "title": "مهمة قبل النوم",
+      "audience": "kids",
+      "start": "بالليل",
+      "steps": [
+        {
+          "dhikr": "toilet-out",
+          "where": "الحمام",
+          "place": "room:bath"
+        },
+        {
+          "dhikr": "wudu",
+          "where": "الحمام",
+          "place": "room:bath"
+        },
+        {
+          "dhikr": "sleep",
+          "where": "أوضتك",
+          "place": "room:bed"
+        }
+      ]
     },
     {
-     "dhikr": "wudu",
-     "where": "الحمام",
-     "place": "room:bath"
+      "id": "salah",
+      "title": "مهمة الصلاة",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "salah-open-baid",
+          "alt": [
+            "salah-open-subhanak",
+            "salah-open-wajjahtu",
+            "salah-open-jibril",
+            "salah-open-kabira",
+            "salah-open-nur"
+          ],
+          "where": "الجامع",
+          "scene": "مسجد"
+        },
+        {
+          "dhikr": "ruku-subhan-azim",
+          "alt": [
+            "ruku-subbuh",
+            "ruku-jabarut"
+          ],
+          "where": "الجامع",
+          "scene": "مسجد"
+        },
+        {
+          "dhikr": "rise-samiallah",
+          "alt": [
+            "rise-rabbana",
+            "rise-mil"
+          ],
+          "where": "الجامع",
+          "scene": "مسجد"
+        },
+        {
+          "dhikr": "sujud-subhan-ala",
+          "alt": [
+            "sujud-subhanak",
+            "sujud-dhanb",
+            "sujud-rida"
+          ],
+          "where": "الجامع",
+          "scene": "مسجد"
+        },
+        {
+          "dhikr": "jalsa-rabbighfir",
+          "alt": [
+            "jalsa-rahma"
+          ],
+          "where": "الجامع",
+          "scene": "مسجد"
+        },
+        {
+          "dhikr": "tashahhud",
+          "where": "الجامع",
+          "scene": "مسجد"
+        },
+        {
+          "dhikr": "salawat-ibrahim",
+          "alt": [
+            "salawat-ahl"
+          ],
+          "where": "الجامع",
+          "scene": "مسجد"
+        },
+        {
+          "dhikr": "salam-adhab",
+          "alt": [
+            "salam-dajjal",
+            "salam-zulm",
+            "salam-qadamt",
+            "salam-dhikr",
+            "salam-bukhl",
+            "salam-janna",
+            "salam-hayat",
+            "salam-wahid",
+            "salam-shahada"
+          ],
+          "where": "الجامع",
+          "scene": "مسجد"
+        }
+      ],
+      "scene": "مسجد"
     },
     {
-     "dhikr": "mosque-in",
-     "where": "الجامع",
-     "place": "city:mosque"
+      "id": "tilawa",
+      "title": "لما تقرأ قرآن",
+      "audience": "kids",
+      "scene": "مسجد",
+      "steps": [
+        {
+          "dhikr": "wudu",
+          "where": "بعد ما تتوضى عشان تقرأ",
+          "place": "room:bath"
+        },
+        {
+          "dhikr": "mosque-in",
+          "where": "لما تدخل الجامع عشان تقرأ",
+          "place": "city:mosque"
+        },
+        {
+          "dhikr": "tilawa-wajhi",
+          "where": "وقت سجود التلاوة",
+          "alt": [
+            "tilawa-ajr"
+          ],
+          "place": "city:mosque"
+        }
+      ]
     },
     {
-     "dhikr": "home-salam",
-     "where": "البيت",
-     "place": "city:home"
+      "id": "masjid",
+      "title": "في المسجد",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "mosque-way-nur",
+          "where": "وانت رايح الجامع",
+          "scene": "مسجد"
+        },
+        {
+          "dhikr": "adhan-shahada",
+          "where": "الجامع",
+          "scene": "مسجد"
+        },
+        {
+          "dhikr": "adhan-wasila",
+          "where": "الجامع",
+          "scene": "مسجد"
+        },
+        {
+          "dhikr": "mosque-exit-fadl",
+          "where": "وانت خارج",
+          "scene": "مسجد"
+        }
+      ],
+      "scene": "مسجد"
+    },
+    {
+      "id": "gohome",
+      "title": "خروج ورجوع البيت",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "leave-home",
+          "where": "البيت",
+          "scene": "بيت"
+        },
+        {
+          "dhikr": "home-salam",
+          "where": "البيت",
+          "scene": "بيت"
+        }
+      ],
+      "scene": "بيت"
+    },
+    {
+      "id": "market",
+      "title": "في السوق",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "suq",
+          "where": "السوبر ماركت",
+          "scene": "سوق"
+        },
+        {
+          "dhikr": "thamar-baraka",
+          "where": "السوبر ماركت",
+          "scene": "سوق"
+        },
+        {
+          "dhikr": "tiyara",
+          "where": "السوبر ماركت",
+          "scene": "سوق"
+        }
+      ],
+      "scene": "سوق"
+    },
+    {
+      "id": "travel",
+      "title": "مسافر",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "ride",
+          "where": "المطار",
+          "scene": "مطار"
+        },
+        {
+          "dhikr": "safar",
+          "where": "المطار",
+          "scene": "مطار"
+        },
+        {
+          "dhikr": "musafir-wadai",
+          "where": "المطار",
+          "scene": "مطار"
+        },
+        {
+          "dhikr": "muqim-wadai",
+          "where": "المطار",
+          "scene": "مطار"
+        },
+        {
+          "dhikr": "tawdee-musafir",
+          "where": "المطار",
+          "scene": "مطار"
+        },
+        {
+          "dhikr": "balad",
+          "where": "بلد جديد",
+          "scene": "مطار"
+        },
+        {
+          "dhikr": "safar-samir",
+          "where": "وقت السحر",
+          "scene": "مطار"
+        }
+      ],
+      "scene": "مطار"
+    },
+    {
+      "id": "room",
+      "title": "قبل النوم — أدعية",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "sleep-bismika-rabbi",
+          "where": "أوضتك",
+          "scene": "أوضة"
+        },
+        {
+          "dhikr": "sleep-khalaqta",
+          "where": "أوضتك",
+          "scene": "أوضة"
+        },
+        {
+          "dhikr": "sleep-qini",
+          "where": "أوضتك",
+          "scene": "أوضة"
+        },
+        {
+          "dhikr": "sleep-rabb-samawat",
+          "where": "أوضتك",
+          "scene": "أوضة"
+        },
+        {
+          "dhikr": "sleep-atamana",
+          "where": "أوضتك",
+          "scene": "أوضة"
+        },
+        {
+          "dhikr": "sleep-aslamtu",
+          "where": "أوضتك",
+          "scene": "أوضة"
+        }
+      ],
+      "scene": "أوضة"
+    },
+    {
+      "id": "nightwake",
+      "title": "لو صحيت بالليل",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "sleep-fright",
+          "where": "أوضتك",
+          "scene": "أوضة"
+        },
+        {
+          "dhikr": "night-turn-wahid",
+          "where": "أوضتك",
+          "scene": "أوضة"
+        },
+        {
+          "dhikr": "wake-night-tahlil",
+          "where": "أوضتك",
+          "scene": "أوضة"
+        },
+        {
+          "dhikr": "wake-health",
+          "where": "أوضتك",
+          "scene": "أوضة"
+        }
+      ],
+      "scene": "أوضة"
+    },
+    {
+      "id": "hospital",
+      "title": "في المستشفى",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "marid-labas",
+          "where": "المستشفى",
+          "scene": "مستشفى"
+        },
+        {
+          "dhikr": "marid-shifa",
+          "where": "المستشفى",
+          "scene": "مستشفى"
+        },
+        {
+          "dhikr": "wajaa",
+          "where": "المستشفى",
+          "scene": "مستشفى"
+        },
+        {
+          "dhikr": "mubtala",
+          "where": "المستشفى",
+          "scene": "مستشفى"
+        },
+        {
+          "dhikr": "musiba-ajurni",
+          "where": "المستشفى",
+          "scene": "مستشفى"
+        }
+      ],
+      "scene": "مستشفى"
+    },
+    {
+      "id": "garden",
+      "title": "في الحديقة والدنيا",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "wind-khayr",
+          "where": "الحديقة",
+          "scene": "حديقة"
+        },
+        {
+          "dhikr": "rain-nafia",
+          "where": "الحديقة",
+          "scene": "حديقة"
+        },
+        {
+          "dhikr": "rain-fadl",
+          "where": "الحديقة",
+          "scene": "حديقة"
+        },
+        {
+          "dhikr": "hilal",
+          "where": "الحديقة",
+          "scene": "حديقة"
+        }
+      ],
+      "scene": "حديقة"
+    },
+    {
+      "id": "food",
+      "title": "وقت الأكل",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "food-bismillah",
+          "where": "المطبخ",
+          "scene": "بيت"
+        },
+        {
+          "dhikr": "food-hamd",
+          "where": "المطبخ",
+          "scene": "بيت"
+        },
+        {
+          "dhikr": "food-hamd-kathir",
+          "where": "المطبخ",
+          "scene": "بيت"
+        },
+        {
+          "dhikr": "milk-baraka",
+          "where": "المطبخ",
+          "scene": "بيت"
+        },
+        {
+          "dhikr": "dhabh",
+          "where": "المطبخ",
+          "scene": "بيت"
+        }
+      ],
+      "scene": "بيت"
+    },
+    {
+      "id": "guest",
+      "title": "الضيف والفطار",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "host-dua",
+          "where": "البيت",
+          "scene": "بيت"
+        },
+        {
+          "dhikr": "atmim-man",
+          "where": "البيت",
+          "scene": "بيت"
+        },
+        {
+          "dhikr": "iftar",
+          "where": "البيت",
+          "scene": "بيت"
+        },
+        {
+          "dhikr": "iftar-host",
+          "where": "البيت",
+          "scene": "بيت"
+        }
+      ],
+      "scene": "بيت"
+    },
+    {
+      "id": "newclothes",
+      "title": "لما تلبس جديد",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "new-clothes",
+          "where": "أوضتك",
+          "scene": "بيت"
+        },
+        {
+          "dhikr": "clothes-blessing",
+          "where": "البيت",
+          "scene": "بيت"
+        },
+        {
+          "dhikr": "clothes-response-old",
+          "where": "البيت",
+          "scene": "بيت"
+        }
+      ],
+      "scene": "بيت"
+    },
+    {
+      "id": "school",
+      "title": "في المدرسة",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "sayim",
+          "where": "المدرسة",
+          "scene": "مدرسة"
+        },
+        {
+          "dhikr": "ghadab",
+          "where": "المدرسة",
+          "scene": "مدرسة"
+        },
+        {
+          "dhikr": "majlis-kaffara",
+          "where": "المدرسة",
+          "scene": "مدرسة"
+        }
+      ],
+      "scene": "مدرسة"
+    },
+    {
+      "id": "adab",
+      "title": "أدب وسنة في الكلام",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "sneeze-reply",
+          "where": "المدرسة",
+          "scene": "مدرسة"
+        },
+        {
+          "dhikr": "jazaka-khayra",
+          "where": "المدرسة",
+          "scene": "مدرسة"
+        },
+        {
+          "dhikr": "ahabbaka",
+          "where": "المدرسة",
+          "scene": "مدرسة"
+        },
+        {
+          "dhikr": "barak-fik",
+          "where": "المدرسة",
+          "scene": "مدرسة"
+        },
+        {
+          "dhikr": "madh",
+          "where": "المدرسة",
+          "scene": "مدرسة"
+        }
+      ],
+      "scene": "مدرسة"
+    },
+    {
+      "id": "sit-scared",
+      "title": "لما تخاف أو تضيق",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "hamm-abd",
+          "alt": [
+            "hamm-adhhib"
+          ],
+          "where": "أي مكان",
+          "place": false
+        },
+        {
+          "dhikr": "karb-azim",
+          "alt": [
+            "karb-rahma",
+            "karb-yunus",
+            "karb-rabbi"
+          ],
+          "where": "أي مكان",
+          "place": false
+        },
+        {
+          "dhikr": "ruqya-kalimat",
+          "where": "أي مكان",
+          "place": false
+        }
+      ]
+    },
+    {
+      "id": "sit-money",
+      "title": "لما تحتاج رزق",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "dayn-kafini",
+          "where": "ولو عليك دين",
+          "place": false
+        },
+        {
+          "dhikr": "istighfar-azim",
+          "where": "لو عايز تستغفر وتطلب رزق",
+          "place": "city:mosque"
+        },
+        {
+          "dhikr": "suq",
+          "where": "لما تدخل السوق تدور على رزق",
+          "place": "city:market"
+        }
+      ]
+    },
+    {
+      "id": "sit-doubt",
+      "title": "لما تحتار أو تصعب عليك",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "shakk-amanat",
+          "where": "أي مكان",
+          "place": false
+        },
+        {
+          "dhikr": "amr-lasahla",
+          "where": "أي مكان",
+          "place": false
+        },
+        {
+          "dhikr": "qadar",
+          "where": "أي مكان",
+          "place": false
+        },
+        {
+          "dhikr": "waswas-salah",
+          "where": "أي مكان",
+          "place": false
+        }
+      ]
+    },
+    {
+      "id": "sit-joy",
+      "title": "لما يجيلك خبر حلو",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "joy-hamd",
+          "where": "أي مكان",
+          "place": false
+        },
+        {
+          "dhikr": "barak-allah",
+          "where": "أي مكان",
+          "place": false
+        }
+      ]
+    },
+    {
+      "id": "istighfar",
+      "title": "الاستغفار وكلمات غالية",
+      "audience": "kids",
+      "steps": [
+        {
+          "dhikr": "istighfar-azim",
+          "where": "أي مكان",
+          "place": false
+        },
+        {
+          "dhikr": "kalimatan",
+          "where": "أي مكان",
+          "place": false
+        },
+        {
+          "dhikr": "ahabb-kalam",
+          "where": "أي مكان",
+          "place": false
+        }
+      ]
+    },
+    {
+      "id": "sea",
+      "title": "على البحر",
+      "audience": "kids",
+      "start": "رحلة",
+      "steps": [
+        {
+          "dhikr": "ride",
+          "where": "على المركب",
+          "place": "city:sea"
+        },
+        {
+          "dhikr": "karb-yunus",
+          "where": "وانت في البحر",
+          "place": "city:sea"
+        },
+        {
+          "dhikr": "balad",
+          "where": "لما توصل مكان جديد",
+          "place": "city:sea"
+        }
+      ]
+    },
+    {
+      "id": "desert",
+      "title": "في الصحرا",
+      "audience": "kids",
+      "start": "رحلة",
+      "steps": [
+        {
+          "dhikr": "ride",
+          "where": "وانت راكب في الصحرا",
+          "place": "city:desert"
+        },
+        {
+          "dhikr": "safar-samir",
+          "where": "وقت السحر في الصحرا",
+          "place": "city:desert"
+        },
+        {
+          "dhikr": "safar",
+          "where": "وانت مسافر",
+          "place": "city:desert"
+        }
+      ]
+    },
+    {
+      "id": "airport",
+      "title": "في المطار",
+      "audience": "kids",
+      "start": "سفر",
+      "steps": [
+        {
+          "dhikr": "safar",
+          "where": "في المطار",
+          "place": "city:airport"
+        },
+        {
+          "dhikr": "musafir-wadai",
+          "where": "وانت مسافر وسايب أهلك",
+          "place": "city:airport"
+        },
+        {
+          "dhikr": "muqim-wadai",
+          "where": "وانت بتودّع المسافر",
+          "place": "city:airport"
+        },
+        {
+          "dhikr": "tawdee-musafir",
+          "where": "وداع المسافر",
+          "place": "city:airport"
+        },
+        {
+          "dhikr": "balad",
+          "where": "لما توصل بلد جديد",
+          "place": "city:airport"
+        }
+      ]
+    },
+    {
+      "id": "fish",
+      "title": "رحلة صيد",
+      "audience": "kids",
+      "start": "سفر",
+      "steps": [
+        {
+          "dhikr": "ride",
+          "where": "وانت راكب مركب الصيد",
+          "place": "city:sea"
+        },
+        {
+          "dhikr": "safar",
+          "where": "وانت مسافر في البحر",
+          "place": "city:sea"
+        },
+        {
+          "dhikr": "karb-yunus",
+          "where": "ولو حصل لك مكروه وانت في البحر",
+          "place": "city:sea"
+        },
+        {
+          "dhikr": "food-bismillah",
+          "where": "قبل ما تاكل السمك اللي صطدته",
+          "place": "city:home"
+        }
+      ]
+    },
+    {
+      "id": "ambulance",
+      "title": "مهمة الإسعاف",
+      "audience": "kids",
+      "start": "عربية الإسعاف",
+      "vehicle": "amb",
+      "steps": [
+        {
+          "dhikr": "marid-shifa",
+          "where": "جنب المريض بتدعي له",
+          "sit": true,
+          "place": "emg:patient",
+          "vehicle": "amb",
+          "label": "اركب المريض"
+        },
+        {
+          "where": "بتوصّل المريض للمستشفى",
+          "sit": true,
+          "place": "emg:hospital",
+          "vehicle": "amb",
+          "label": "وصّل المريض للمستشفى"
+        }
+      ]
+    },
+    {
+      "id": "fire",
+      "title": "مهمة المطافي",
+      "audience": "kids",
+      "start": "عربية المطافي",
+      "vehicle": "fire",
+      "steps": [
+        {
+          "dhikr": "ride",
+          "where": "وانت راكب عربية المطافي",
+          "place": false,
+          "vehicle": "fire"
+        },
+        {
+          "dhikr": "karb-azim",
+          "where": "وقت الخطر والكرب",
+          "sit": true,
+          "place": "emg:fire",
+          "vehicle": "fire",
+          "label": "طفّي الحريقة"
+        },
+        {
+          "dhikr": "joy-hamd",
+          "where": "لما الحريقة تطفي وكل واحد بخير",
+          "place": "emg:fire",
+          "vehicle": "fire",
+          "label": "اتطمّن على الناس"
+        }
+      ]
+    },
+    {
+      "id": "police",
+      "title": "مهمة الشرطة — الحق الحرامي",
+      "audience": "kids",
+      "start": "عربية الشرطة",
+      "vehicle": "police",
+      "steps": [
+        {
+          "dhikr": "ride",
+          "where": "وانت راكب عربية الشرطة",
+          "place": false,
+          "vehicle": "police"
+        },
+        {
+          "dhikr": "ghadab",
+          "where": "متضايق من اللي عمل كده",
+          "sit": true,
+          "place": "emg:thief",
+          "vehicle": "police",
+          "label": "الحق الحرامي",
+          "prompt": "الحرامي اتقبض عليه. إنت متضايق من اللي عمله"
+        },
+        {
+          "dhikr": "barak-fik",
+          "where": "لما المظلوم يقولك بارك الله فيك",
+          "place": "emg:wronged",
+          "vehicle": "police",
+          "label": "رجّع له حاجته"
+        }
+      ]
+    },
+    {
+      "id": "justice",
+      "title": "مهمة الشرطة — انصر المظلوم",
+      "audience": "kids",
+      "start": "عربية الشرطة",
+      "vehicle": "police",
+      "steps": [
+        {
+          "where": "واقف جنب المظلوم",
+          "sit": true,
+          "place": "emg:wronged",
+          "vehicle": "police",
+          "label": "روح للمظلوم"
+        },
+        {
+          "where": "بتاخد الحق وترجّعه لصاحبه",
+          "sit": true,
+          "place": "emg:wrongdoer",
+          "vehicle": "police",
+          "label": "خد الحق ورجّعه"
+        }
+      ]
     }
-   ]
-  },
-  {
-   "id": "night",
-   "title": "مهمة قبل النوم",
-   "audience": "kids",
-   "start": "بالليل",
-   "steps": [
-    {
-     "dhikr": "toilet-out",
-     "where": "الحمام",
-     "place": "room:bath"
-    },
-    {
-     "dhikr": "wudu",
-     "where": "الحمام",
-     "place": "room:bath"
-    },
-    {
-     "dhikr": "sleep",
-     "where": "أوضتك",
-     "place": "room:bed"
-    }
-   ]
-  },
-  {
-   "id": "salah",
-   "title": "مهمة الصلاة",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "salah-open-baid",
-     "alt": [
-      "salah-open-subhanak",
-      "salah-open-wajjahtu",
-      "salah-open-jibril",
-      "salah-open-kabira",
-      "salah-open-nur"
-     ],
-     "where": "الجامع",
-     "scene": "مسجد"
-    },
-    {
-     "dhikr": "ruku-subhan-azim",
-     "alt": [
-      "ruku-subbuh",
-      "ruku-jabarut"
-     ],
-     "where": "الجامع",
-     "scene": "مسجد"
-    },
-    {
-     "dhikr": "rise-samiallah",
-     "alt": [
-      "rise-rabbana",
-      "rise-mil"
-     ],
-     "where": "الجامع",
-     "scene": "مسجد"
-    },
-    {
-     "dhikr": "sujud-subhan-ala",
-     "alt": [
-      "sujud-subhanak",
-      "sujud-dhanb",
-      "sujud-rida"
-     ],
-     "where": "الجامع",
-     "scene": "مسجد"
-    },
-    {
-     "dhikr": "jalsa-rabbighfir",
-     "alt": [
-      "jalsa-rahma"
-     ],
-     "where": "الجامع",
-     "scene": "مسجد"
-    },
-    {
-     "dhikr": "tashahhud",
-     "where": "الجامع",
-     "scene": "مسجد"
-    },
-    {
-     "dhikr": "salawat-ibrahim",
-     "alt": [
-      "salawat-ahl"
-     ],
-     "where": "الجامع",
-     "scene": "مسجد"
-    },
-    {
-     "dhikr": "salam-adhab",
-     "alt": [
-      "salam-dajjal",
-      "salam-zulm",
-      "salam-qadamt",
-      "salam-dhikr",
-      "salam-bukhl",
-      "salam-janna",
-      "salam-hayat",
-      "salam-wahid",
-      "salam-shahada"
-     ],
-     "where": "الجامع",
-     "scene": "مسجد"
-    }
-   ],
-   "scene": "مسجد"
-  },
-  {
-   "id": "tilawa",
-   "title": "لما تقرأ قرآن",
-   "audience": "kids",
-   "scene": "مسجد",
-   "steps": [
-    {
-     "dhikr": "tilawa-wajhi",
-     "alt": [
-      "tilawa-ajr"
-     ],
-     "where": "الجامع",
-     "scene": "مسجد"
-    }
-   ]
-  },
-  {
-   "id": "masjid",
-   "title": "في المسجد",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "mosque-way-nur",
-     "where": "وانت رايح الجامع",
-     "scene": "مسجد"
-    },
-    {
-     "dhikr": "adhan-shahada",
-     "where": "الجامع",
-     "scene": "مسجد"
-    },
-    {
-     "dhikr": "adhan-wasila",
-     "where": "الجامع",
-     "scene": "مسجد"
-    },
-    {
-     "dhikr": "mosque-exit-fadl",
-     "where": "وانت خارج",
-     "scene": "مسجد"
-    }
-   ],
-   "scene": "مسجد"
-  },
-  {
-   "id": "gohome",
-   "title": "خروج ورجوع البيت",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "leave-home",
-     "where": "البيت",
-     "scene": "بيت"
-    },
-    {
-     "dhikr": "home-salam",
-     "where": "البيت",
-     "scene": "بيت"
-    }
-   ],
-   "scene": "بيت"
-  },
-  {
-   "id": "market",
-   "title": "في السوق",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "suq",
-     "where": "السوبر ماركت",
-     "scene": "سوق"
-    },
-    {
-     "dhikr": "thamar-baraka",
-     "where": "السوبر ماركت",
-     "scene": "سوق"
-    },
-    {
-     "dhikr": "tiyara",
-     "where": "السوبر ماركت",
-     "scene": "سوق"
-    }
-   ],
-   "scene": "سوق"
-  },
-  {
-   "id": "travel",
-   "title": "مسافر",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "ride",
-     "where": "المطار",
-     "scene": "مطار"
-    },
-    {
-     "dhikr": "safar",
-     "where": "المطار",
-     "scene": "مطار"
-    },
-    {
-     "dhikr": "musafir-wadai",
-     "where": "المطار",
-     "scene": "مطار"
-    },
-    {
-     "dhikr": "muqim-wadai",
-     "where": "المطار",
-     "scene": "مطار"
-    },
-    {
-     "dhikr": "tawdee-musafir",
-     "where": "المطار",
-     "scene": "مطار"
-    },
-    {
-     "dhikr": "balad",
-     "where": "بلد جديد",
-     "scene": "مطار"
-    },
-    {
-     "dhikr": "safar-samir",
-     "where": "وقت السحر",
-     "scene": "مطار"
-    }
-   ],
-   "scene": "مطار"
-  },
-  {
-   "id": "room",
-   "title": "قبل النوم — أدعية",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "sleep-bismika-rabbi",
-     "where": "أوضتك",
-     "scene": "أوضة"
-    },
-    {
-     "dhikr": "sleep-khalaqta",
-     "where": "أوضتك",
-     "scene": "أوضة"
-    },
-    {
-     "dhikr": "sleep-qini",
-     "where": "أوضتك",
-     "scene": "أوضة"
-    },
-    {
-     "dhikr": "sleep-rabb-samawat",
-     "where": "أوضتك",
-     "scene": "أوضة"
-    },
-    {
-     "dhikr": "sleep-atamana",
-     "where": "أوضتك",
-     "scene": "أوضة"
-    },
-    {
-     "dhikr": "sleep-aslamtu",
-     "where": "أوضتك",
-     "scene": "أوضة"
-    }
-   ],
-   "scene": "أوضة"
-  },
-  {
-   "id": "nightwake",
-   "title": "لو صحيت بالليل",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "sleep-fright",
-     "where": "أوضتك",
-     "scene": "أوضة"
-    },
-    {
-     "dhikr": "night-turn-wahid",
-     "where": "أوضتك",
-     "scene": "أوضة"
-    },
-    {
-     "dhikr": "wake-night-tahlil",
-     "where": "أوضتك",
-     "scene": "أوضة"
-    },
-    {
-     "dhikr": "wake-health",
-     "where": "أوضتك",
-     "scene": "أوضة"
-    }
-   ],
-   "scene": "أوضة"
-  },
-  {
-   "id": "hospital",
-   "title": "في المستشفى",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "marid-labas",
-     "where": "المستشفى",
-     "scene": "مستشفى"
-    },
-    {
-     "dhikr": "marid-shifa",
-     "where": "المستشفى",
-     "scene": "مستشفى"
-    },
-    {
-     "dhikr": "wajaa",
-     "where": "المستشفى",
-     "scene": "مستشفى"
-    },
-    {
-     "dhikr": "mubtala",
-     "where": "المستشفى",
-     "scene": "مستشفى"
-    },
-    {
-     "dhikr": "musiba-ajurni",
-     "where": "المستشفى",
-     "scene": "مستشفى"
-    }
-   ],
-   "scene": "مستشفى"
-  },
-  {
-   "id": "garden",
-   "title": "في الحديقة والدنيا",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "wind-khayr",
-     "where": "الحديقة",
-     "scene": "حديقة"
-    },
-    {
-     "dhikr": "rain-nafia",
-     "where": "الحديقة",
-     "scene": "حديقة"
-    },
-    {
-     "dhikr": "rain-fadl",
-     "where": "الحديقة",
-     "scene": "حديقة"
-    },
-    {
-     "dhikr": "hilal",
-     "where": "الحديقة",
-     "scene": "حديقة"
-    }
-   ],
-   "scene": "حديقة"
-  },
-  {
-   "id": "food",
-   "title": "وقت الأكل",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "food-bismillah",
-     "where": "المطبخ",
-     "scene": "بيت"
-    },
-    {
-     "dhikr": "food-hamd",
-     "where": "المطبخ",
-     "scene": "بيت"
-    },
-    {
-     "dhikr": "food-hamd-kathir",
-     "where": "المطبخ",
-     "scene": "بيت"
-    },
-    {
-     "dhikr": "milk-baraka",
-     "where": "المطبخ",
-     "scene": "بيت"
-    },
-    {
-     "dhikr": "dhabh",
-     "where": "المطبخ",
-     "scene": "بيت"
-    }
-   ],
-   "scene": "بيت"
-  },
-  {
-   "id": "guest",
-   "title": "الضيف والفطار",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "host-dua",
-     "where": "البيت",
-     "scene": "بيت"
-    },
-    {
-     "dhikr": "atmim-man",
-     "where": "البيت",
-     "scene": "بيت"
-    },
-    {
-     "dhikr": "iftar",
-     "where": "البيت",
-     "scene": "بيت"
-    },
-    {
-     "dhikr": "iftar-host",
-     "where": "البيت",
-     "scene": "بيت"
-    }
-   ],
-   "scene": "بيت"
-  },
-  {
-   "id": "newclothes",
-   "title": "لما تلبس جديد",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "new-clothes",
-     "where": "أوضتك",
-     "scene": "بيت"
-    },
-    {
-     "dhikr": "clothes-blessing",
-     "where": "البيت",
-     "scene": "بيت"
-    },
-    {
-     "dhikr": "clothes-response-old",
-     "where": "البيت",
-     "scene": "بيت"
-    }
-   ],
-   "scene": "بيت"
-  },
-  {
-   "id": "school",
-   "title": "في المدرسة",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "sayim",
-     "where": "المدرسة",
-     "scene": "مدرسة"
-    },
-    {
-     "dhikr": "ghadab",
-     "where": "المدرسة",
-     "scene": "مدرسة"
-    },
-    {
-     "dhikr": "majlis-kaffara",
-     "where": "المدرسة",
-     "scene": "مدرسة"
-    }
-   ],
-   "scene": "مدرسة"
-  },
-  {
-   "id": "adab",
-   "title": "أدب وسنة في الكلام",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "sneeze-reply",
-     "where": "المدرسة",
-     "scene": "مدرسة"
-    },
-    {
-     "dhikr": "jazaka-khayra",
-     "where": "المدرسة",
-     "scene": "مدرسة"
-    },
-    {
-     "dhikr": "ahabbaka",
-     "where": "المدرسة",
-     "scene": "مدرسة"
-    },
-    {
-     "dhikr": "barak-fik",
-     "where": "المدرسة",
-     "scene": "مدرسة"
-    },
-    {
-     "dhikr": "madh",
-     "where": "المدرسة",
-     "scene": "مدرسة"
-    }
-   ],
-   "scene": "مدرسة"
-  },
-  {
-   "id": "sit-scared",
-   "title": "لما تخاف أو تضيق",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "hamm-abd",
-     "alt": [
-      "hamm-adhhib"
-     ],
-     "where": "أي مكان",
-     "place": false
-    },
-    {
-     "dhikr": "karb-azim",
-     "alt": [
-      "karb-rahma",
-      "karb-yunus",
-      "karb-rabbi"
-     ],
-     "where": "أي مكان",
-     "place": false
-    },
-    {
-     "dhikr": "ruqya-kalimat",
-     "where": "أي مكان",
-     "place": false
-    }
-   ]
-  },
-  {
-   "id": "sit-money",
-   "title": "لما تحتاج رزق",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "dayn-kafini",
-     "where": "أي مكان",
-     "place": false
-    }
-   ]
-  },
-  {
-   "id": "sit-doubt",
-   "title": "لما تحتار أو تصعب عليك",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "shakk-amanat",
-     "where": "أي مكان",
-     "place": false
-    },
-    {
-     "dhikr": "amr-lasahla",
-     "where": "أي مكان",
-     "place": false
-    },
-    {
-     "dhikr": "qadar",
-     "where": "أي مكان",
-     "place": false
-    },
-    {
-     "dhikr": "waswas-salah",
-     "where": "أي مكان",
-     "place": false
-    }
-   ]
-  },
-  {
-   "id": "sit-joy",
-   "title": "لما يجيلك خبر حلو",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "joy-hamd",
-     "where": "أي مكان",
-     "place": false
-    },
-    {
-     "dhikr": "barak-allah",
-     "where": "أي مكان",
-     "place": false
-    }
-   ]
-  },
-  {
-   "id": "istighfar",
-   "title": "الاستغفار وكلمات غالية",
-   "audience": "kids",
-   "steps": [
-    {
-     "dhikr": "istighfar-azim",
-     "where": "أي مكان",
-     "place": false
-    },
-    {
-     "dhikr": "kalimatan",
-     "where": "أي مكان",
-     "place": false
-    },
-    {
-     "dhikr": "ahabb-kalam",
-     "where": "أي مكان",
-     "place": false
-    }
-   ]
-  },
-  {
-   "id": "sea",
-   "title": "على البحر",
-   "audience": "kids",
-   "start": "رحلة",
-   "steps": [
-    {
-     "dhikr": "ride",
-     "where": "على المركب",
-     "place": "city:sea"
-    },
-    {
-     "dhikr": "karb-yunus",
-     "where": "وانت في البحر",
-     "place": "city:sea"
-    },
-    {
-     "dhikr": "balad",
-     "where": "لما توصل مكان جديد",
-     "place": "city:sea"
-    }
-   ]
-  },
-  {
-   "id": "desert",
-   "title": "في الصحرا",
-   "audience": "kids",
-   "start": "رحلة",
-   "steps": [
-    {
-     "dhikr": "ride",
-     "where": "وانت راكب في الصحرا",
-     "place": "city:desert"
-    },
-    {
-     "dhikr": "safar-samir",
-     "where": "وقت السحر في الصحرا",
-     "place": "city:desert"
-    },
-    {
-     "dhikr": "safar",
-     "where": "وانت مسافر",
-     "place": "city:desert"
-    }
-   ]
-  },
-  {
-   "id": "airport",
-   "title": "في المطار",
-   "audience": "kids",
-   "start": "سفر",
-   "steps": [
-    {
-     "dhikr": "safar",
-     "where": "في المطار",
-     "place": "city:airport"
-    },
-    {
-     "dhikr": "musafir-wadai",
-     "where": "وانت مسافر وسايب أهلك",
-     "place": "city:airport"
-    },
-    {
-     "dhikr": "muqim-wadai",
-     "where": "وانت بتودّع المسافر",
-     "place": "city:airport"
-    },
-    {
-     "dhikr": "tawdee-musafir",
-     "where": "وداع المسافر",
-     "place": "city:airport"
-    },
-    {
-     "dhikr": "balad",
-     "where": "لما توصل بلد جديد",
-     "place": "city:airport"
-    }
-   ]
-  },
-  {
-   "id": "fish",
-   "title": "رحلة صيد",
-   "audience": "kids",
-   "start": "سفر",
-   "steps": [
-    {
-     "dhikr": "ride",
-     "where": "وانت راكب مركب الصيد",
-     "place": "city:sea"
-    }
-   ]
-  },
-  {
-   "id": "ambulance",
-   "title": "مهمة الإسعاف",
-   "audience": "kids",
-   "start": "عربية الإسعاف",
-   "vehicle": "amb",
-   "steps": [
-    {
-     "dhikr": "marid-shifa",
-     "where": "جنب المريض بتدعي له",
-     "sit": true,
-     "place": "emg:patient",
-     "vehicle": "amb",
-     "label": "اركب المريض"
-    },
-    {
-     "where": "بتوصّل المريض للمستشفى",
-     "sit": true,
-     "place": "emg:hospital",
-     "vehicle": "amb",
-     "label": "وصّل المريض للمستشفى"
-    }
-   ]
-  },
-  {
-   "id": "fire",
-   "title": "مهمة المطافي",
-   "audience": "kids",
-   "start": "عربية المطافي",
-   "vehicle": "fire",
-   "steps": [
-    {
-     "dhikr": "karb-azim",
-     "where": "وقت الخطر والكرب",
-     "sit": true,
-     "place": "emg:fire",
-     "vehicle": "fire",
-     "label": "طفّي الحريقة"
-    }
-   ]
-  },
-  {
-   "id": "police",
-   "title": "مهمة الشرطة — الحق الحرامي",
-   "audience": "kids",
-   "start": "عربية الشرطة",
-   "vehicle": "police",
-   "steps": [
-    {
-     "dhikr": "ghadab",
-     "where": "متضايق من اللي عمل كده",
-     "sit": true,
-     "place": "emg:thief",
-     "vehicle": "police",
-     "label": "الحق الحرامي",
-     "prompt": "الحرامي اتقبض عليه. إنت متضايق من اللي عمله"
-    }
-   ]
-  },
-  {
-   "id": "justice",
-   "title": "مهمة الشرطة — انصر المظلوم",
-   "audience": "kids",
-   "start": "عربية الشرطة",
-   "vehicle": "police",
-   "steps": [
-    {
-     "where": "واقف جنب المظلوم",
-     "sit": true,
-     "place": "emg:wronged",
-     "vehicle": "police",
-     "label": "روح للمظلوم"
-    },
-    {
-     "where": "بتاخد الحق وترجّعه لصاحبه",
-     "sit": true,
-     "place": "emg:wrongdoer",
-     "vehicle": "police",
-     "label": "خد الحق ورجّعه"
-    }
-   ]
-  }
- ]
+  ]
 }
